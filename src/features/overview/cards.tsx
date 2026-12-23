@@ -4,12 +4,10 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import type { Client } from '@/api/services/clients';
 import type { NetInterface } from '@/api/services/network';
 import type { SystemSnapshot } from '@/api/services/system';
-import { loadRatio } from '@/api/services/system';
 import type { RatePoint } from '@/api/services/traffic';
 import { useLang, useT } from '@/i18n';
 import { AppText } from '@/ui/AppText';
 import { TrafficChart } from '@/ui/charts/AreaChart';
-import { RingGauge } from '@/ui/charts/RingGauge';
 import { Skeleton } from '@/ui/Feedback';
 import { GlassCard } from '@/ui/GlassCard';
 import { Icon } from '@/ui/Icon';
@@ -18,7 +16,9 @@ import { StatusDot } from '@/ui/Status';
 import { useTheme } from '@/ui/theme/ThemeProvider';
 import { spacing } from '@/ui/theme/tokens';
 import { formatDayTime } from '@/utils/dates';
-import { formatBitRate, formatBytes, formatDuration, formatPercent, protoLabel } from '@/utils/format';
+import { formatBitRate, formatDuration, protoLabel } from '@/utils/format';
+
+export { ResourcesCard } from './ResourcesCard';
 
 // localtime is already shifted to the router's zone; read it as UTC to keep that wall time.
 const routerClock = (epochSec: number, lang: 'zh-CN' | 'en') => formatDayTime(epochSec, lang, { utc: true });
@@ -55,51 +55,6 @@ export function SystemCard({ system }: { system?: SystemSnapshot }) {
       ) : (
         <CardSkeleton lines={4} />
       )}
-    </GlassCard>
-  );
-}
-
-export function ResourcesCard({ system, temperature }: { system?: SystemSnapshot; temperature?: number | null }) {
-  const t = useT();
-  if (!system) {
-    return (
-      <GlassCard title={t('overview:resources.title')} icon="cpu">
-        <CardSkeleton />
-      </GlassCard>
-    );
-  }
-  const ratio = loadRatio(system);
-  const mem = system.memory.total ? system.memory.used / system.memory.total : 0;
-  const root = system.storage.root;
-  const disk = root?.total ? root.used / root.total : null;
-  return (
-    <GlassCard
-      title={t('overview:resources.title')}
-      icon="cpu"
-      subtitle={system.cpuCores ? t('overview:resources.cores', { count: system.cpuCores }) : undefined}
-      testID="card-resources">
-      <View style={styles.rings}>
-        <RingGauge value={ratio} centerText={system.load[0].toFixed(2)} label={t('overview:resources.load')} />
-        <RingGauge value={mem} centerText={formatPercent(mem)} label={t('overview:resources.memory')} />
-        {disk !== null ? (
-          <RingGauge value={disk} centerText={formatPercent(disk)} label={t('overview:resources.storage')} />
-        ) : null}
-      </View>
-      <AppText variant="footnote" tone="secondary">
-        {t('overview:resources.loadDetail', {
-          l1: system.load[0].toFixed(2),
-          l5: system.load[1].toFixed(2),
-          l15: system.load[2].toFixed(2),
-        })}
-      </AppText>
-      <AppText variant="footnote" tone="secondary">
-        {`${t('overview:resources.memory')} · ${t('overview:resources.used', { used: formatBytes(system.memory.used), total: formatBytes(system.memory.total) })}`}
-      </AppText>
-      {typeof temperature === 'number' ? (
-        <AppText
-          variant="footnote"
-          tone="secondary">{`${t('overview:resources.temperature')} · ${temperature.toFixed(1)} °C`}</AppText>
-      ) : null}
     </GlassCard>
   );
 }
@@ -241,7 +196,6 @@ export function DevicesCard({ clients }: { clients?: Client[] }) {
 
 const styles = StyleSheet.create({
   skeleton: { gap: spacing.s },
-  rings: { flexDirection: 'row', justifyContent: 'space-around' },
   status: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   legend: { flexDirection: 'row', gap: spacing.xl },
   legendItem: { gap: 2 },
