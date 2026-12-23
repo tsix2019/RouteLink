@@ -21,7 +21,7 @@
     "cpu": "CPU",
     "perCore": "各核心：{{values}}",
     "collecting": "正在采集数据…",
-    "loadFallback": "这台路由器不允许 App 读取 CPU 使用率，改为显示负载。"
+    "loadFallback": "这台路由器不允许 App 读取 CPU 使用率，改为显示负载。安装 RouteLink 插件后可显示 CPU 使用率。"
   },
   "wan": {
     "title": "外网",

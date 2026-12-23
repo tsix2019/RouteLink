@@ -21,7 +21,7 @@
     "cpu": "CPU",
     "perCore": "Per core: {{values}}",
     "collecting": "Collecting samples…",
-    "loadFallback": "This router doesn't let the app read CPU usage, so load is shown instead."
+    "loadFallback": "This router doesn't let the app read CPU usage, so load is shown instead. Install the RouteLink plugin to see CPU usage."
   },
   "wan": {
     "title": "Internet",

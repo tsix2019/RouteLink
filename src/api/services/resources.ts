@@ -55,7 +55,8 @@ export interface ResourceReading {
 
 /**
  * Load and memory from `system info`, plus /proc/stat for CPU usage when `withStat`. Stock LuCI ACLs
- * (23.05–25.12) do not grant /proc/stat, so on most routers this ends with `statDenied` after the first call.
+ * (23.05–25.12) do not grant /proc/stat; the RouteLink plugin ACL (openwrt/routelinkd/files/routelink.acl.json)
+ * does. Without the plugin this ends with `statDenied` after the first call.
  */
 export async function readResources(conn: RouterConnection, withStat = true): Promise<ResourceReading> {
   const [info, stat] = await conn.batch([
