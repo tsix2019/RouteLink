@@ -78,13 +78,14 @@ export interface DeviceCounters {
   up: boolean;
   mac?: string;
   speedMbps?: number;
+  duplex?: 'full' | 'half';
 }
 
 export async function getDeviceCounters(conn: RouterConnection): Promise<Record<string, DeviceCounters>> {
   const raw = await conn.call<
     Record<
       string,
-      { up?: boolean; mac?: string; stats?: { rx_bytes?: number; tx_bytes?: number }; link?: { speed?: number } }
+      { up?: boolean; mac?: string; stats?: { rx_bytes?: number; tx_bytes?: number }; link?: { speed?: number; duplex?: string } }
     >
   >('luci-rpc', 'getNetworkDevices');
   const out: Record<string, DeviceCounters> = {};
@@ -95,6 +96,7 @@ export async function getDeviceCounters(conn: RouterConnection): Promise<Record<
       up: d.up ?? false,
       mac: d.mac,
       speedMbps: d.link?.speed && d.link.speed > 0 ? d.link.speed : undefined,
+      duplex: d.link?.duplex === 'full' || d.link?.duplex === 'half' ? d.link.duplex : undefined,
     };
   }
   return out;

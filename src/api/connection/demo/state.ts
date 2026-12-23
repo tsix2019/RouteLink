@@ -467,6 +467,7 @@ export function createDemoState(seed = 2026, now = Date.now()): DemoState {
       'pppoe-wan': { rx: 182_334_120_000, tx: 21_448_210_000 },
       eth0: { rx: 183_120_440_000, tx: 21_902_310_000 },
       'br-lan': { rx: 20_118_440_000, tx: 176_224_810_000 },
+      eth1: { rx: 6_002_118_000, tx: 17_009_224_000 },
       'phy0-ap0': { rx: 2_118_440_000, tx: 18_224_810_000 },
       'phy1-ap0': { rx: 12_118_440_000, tx: 141_224_810_000 },
       wg0: { rx: 318_440_000, tx: 1_224_810_000 },
@@ -567,6 +568,7 @@ export function tick(state: DemoState, now: number): void {
   add('pppoe-wan', rx, tx);
   add('eth0', rx * 1.01, tx * 1.01);
   add('br-lan', tx, rx); // LAN sees the mirror image of WAN
+  add('eth1', tx * 0.3, rx * 0.25); // the wired share of it
   add('phy1-ap0', tx * 0.6, rx * 0.7);
   add('phy0-ap0', tx * 0.1, rx * 0.1);
   add('wg0', rx * 0.01, tx * 0.02);

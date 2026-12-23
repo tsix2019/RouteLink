@@ -18,6 +18,20 @@ export type Handler = (state: DemoState, params: Params, now: number) => unknown
 const CRONTAB = '/etc/crontabs/root';
 const LAN_MAC = '94:83:C4:00:00:10';
 const WAN_MAC = '94:83:C4:00:00:11';
+/** Full kernel counters for a port: packets from an average frame size, a few dropped frames on the LAN. */
+function demoPortStats(state: DemoState, dev: string, dropped: number) {
+  const c = state.counters[dev] ?? { rx: 0, tx: 0 };
+  return {
+    rx_bytes: c.rx,
+    tx_bytes: c.tx,
+    rx_packets: Math.round(c.rx / 870),
+    tx_packets: Math.round(c.tx / 1120),
+    rx_errors: 0,
+    tx_errors: 0,
+    rx_dropped: dropped,
+    tx_dropped: 0,
+  };
+}
 const uptime = (state: DemoState, now: number) => Math.floor((now - state.bootTime) / 1000);
 
 function iface(name: string, proto: string, device: string, extra: Record<string, unknown>, upSince: number) {
@@ -257,15 +271,59 @@ export const handlers: Record<string, Handler> = {
       ...extra,
     });
     return {
-      eth0: dev('eth0', WAN_MAC, { link: { speed: 2500, duplex: 'full', carrier: true } }),
-      'pppoe-wan': dev('pppoe-wan', undefined),
-      'br-lan': dev('br-lan', LAN_MAC, { link: { speed: 1000, duplex: 'full', carrier: true } }),
-      'phy0-ap0': dev('phy0-ap0', '94:83:C4:00:00:01', { wireless: true }),
-      'phy1-ap0': dev('phy1-ap0', '94:83:C4:00:00:02', { wireless: true }),
-      wg0: dev('wg0', undefined),
-      ...Object.fromEntries(demoSqmDevices(s).map((name) => [name, dev(name, undefined)])),
+      eth0: dev('eth0', WAN_MAC, {
+        devtype: 'ethernet',
+        type: 1,
+        mtu: 1500,
+        stats: demoPortStats(s, 'eth0', 0),
+        link: { speed: 2500, duplex: 'full', carrier: true },
+      }),
+      eth1: dev('eth1', LAN_MAC, {
+        devtype: 'ethernet',
+        type: 1,
+        mtu: 1500,
+        master: 'br-lan',
+        stats: demoPortStats(s, 'eth1', 37),
+        link: { speed: 1000, duplex: 'full', carrier: true },
+      }),
+      'pppoe-wan': dev('pppoe-wan', undefined, { devtype: 'ppp', type: 512 }),
+      'br-lan': dev('br-lan', LAN_MAC, {
+        devtype: 'bridge',
+        bridge: true,
+        ports: ['eth1', 'phy0-ap0', 'phy1-ap0'],
+        link: { speed: 1000, duplex: 'full', carrier: true },
+      }),
+      'phy0-ap0': dev('phy0-ap0', '94:83:C4:00:00:01', { wireless: true, devtype: 'wlan', master: 'br-lan' }),
+      'phy1-ap0': dev('phy1-ap0', '94:83:C4:00:00:02', { wireless: true, devtype: 'wlan', master: 'br-lan' }),
+      wg0: dev('wg0', undefined, { devtype: 'wireguard' }),
+      ...Object.fromEntries(
+        demoSqmDevices(s).map((name) => [name, dev(name, undefined, { devtype: 'ethernet', type: 1 })]),
+      ),
     };
   },
+  // As on 25.12, where LuCI grants it: the ports' autonegotiation and netifd's speed strings.
+  'network.device.status': (s) => ({
+    eth0: {
+      type: 'Network device',
+      up: true,
+      carrier: true,
+      speed: '2500F',
+      autoneg: true,
+      mtu: 1500,
+      macaddr: WAN_MAC,
+    },
+    eth1: {
+      type: 'Network device',
+      up: true,
+      carrier: true,
+      speed: '1000F',
+      autoneg: true,
+      mtu: 1500,
+      macaddr: LAN_MAC,
+    },
+    'br-lan': { type: 'bridge', up: true, carrier: true, mtu: 1500, macaddr: LAN_MAC, 'bridge-members': ['eth1'] },
+    'pppoe-wan': { type: 'Network device', up: s.counters['pppoe-wan'] !== undefined, carrier: true, mtu: 1492 },
+  }),
   'luci-rpc.getDHCPLeases': (s) => ({
     dhcp_leases: s.devices
       .filter((d) => d.online)
