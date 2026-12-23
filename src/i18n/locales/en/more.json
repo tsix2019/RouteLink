@@ -72,7 +72,9 @@
     "source": "Source Code",
     "privacy": "Privacy",
     "privacyText": "RouteLink collects nothing: no analytics, no ads. The app talks to the routers you add, and to GitHub only when you check for updates, turn on automatic checks or install the plugin, and to a few public IP and test sites only if you turn on the optional network check; passwords stay in the system keychain.",
-    "license": "Open source under the MIT License"
+    "license": "Open source under the MIT License",
+    "disclaimer": "Disclaimer",
+    "disclaimerText": "RouteLink is a third-party open source tool and is not affiliated with the OpenWrt project or any router vendor. It is provided \"as is\", without warranty of any kind, express or implied.\n\nChanging router settings, upgrading firmware, installing packages or running commands through this app can cut your connection or leave the device unusable; you do so at your own risk. Make sure you are entitled to manage the device, and keep a configuration backup.\n\nAnalysis and suggestions from the AI assistant are for reference only and may be wrong; use your own judgement before acting on them. Network checks contact third-party websites and services, and their results and availability depend on those services."
   },
   "updateScreen": {
     "current": "Current Version",

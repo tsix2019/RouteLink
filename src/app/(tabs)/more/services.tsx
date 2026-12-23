@@ -85,7 +85,7 @@ export default function Services() {
                     .filter(Boolean)
                     .join(' · ')}
                   left={<StatusDot status={s.running === undefined ? 'unknown' : s.running ? 'online' : 'offline'} />}
-                  right={
+                  badges={
                     isCritical(s.name) ? <Badge label={t('more:servicesScreen.core')} tone="warning" /> : undefined
                   }
                   chevron

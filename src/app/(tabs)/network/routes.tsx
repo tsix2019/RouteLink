@@ -67,7 +67,7 @@ export default function Routes() {
                     ]
                       .filter(Boolean)
                       .join(' · ')}
-                    right={r.disabled ? <Badge label={t('network:routes.disabled')} /> : undefined}
+                    badges={r.disabled ? <Badge label={t('network:routes.disabled')} /> : undefined}
                     chevron
                     onPress={() => nav.push(`/network/edit/route?section=${encodeURIComponent(r.section)}`)}
                     testID={`route-${r.section}`}
