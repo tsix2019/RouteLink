@@ -40,6 +40,7 @@ import { parseCrontab, readCrontab, writeCrontab } from '../../services/cron';
 import { getLeds, ledChanges } from '../../services/leds';
 import { kernelLog, systemLog } from '../../services/logs';
 import { getDeviceCounters, getInterfaces, pickWan, reconnectInterface } from '../../services/network';
+import { getPorts } from '../../services/ports';
 import { installPackages, listAvailable, listInstalled, searchPackages } from '../../services/package-list';
 import { detectPackageEnv, removePackages } from '../../services/packages';
 import { adblockAction, enableAdblock, getAdblock, saveSources, type AdblockState } from '../../services/adblock';
@@ -135,6 +136,20 @@ describe('demo router: read services', () => {
     clock.advance(2_000);
     const after = (await getDeviceCounters(conn))['pppoe-wan'];
     expect(after.rx).toBeGreaterThan(before.rx);
+  });
+
+  it('ports: the OpenWrt One’s 2.5G WAN and 1G LAN, with growing counters', async () => {
+    const { conn, clock } = demo();
+    const before = await getPorts(conn);
+    expect(before).toMatchObject([
+      { id: 'eth0', role: { kind: 'wan' }, carrier: true, speedMbps: 2500, duplex: 'full', autoneg: true },
+      { id: 'eth1', role: { kind: 'lan' }, speedMbps: 1000, bridge: 'br-lan', interfaces: ['lan'] },
+    ]);
+    expect(before[0].interfaces).toEqual(['wan', 'wan6']);
+    clock.advance(2_000);
+    const after = await getPorts(conn);
+    expect(after[0].counters!.rxBytes).toBeGreaterThan(before[0].counters!.rxBytes);
+    expect(after[1].counters!.txPackets).toBeGreaterThan(before[1].counters!.txPackets);
   });
 
   it('clients: wifi, wired, offline, static and blocked', async () => {

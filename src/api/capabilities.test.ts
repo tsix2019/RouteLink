@@ -110,3 +110,21 @@ describe.each(['openwrt-23.05.6', 'openwrt-24.10.8', 'openwrt-25.12.5'])('M2 pag
     });
   });
 });
+
+describe('network.ports', () => {
+  it('needs LuCI’s device list', async () => {
+    const granted = new FixtureConnection('openwrt-25.12.5').override(
+      'session.access.ubus-luci-rpc-getnetworkdevices',
+      ok({ access: true }),
+    );
+    expect((await detectCapabilities(granted))['network.ports']).toEqual({ status: 'ok' });
+    const denied = new FixtureConnection('openwrt-25.12.5').override(
+      'session.access.ubus-luci-rpc-getnetworkdevices',
+      ok({ access: false }),
+    );
+    expect((await detectCapabilities(denied))['network.ports']).toEqual({
+      status: 'missing-package',
+      packages: ['rpcd-mod-luci'],
+    });
+  });
+});

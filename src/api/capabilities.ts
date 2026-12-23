@@ -27,6 +27,7 @@ export type Feature =
   | 'network.ddns'
   | 'network.sqm'
   | 'network.adblock'
+  | 'network.ports'
   | 'system.backup'
   | 'system.firmware'
   | 'system.reset'
@@ -128,6 +129,8 @@ const REQUIREMENTS: Record<Exclude<Feature, 'wireless'>, Requirement> = {
     orAccess: [[uciConfig('adblock', 'write'), file('/etc/init.d/adblock restart')]],
     packages: ['adblock-fast', 'luci-app-adblock-fast'],
   },
+  // NW-4: port status. network.device status and swconfig port state are optional extras (see services/ports).
+  'network.ports': { access: [ubus('luci-rpc', 'getNetworkDevices')], packages: ['rpcd-mod-luci'] },
   'system.backup': {
     access: [
       { scope: 'cgi-io', object: 'backup', fn: 'read' },
