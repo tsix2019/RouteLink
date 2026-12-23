@@ -26,10 +26,16 @@ export function DeviceRow({ client }: { client: Client }) {
           <Icon name={deviceIcon(client)} size={18} color={client.online ? colors.accentText : colors.textSecondary} />
         </View>
       }
+      badges={
+        client.isBlocked || client.isStatic ? (
+          <>
+            {client.isBlocked ? <Badge label={t('devices:badge.blocked')} tone="danger" /> : null}
+            {client.isStatic ? <Badge label={t('devices:badge.static')} tone="accent" /> : null}
+          </>
+        ) : null
+      }
       right={
         <View style={styles.right}>
-          {client.isBlocked ? <Badge label={t('devices:badge.blocked')} tone="danger" /> : null}
-          {client.isStatic ? <Badge label={t('devices:badge.static')} tone="accent" /> : null}
           {client.wifi && client.online ? <SignalBars dbm={client.wifi.signal} /> : null}
           <StatusDot status={client.online ? 'online' : 'offline'} />
         </View>

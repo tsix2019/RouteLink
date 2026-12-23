@@ -56,6 +56,13 @@ export default function Network() {
       </ListSection>
       <ListSection title={t('network:tools')}>
         <ListRow
+          title={t('network:ports.title')}
+          icon="ethernet"
+          chevron
+          onPress={() => nav.push('/network/ports')}
+          testID="network-ports"
+        />
+        <ListRow
           title={t('network:routes.title')}
           icon="route"
           chevron

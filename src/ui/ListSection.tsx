@@ -1,9 +1,10 @@
-import { Children, Fragment, isValidElement, type ReactNode } from 'react';
+import { Children, Fragment, isValidElement, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from './AppText';
 import { GlassSurface } from './glass/GlassSurface';
 import { Icon, type IconName } from './Icon';
+import { TextDetailSheet } from './TextDetailSheet';
 import { useTheme } from './theme/ThemeProvider';
 import { Toggle } from './Toggle';
 import { spacing } from './theme/tokens';
@@ -52,8 +53,18 @@ export interface ListRowProps {
   disabled?: boolean;
   /** Shown under the title when the row is disabled, e.g. "Requires luci-app-wol". */
   disabledReason?: string;
+  /** Small badges under the subtitle; they never squeeze the title column. */
+  badges?: ReactNode;
+  /**
+   * Extra lines for the full-text sheet. The sheet (tap on a row without onPress, long press otherwise)
+   * shows title, subtitle, value and these; pass false to turn it off.
+   */
+  detail?: string[] | false;
   testID?: string;
 }
+
+/** Titles longer than this may be cut off even on wide screens. */
+const LONG_TITLE = 18;
 
 export function ListRow({
   title,
@@ -71,9 +82,20 @@ export function ListRow({
   destructive,
   disabled,
   disabledReason,
+  badges,
+  detail,
   testID,
 }: ListRowProps) {
   const { colors } = useTheme();
+  const [showDetail, setShowDetail] = useState(false);
+  const detailLines =
+    detail === false || disabled || switchValue !== undefined
+      ? []
+      : [title, subtitle, value, ...(detail ?? [])].filter((l): l is string => !!l);
+  const hasDetail = detailLines.length > 1 || title.length > LONG_TITLE;
+  const openDetail = hasDetail ? () => setShowDetail(true) : undefined;
+  const press = onPress ?? openDetail;
+  const longPress = onLongPress ?? (onPress ? openDetail : undefined);
   const body = (
     <View style={[styles.row, disabled && styles.disabled]}>
       {left ??
@@ -89,30 +111,35 @@ export function ListRow({
             {disabled && disabledReason ? disabledReason : subtitle}
           </AppText>
         ) : null}
+        {badges ? <View style={styles.badges}>{badges}</View> : null}
       </View>
       {value ? (
         <AppText variant="subhead" tone="secondary" numberOfLines={1} style={styles.value}>
           {value}
         </AppText>
       ) : null}
-      {right}
+      {right ? <View style={styles.right}>{right}</View> : null}
       {switchValue !== undefined ? (
         <Toggle value={switchValue} onValueChange={onSwitch} disabled={disabled} accessibilityLabel={title} />
       ) : null}
       {chevron ? <Icon name="chevronRight" size={16} color={colors.textTertiary} /> : null}
     </View>
   );
-  if (!onPress && !onLongPress) return <View testID={testID}>{body}</View>;
+  const sheet = showDetail ? <TextDetailSheet lines={detailLines} onClose={() => setShowDetail(false)} /> : null;
+  if (!press && !longPress) return <View testID={testID}>{body}</View>;
   return (
-    <Pressable
-      testID={testID}
-      accessibilityRole="button"
-      disabled={disabled}
-      onPress={onPress}
-      onLongPress={onLongPress}
-      style={({ pressed }) => ({ backgroundColor: pressed ? colors.fill : 'transparent' })}>
-      {body}
-    </Pressable>
+    <>
+      <Pressable
+        testID={testID}
+        accessibilityRole="button"
+        disabled={disabled}
+        onPress={press}
+        onLongPress={longPress}
+        style={({ pressed }) => ({ backgroundColor: pressed ? colors.fill : 'transparent' })}>
+        {body}
+      </Pressable>
+      {sheet}
+    </>
   );
 }
 
@@ -131,6 +158,8 @@ const styles = StyleSheet.create({
     minHeight: 52,
   },
   texts: { flex: 1, gap: 2 },
-  value: { maxWidth: '45%' },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 2 },
+  value: { maxWidth: '45%', flexShrink: 1 },
+  right: { flexShrink: 0 },
   disabled: { opacity: 0.5 },
 });

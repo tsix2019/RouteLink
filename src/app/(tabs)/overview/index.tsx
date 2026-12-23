@@ -6,6 +6,7 @@ import { isAvailable } from '@/api/capabilities';
 import { pickWan } from '@/api/services/network';
 import { loadRatio } from '@/api/services/system';
 import { LiveMonitorButton, LiveMonitorNotice } from '@/features/live/LiveMonitor';
+import { NetworkCheckCard } from '@/features/network-check/NetworkCheckCard';
 import { DevicesCard, ResourcesCard, SystemCard, TrafficCard, WanCard } from '@/features/overview/cards';
 import { useActiveRouter } from '@/features/routers/ActiveRouterProvider';
 import { ConnectionBanner } from '@/features/routers/ConnectionBanner';
@@ -111,6 +112,7 @@ export default function Overview() {
       <TodayTrafficCard />
       <DevicesCard clients={clients.data} />
       <WanCard wan={wan} loading={!interfaces.data} />
+      <NetworkCheckCard />
       <ResourcesCard system={system.data} temperature={temperature.data} />
       <SystemCard system={system.data} />
       <GlassCard title={t('overview:actions.title')} icon="bolt" contentStyle={styles.actions}>

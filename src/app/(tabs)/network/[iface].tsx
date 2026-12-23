@@ -116,7 +116,14 @@ export default function InterfaceScreen() {
               items={[
                 { label: t('network:detail.received'), value: formatBytes(c.rx) },
                 { label: t('network:detail.sent'), value: formatBytes(c.tx) },
-                { label: t('network:detail.speed'), value: c.speedMbps ? formatLinkSpeed(c.speedMbps) : undefined },
+                {
+                  label: t('network:detail.speed'),
+                  value: c.speedMbps
+                    ? [formatLinkSpeed(c.speedMbps), c.duplex && t(`network:ports.${c.duplex}`)]
+                        .filter(Boolean)
+                        .join(' · ')
+                    : undefined,
+                },
               ]}
             />
           </GlassCard>

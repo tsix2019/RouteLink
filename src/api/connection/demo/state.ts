@@ -7,6 +7,7 @@ import { createDemoDiag, type DemoDiag } from './diag';
 import { createDemoPackages, type DemoPackages } from './packages';
 import { createDemoProxy, createProxyUci, PROXY_SERVICES, type DemoProxy } from './proxy';
 import { createRandom, type Random } from './random';
+import { createDemoResources, tickDemoResources, type DemoResources } from './resources';
 import { ON_AP } from './wifi';
 
 export interface DemoDevice {
@@ -43,6 +44,8 @@ export interface DemoState {
   /** current simulated WAN rate in bytes/s, random-walked on every tick */
   wanRate: { rx: number; tx: number };
   load: [number, number, number];
+  /** CPU jiffies for /proc/stat and memory use, moving with every tick. */
+  resources: DemoResources;
   devices: DemoDevice[];
   uci: Record<string, Record<string, UciSection>>;
   services: Record<string, { enabled: boolean; running: boolean; start?: number }>;
@@ -472,12 +475,14 @@ export function createDemoState(seed = 2026, now = Date.now()): DemoState {
       'pppoe-wan': { rx: 182_334_120_000, tx: 21_448_210_000 },
       eth0: { rx: 183_120_440_000, tx: 21_902_310_000 },
       'br-lan': { rx: 20_118_440_000, tx: 176_224_810_000 },
+      eth1: { rx: 6_002_118_000, tx: 17_009_224_000 },
       'phy0-ap0': { rx: 2_118_440_000, tx: 18_224_810_000 },
       'phy1-ap0': { rx: 12_118_440_000, tx: 141_224_810_000 },
       wg0: { rx: 318_440_000, tx: 1_224_810_000 },
     },
     wanRate: { rx: 5_000_000, tx: 750_000 },
     load: [0.32, 0.27, 0.21],
+    resources: createDemoResources(3 * 86400 + 4 * 3600 + 23 * 60),
     devices,
     uci,
     services,
@@ -573,10 +578,12 @@ export function tick(state: DemoState, now: number): void {
   add('pppoe-wan', rx, tx);
   add('eth0', rx * 1.01, tx * 1.01);
   add('br-lan', tx, rx); // LAN sees the mirror image of WAN
+  add('eth1', tx * 0.3, rx * 0.25); // the wired share of it
   add('phy1-ap0', tx * 0.6, rx * 0.7);
   add('phy0-ap0', tx * 0.1, rx * 0.1);
   add('wg0', rx * 0.01, tx * 0.02);
   state.load = state.load.map((l, i) =>
     Math.max(0.02, Math.min(3, l + (rng.next() - 0.5) * (0.12 / (i + 1)))),
   ) as DemoState['load'];
+  tickDemoResources(state.resources, dt, state.load[0]);
 }

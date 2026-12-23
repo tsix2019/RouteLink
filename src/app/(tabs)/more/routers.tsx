@@ -78,13 +78,11 @@ export default function Routers() {
                       onPress={() => move(i, 1)}
                     />
                   </View>
-                ) : (
-                  <View style={styles.badges}>
-                    {!isHttps(r.baseUrl) ? <Badge label={t('routers:insecure')} tone="warning" /> : null}
-                    {!demoMode && r.id === activeId ? <Icon name="check" size={18} color={colors.accent} /> : null}
-                  </View>
-                )
+                ) : !demoMode && r.id === activeId ? (
+                  <Icon name="check" size={18} color={colors.accent} />
+                ) : null
               }
+              badges={!editing && !isHttps(r.baseUrl) ? <Badge label={t('routers:insecure')} tone="warning" /> : null}
               chevron={!editing}
               onPress={editing ? undefined : () => nav.push(`/more/router/${encodeURIComponent(r.id)}`)}
               testID={`router-${r.id}`}
@@ -131,7 +129,6 @@ function MoveButton({
 }
 
 const styles = StyleSheet.create({
-  badges: { flexDirection: 'row', alignItems: 'center', gap: spacing.s },
   moves: { flexDirection: 'row', gap: spacing.s },
   move: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   disabled: { opacity: 0.3 },
