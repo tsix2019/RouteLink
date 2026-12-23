@@ -111,7 +111,7 @@ function Editor({ filter }: { filter: MacFilter }) {
                     key={mac}
                     title={nameOf(mac) ?? mac}
                     subtitle={nameOf(mac) ? mac : undefined}
-                    right={
+                    badges={
                       mac === phoneMac ? <Badge label={t('wireless:macfilter.thisPhone')} tone="accent" /> : undefined
                     }
                     onPress={() => setSelected(mac)}

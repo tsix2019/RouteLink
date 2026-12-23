@@ -3,7 +3,7 @@ import { Resvg } from '@resvg/resvg-js';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-import { glyph, gradientDefs, svg } from '../assets/icon/glyph';
+import { glyph, glyphGradientDefs, gradientDefs, NIGHT_BG, svg } from '../assets/icon/glyph';
 
 const root = join(__dirname, '..');
 
@@ -26,6 +26,9 @@ write('assets/images/icon.png', png(svg(background + glyph()), 1024));
 write('assets/images/android-icon-background.png', png(svg(background), 1024));
 write('assets/images/android-icon-foreground.png', png(svg(glyph()), 1024));
 write('assets/images/android-icon-monochrome.png', png(svg(glyph()), 1024));
+// Dark-mode layers (plugins/with-dark-launcher-icon.js): deep background, brand-gradient glyph; 432 px = xxxhdpi.
+write('assets/images/android-icon-night-background.png', png(svg(`<rect width="1024" height="1024" fill="${NIGHT_BG}"/>`), 432));
+write('assets/images/android-icon-night-foreground.png', png(svg(glyphGradientDefs() + glyph('url(#fg)')), 432));
 // iOS 26 Icon Composer bundle: system renders the glass material over a gradient fill.
 write('assets/routelink.icon/Assets/glyph.svg', svg(glyph()));
 write('assets/icon/routelink.svg', svg(background + glyph()));

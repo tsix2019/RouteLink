@@ -41,7 +41,7 @@ export default function ScheduledTasks() {
                   title={entry.command}
                   subtitle={describe(entry)}
                   icon="schedule"
-                  right={entry.managed ? <Badge label={t('more:cronScreen.managed')} tone="accent" /> : undefined}
+                  badges={entry.managed ? <Badge label={t('more:cronScreen.managed')} tone="accent" /> : undefined}
                   chevron={!entry.managed}
                   onPress={entry.managed ? undefined : () => nav.push(`/more/edit/cron?index=${index}`)}
                   testID={`cron-${index}`}

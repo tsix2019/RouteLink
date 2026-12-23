@@ -34,7 +34,7 @@ export function Badge({ label, tone = 'neutral' }: { label: string; tone?: Badge
   }[tone];
   return (
     <View style={[styles.badge, { borderColor: color }]}>
-      <AppText variant="caption" weight="600" style={{ color }}>
+      <AppText variant="caption" weight="600" numberOfLines={1} style={{ color }}>
         {label}
       </AppText>
     </View>
@@ -63,6 +63,6 @@ export function SignalBars({ dbm, size = 14 }: { dbm: number; size?: number }) {
 }
 
 const styles = StyleSheet.create({
-  badge: { borderWidth: 1, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 },
+  badge: { flexShrink: 0, borderWidth: 1, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 },
   bars: { flexDirection: 'row', alignItems: 'flex-end', gap: 1.5 },
 });

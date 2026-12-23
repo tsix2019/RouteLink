@@ -166,7 +166,7 @@ export default function Firewall() {
                         output: policy(z.output),
                         forward: policy(z.forward),
                       })}
-                      right={z.masq ? <Badge label={t('network:firewall.masq')} tone="accent" /> : undefined}
+                      badges={z.masq ? <Badge label={t('network:firewall.masq')} tone="accent" /> : undefined}
                     />
                   </ListSection>
                 ))}
