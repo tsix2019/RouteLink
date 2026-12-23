@@ -17,6 +17,13 @@ it.each([
   ['Desk-PC', null, 'desktop'],
   ['客厅电视', 'LG Electronics', 'wifi'],
   ['DA:A1:19:00:00:01', null, 'wifi'],
+  ['Beijing Xiaomi Mobile Software', 'Beijing Xiaomi Mobile Software', 'phone'],
+  ['box', 'Apple, Inc.', 'phone'],
+  ['BRIGHTEN-JO', 'Micro-Star INTL', 'desktop'],
+  ['chuangmi_camera_06', 'Beijing Xiaomi Mobile Software', 'camera'],
+  ['DESKTOP-4F2K9QA', null, 'desktop'],
+  ['MiTV-ABCD', 'Xiaomi Communications', 'tv'],
+
 ] as const)('%s (%s) → %s', (name, vendor, expected) => {
   expect(icon(name, vendor)).toBe(expected);
 });
@@ -27,6 +34,7 @@ it('uses the vendor when the name says nothing', () => {
 });
 
 it('falls back to the connection type', () => {
-  expect(icon('box', null, 'wired')).toBe('ethernet');
+  // "wired" is a guess (the client may be on another AP), so it gets the generic icon.
+  expect(icon('box', null, 'wired')).toBe('unknownDevice');
   expect(icon('box', null, 'unknown')).toBe('unknownDevice');
 });
