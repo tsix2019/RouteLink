@@ -1,0 +1,75 @@
+{
+  "title": "代理插件",
+  "plugin": {
+    "openclash": "OpenClash",
+    "ssrplus": "SSR Plus+",
+    "passwall": "Passwall"
+  },
+  "status": {
+    "running": "运行中",
+    "starting": "正在启动或意外停止",
+    "stopping": "正在停止",
+    "off": "已关闭",
+    "unknown": "状态未知"
+  },
+  "enabled": "启用",
+  "mode": "代理模式",
+  "modeUnknown": "自定义",
+  "modes": {
+    "openclash": {
+      "rule": "规则",
+      "global": "全局",
+      "direct": "直连"
+    },
+    "ssrplus": {
+      "gfw": "GFW 列表模式",
+      "router": "IP 路由模式（绕过中国大陆）",
+      "all": "全局模式"
+    },
+    "passwall": {
+      "gfw": "GFW 列表",
+      "chn_whitelist": "绕过中国大陆（推荐）",
+      "return_chn": "中国列表（回国模式）",
+      "global": "全局代理",
+      "custom": "自定义组合",
+      "gfwlist": "GFW 列表",
+      "chnroute": "绕过中国大陆",
+      "returnhome": "回国模式",
+      "direct": "直连"
+    }
+  },
+  "node": "当前节点",
+  "noNode": "无",
+  "nodes": "节点",
+  "nodesHint": "不会显示节点的密码和密钥。切换节点会重启 {{name}}。",
+  "clashHint": "选择会立即在运行中的内核生效。",
+  "groupType": "{{type}} 策略组",
+  "chooseNode": "选择节点",
+  "config": "配置文件",
+  "chooseConfig": "选择配置文件",
+  "operationMode": "运行模式",
+  "restart": "重启",
+  "updateSubscription": "更新订阅",
+  "subscriptionStarted": "已开始更新订阅，可在日志中查看进度",
+  "restartStarted": "已开始重启",
+  "applied": "已保存",
+  "switched": "已切换到 {{name}}",
+  "confirmOff": "关闭 {{name}}？",
+  "confirmRestart": "重启 {{name}}？",
+  "consequenceOff": "网络中的设备将不经代理直接上网",
+  "consequenceRestart": "重启期间（几秒到一分钟）经代理的连接会中断",
+  "testLatency": "测试延迟",
+  "latency": "{{ms}} 毫秒",
+  "timeout": "超时",
+  "showHosts": "显示服务器地址",
+  "controllerUnavailable": "OpenClash 未运行，无法读取策略组",
+  "noNodes": "还没有节点。请在插件的 LuCI 页面添加订阅。",
+  "log": "日志",
+  "showLog": "查看日志",
+  "hideLog": "收起日志",
+  "logEmpty": "日志为空",
+  "noneDetected": "未发现代理插件",
+  "noneDetectedHint": "路由器上安装 OpenClash、SSR Plus+ 或 Passwall 后会显示在这里。",
+  "notInstalled": "这台路由器没有安装 {{name}}",
+  "footer": "这里只提供主要设置，其余选项请在插件的 LuCI 页面中修改。"
+}

@@ -37,7 +37,11 @@
     "no-space": "The router does not have enough free memory for this firmware file",
     "flash-failed": "Flashing the firmware failed: {{message}}",
     "ap-unreachable": "The access point this device is on is not reachable",
-    "target-invalid": "Enter a host name or an IP address"
+    "target-invalid": "Enter a host name or an IP address",
+    "proxy-command": "The proxy plugin command failed: {{message}}",
+    "proxy-no-node": "There is no node to switch on; add one in the plugin's LuCI page first",
+    "proxy-controller": "OpenClash's controller did not answer: {{message}}",
+    "proxy-mode": "This mode isn't available here"
   },
   "offlineNamed": "Can't reach {{name}}",
   "relogin": {

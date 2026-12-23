@@ -10,6 +10,7 @@ import enMore from './locales/en/more.json';
 import enNetwork from './locales/en/network.json';
 import enOnboarding from './locales/en/onboarding.json';
 import enOverview from './locales/en/overview.json';
+import enProxy from './locales/en/proxy.json';
 import enRisk from './locales/en/risk.json';
 import enRouters from './locales/en/routers.json';
 import enSettings from './locales/en/settings.json';
@@ -29,6 +30,7 @@ import zhMore from './locales/zh-CN/more.json';
 import zhNetwork from './locales/zh-CN/network.json';
 import zhOnboarding from './locales/zh-CN/onboarding.json';
 import zhOverview from './locales/zh-CN/overview.json';
+import zhProxy from './locales/zh-CN/proxy.json';
 import zhRisk from './locales/zh-CN/risk.json';
 import zhRouters from './locales/zh-CN/routers.json';
 import zhSettings from './locales/zh-CN/settings.json';
@@ -57,6 +59,7 @@ export const namespaces = [
   'wifitools',
   'control',
   'live',
+  'proxy',
 ] as const;
 
 export type Namespace = (typeof namespaces)[number];
@@ -82,6 +85,7 @@ export const resources = {
     wifitools: zhWifitools,
     control: zhControl,
     live: zhLive,
+    proxy: zhProxy,
   },
   en: {
     common: enCommon,
@@ -103,5 +107,6 @@ export const resources = {
     wifitools: enWifitools,
     control: enControl,
     live: enLive,
+    proxy: enProxy,
   },
 } as const;

@@ -5,6 +5,7 @@ import { DiagnosticsSection } from '@/features/diagnostics/DiagnosticsSection';
 import { ConnectionBanner } from '@/features/routers/ConnectionBanner';
 import { RouterSwitcherCapsule } from '@/features/routers/RouterSwitcherCapsule';
 import { isAvailable } from '@/api/capabilities';
+import { detectedPlugins } from '@/api/services/proxy';
 import { useCapabilities, useInterfaces } from '@/hooks/router-queries';
 import { useLang, useT } from '@/i18n';
 import { EmptyState, ErrorState, Skeleton } from '@/ui/Feedback';
@@ -121,6 +122,15 @@ export default function Network() {
           onPress={() => nav.push('/network/adblock')}
           testID="network-adblock"
         />
+        {detectedPlugins(caps.data).length ? (
+          <ListRow
+            title={t('proxy:title')}
+            icon="shield"
+            chevron
+            onPress={() => nav.push('/network/proxy')}
+            testID="network-proxy"
+          />
+        ) : null}
       </ListSection>
       {interfaces.data ? (
         interfaces.data.length ? (
