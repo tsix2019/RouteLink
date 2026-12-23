@@ -6,6 +6,7 @@ import { createDemoControl, demoRuleSections, type DemoControl } from './control
 import { createDemoDiag, type DemoDiag } from './diag';
 import { createDemoPackages, type DemoPackages } from './packages';
 import { createRandom, type Random } from './random';
+import { createDemoResources, tickDemoResources, type DemoResources } from './resources';
 import { ON_AP } from './wifi';
 
 export interface DemoDevice {
@@ -42,6 +43,8 @@ export interface DemoState {
   /** current simulated WAN rate in bytes/s, random-walked on every tick */
   wanRate: { rx: number; tx: number };
   load: [number, number, number];
+  /** CPU jiffies for /proc/stat and memory use, moving with every tick. */
+  resources: DemoResources;
   devices: DemoDevice[];
   uci: Record<string, Record<string, UciSection>>;
   services: Record<string, { enabled: boolean; running: boolean; start?: number }>;
@@ -473,6 +476,7 @@ export function createDemoState(seed = 2026, now = Date.now()): DemoState {
     },
     wanRate: { rx: 5_000_000, tx: 750_000 },
     load: [0.32, 0.27, 0.21],
+    resources: createDemoResources(3 * 86400 + 4 * 3600 + 23 * 60),
     devices,
     uci,
     services,
@@ -573,4 +577,5 @@ export function tick(state: DemoState, now: number): void {
   state.load = state.load.map((l, i) =>
     Math.max(0.02, Math.min(3, l + (rng.next() - 0.5) * (0.12 / (i + 1)))),
   ) as DemoState['load'];
+  tickDemoResources(state.resources, dt, state.load[0]);
 }

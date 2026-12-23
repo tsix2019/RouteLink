@@ -17,7 +17,11 @@
     "temperature": "Temperature",
     "loadDetail": "Load 1/5/15 min: {{l1}} / {{l5}} / {{l15}}",
     "cores": "{{count}} cores",
-    "used": "{{used}} of {{total}} used"
+    "used": "{{used}} of {{total}} used",
+    "cpu": "CPU",
+    "perCore": "Per core: {{values}}",
+    "collecting": "Collecting samples…",
+    "loadFallback": "This router doesn't let the app read CPU usage, so load is shown instead."
   },
   "wan": {
     "title": "Internet",

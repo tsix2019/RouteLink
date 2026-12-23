@@ -17,7 +17,11 @@
     "temperature": "温度",
     "loadDetail": "1/5/15 分钟负载：{{l1}} / {{l5}} / {{l15}}",
     "cores": "{{count}} 核",
-    "used": "已用 {{used}} / {{total}}"
+    "used": "已用 {{used}} / {{total}}",
+    "cpu": "CPU",
+    "perCore": "各核心：{{values}}",
+    "collecting": "正在采集数据…",
+    "loadFallback": "这台路由器不允许 App 读取 CPU 使用率，改为显示负载。"
   },
   "wan": {
     "title": "外网",
