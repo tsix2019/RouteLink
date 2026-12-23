@@ -7,6 +7,7 @@ import enDiagnostics from './locales/en/diagnostics.json';
 import enErrors from './locales/en/errors.json';
 import enLive from './locales/en/live.json';
 import enMore from './locales/en/more.json';
+import enNetcheck from './locales/en/netcheck.json';
 import enNetwork from './locales/en/network.json';
 import enOnboarding from './locales/en/onboarding.json';
 import enOverview from './locales/en/overview.json';
@@ -26,6 +27,7 @@ import zhDiagnostics from './locales/zh-CN/diagnostics.json';
 import zhErrors from './locales/zh-CN/errors.json';
 import zhLive from './locales/zh-CN/live.json';
 import zhMore from './locales/zh-CN/more.json';
+import zhNetcheck from './locales/zh-CN/netcheck.json';
 import zhNetwork from './locales/zh-CN/network.json';
 import zhOnboarding from './locales/zh-CN/onboarding.json';
 import zhOverview from './locales/zh-CN/overview.json';
@@ -57,6 +59,7 @@ export const namespaces = [
   'wifitools',
   'control',
   'live',
+  'netcheck',
 ] as const;
 
 export type Namespace = (typeof namespaces)[number];
@@ -82,6 +85,7 @@ export const resources = {
     wifitools: zhWifitools,
     control: zhControl,
     live: zhLive,
+    netcheck: zhNetcheck,
   },
   en: {
     common: enCommon,
@@ -103,5 +107,6 @@ export const resources = {
     wifitools: enWifitools,
     control: enControl,
     live: enLive,
+    netcheck: enNetcheck,
   },
 } as const;
