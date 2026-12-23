@@ -56,6 +56,11 @@ export default function About() {
           {t('more:aboutScreen.privacyText')}
         </AppText>
       </GlassCard>
+      <GlassCard title={t('more:aboutScreen.disclaimer')} icon="warning">
+        <AppText variant="subhead" tone="secondary">
+          {t('more:aboutScreen.disclaimerText')}
+        </AppText>
+      </GlassCard>
       <AppText variant="footnote" tone="tertiary" align="center">
         {t('more:aboutScreen.license')}
       </AppText>

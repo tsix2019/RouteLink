@@ -7,6 +7,7 @@ import { controlAgentHandlers } from './control';
 import { diagAgentHandlers, diagCommands } from './diag';
 import { demoConntrack, demoReverseDns } from './connections';
 import { addonHandlers, demoAddonFile, demoAddonList, demoSqmDevices } from './addons';
+import { DEMO_MEM_TOTAL, demoProcStat } from './resources';
 import { DEMO_MOUNTS, demoMaintenanceWrite, demoValidateFirmware, maintenanceCommands } from './maintenance';
 import { demoIpRoute, demoKey, demoPublicKey, demoWireGuard } from './routing';
 import type { DemoState } from './state';
@@ -147,7 +148,9 @@ export const handlers: Record<string, Handler> = {
                     )
                     .join('\n'),
                 }
-              : notFound('file.read'),
+              : p.path === '/proc/stat'
+                ? { data: demoProcStat(s.resources) }
+                : notFound('file.read'),
   'file.write': (s, p) => {
     if (p.path === CRONTAB) {
       s.admin.crontab = String(p.data ?? '');
@@ -206,11 +209,11 @@ export const handlers: Record<string, Handler> = {
     uptime: uptime(s, now),
     load: s.load.map((l) => Math.round(l * 65536)),
     memory: {
-      total: 1_048_576_000,
-      free: 512_000_000,
+      total: DEMO_MEM_TOTAL,
+      free: Math.round(DEMO_MEM_TOTAL - s.resources.memUsed - 128_000_000),
       shared: 2_000_000,
       buffered: 0,
-      available: 640_000_000,
+      available: Math.round(DEMO_MEM_TOTAL - s.resources.memUsed),
       cached: 140_000_000,
     },
     root: { total: 223_744, free: 181_248, used: 42_496, avail: 176_128 },

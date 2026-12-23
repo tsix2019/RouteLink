@@ -1,0 +1,39 @@
+{
+  "title": "Network Check",
+  "refresh": "Run again",
+  "optIn": {
+    "body": "See your public IP as domestic and international services report it, whether split routing is working, and how fast popular sites answer. The checks run from this phone and contact these third-party services:",
+    "enable": "Enable",
+    "notNow": "Not Now",
+    "later": "You can turn it on later in More › Network Check."
+  },
+  "ip": {
+    "title": "Public IP",
+    "domestic": "Domestic",
+    "international": "International",
+    "failed": "Lookup failed"
+  },
+  "verdict": {
+    "same": "Same exit: no split routing (all direct or all through the proxy)",
+    "split": "Split routing active: domestic direct, international through the proxy",
+    "intl-blocked": "International services unreachable: no proxy, or the proxy is down",
+    "unknown": "Not enough results to tell whether split routing is active"
+  },
+  "access": {
+    "title": "Access Check",
+    "timeout": "Timeout",
+    "ms": "{{ms}} ms"
+  },
+  "sites": {
+    "baidu": "Baidu",
+    "netease": "NetEase Music",
+    "github": "GitHub",
+    "youtube": "YouTube",
+    "google": "Google"
+  },
+  "footnote": "Checked from this phone over its current network, every minute while this page is open.",
+  "settings": {
+    "title": "Network Check",
+    "hint": "Overview card: public IP, split routing and site latency, using third-party services"
+  }
+}

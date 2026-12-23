@@ -280,7 +280,7 @@ function History({ mac, routers }: { mac: string; routers: WifiPluginRouter[] })
               subtitle={e.band ? bandLabel(t, e.band) : undefined}
               value={formatDayTime(e.ts, lang)}
               left={<StatusDot status={e.kind === 'connect' ? 'online' : 'offline'} />}
-              right={e.roamed ? <Badge label={t('wifitools:roam.roamed')} tone="accent" /> : undefined}
+              badges={e.roamed ? <Badge label={t('wifitools:roam.roamed')} tone="accent" /> : undefined}
             />
           ))
         ) : (
