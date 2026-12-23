@@ -31,7 +31,10 @@ export type Feature =
   | 'system.backup'
   | 'system.firmware'
   | 'system.reset'
-  | 'system.sshkeys';
+  | 'system.sshkeys'
+  | 'proxy.openclash'
+  | 'proxy.ssrplus'
+  | 'proxy.passwall';
 
 export type CapabilityState =
   | { status: 'ok' }
@@ -154,7 +157,21 @@ const REQUIREMENTS: Record<Exclude<Feature, 'wireless'>, Requirement> = {
     files: ['/usr/sbin/dropbear'],
     packages: ['dropbear', 'luci-mod-system'],
   },
+  // Third-party proxy plugins: present when their uci config and init script are, and the login may write
+  // the config and run commands (init actions and scripts are started through /bin/sh, detached).
+  // Not in any feed, so nothing to suggest installing: a missing plugin is just "unsupported".
+  'proxy.openclash': proxyPlugin('openclash', 'openclash'),
+  'proxy.ssrplus': proxyPlugin('shadowsocksr', 'shadowsocksr'),
+  'proxy.passwall': proxyPlugin('passwall', 'passwall'),
 };
+
+function proxyPlugin(config: string, init: string): Requirement {
+  return {
+    access: [uciConfig(config, 'write'), file('/bin/sh')],
+    files: [`/etc/config/${config}`, `/etc/init.d/${init}`],
+    packages: [],
+  };
+}
 
 const accessKey = (a: Access) => `${a.scope}|${a.object}|${a.fn}`;
 

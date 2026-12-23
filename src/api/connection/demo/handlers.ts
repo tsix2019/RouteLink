@@ -7,6 +7,7 @@ import { controlAgentHandlers } from './control';
 import { diagAgentHandlers, diagCommands } from './diag';
 import { demoConntrack, demoReverseDns } from './connections';
 import { addonHandlers, demoAddonFile, demoAddonList, demoSqmDevices } from './addons';
+import { demoProxyList, demoProxyProcesses, PROXY_FILES, proxyCommands } from './proxy';
 import { DEMO_MEM_TOTAL, demoProcStat } from './resources';
 import { DEMO_MOUNTS, demoMaintenanceWrite, demoValidateFirmware, maintenanceCommands } from './maintenance';
 import { demoIpRoute, demoKey, demoPublicKey, demoWireGuard } from './routing';
@@ -87,6 +88,7 @@ const files: Record<
   '/bin/kill': (s, args) => demoKill(s, args),
   ...diagCommands('gateway'),
   ...maintenanceCommands,
+  ...proxyCommands,
   '/etc/init.d/cron': (_s, args) => (args[0] === 'reload' ? { code: 0 } : { code: 1, stderr: 'unsupported' }),
   '/etc/init.d/sqm': (s, args) => {
     if (!s.services.sqm || !['enable', 'start'].includes(args[0])) return { code: 1, stderr: 'unsupported' };
@@ -111,13 +113,16 @@ export const handlers: Record<string, Handler> = {
       '/usr/bin/etherwake': 10512,
       '/usr/libexec/package-manager-call': 2391,
       '/usr/sbin/dropbear': 223_648,
+      ...PROXY_FILES,
       ...(s.agent.installed ? { '/usr/sbin/routelinkd': 92_416 } : {}),
     };
     const size = files[String(p.path)];
     return size ? { path: p.path, type: 'file', size } : notFound('file.stat');
   },
   'file.list': (_s, p) =>
-    demoAddonList(String(p.path)) !== null
+    demoProxyList(String(p.path)) !== null
+      ? { entries: demoProxyList(String(p.path)) }
+      : demoAddonList(String(p.path)) !== null
       ? { entries: demoAddonList(String(p.path)) }
       : p.path === '/sys/devices/system/cpu'
         ? { entries: ['cpu0', 'cpu1', 'cpu2', 'cpu3', 'cpufreq'].map((name) => ({ name, type: 'directory' })) }
@@ -344,6 +349,11 @@ export const handlers: Record<string, Handler> = {
   ...diagAgentHandlers,
   ...controlAgentHandlers,
   ...adminHandlers,
+  // The proxy plugins' processes join the process list while they run.
+  'luci.getProcessList': (s, p, now) => {
+    const list = adminHandlers['luci.getProcessList'](s, p, now) as { result: unknown[] };
+    return { result: [...list.result, ...demoProxyProcesses(s)] };
+  },
   ...addonHandlers,
   'luci.getConntrackList': (s, _p, now) => demoConntrack(s, now),
   'network.rrdns.lookup': (s, p) => demoReverseDns(s, p.addrs),

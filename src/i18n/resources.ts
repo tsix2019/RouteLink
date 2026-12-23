@@ -11,6 +11,7 @@ import enNetcheck from './locales/en/netcheck.json';
 import enNetwork from './locales/en/network.json';
 import enOnboarding from './locales/en/onboarding.json';
 import enOverview from './locales/en/overview.json';
+import enProxy from './locales/en/proxy.json';
 import enRisk from './locales/en/risk.json';
 import enRouters from './locales/en/routers.json';
 import enSettings from './locales/en/settings.json';
@@ -31,6 +32,7 @@ import zhNetcheck from './locales/zh-CN/netcheck.json';
 import zhNetwork from './locales/zh-CN/network.json';
 import zhOnboarding from './locales/zh-CN/onboarding.json';
 import zhOverview from './locales/zh-CN/overview.json';
+import zhProxy from './locales/zh-CN/proxy.json';
 import zhRisk from './locales/zh-CN/risk.json';
 import zhRouters from './locales/zh-CN/routers.json';
 import zhSettings from './locales/zh-CN/settings.json';
@@ -59,6 +61,7 @@ export const namespaces = [
   'wifitools',
   'control',
   'live',
+  'proxy',
   'netcheck',
 ] as const;
 
@@ -85,6 +88,7 @@ export const resources = {
     wifitools: zhWifitools,
     control: zhControl,
     live: zhLive,
+    proxy: zhProxy,
     netcheck: zhNetcheck,
   },
   en: {
@@ -107,6 +111,7 @@ export const resources = {
     wifitools: enWifitools,
     control: enControl,
     live: enLive,
+    proxy: enProxy,
     netcheck: enNetcheck,
   },
 } as const;

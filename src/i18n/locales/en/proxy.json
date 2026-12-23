@@ -1,0 +1,75 @@
+{
+  "title": "Proxy Plugins",
+  "plugin": {
+    "openclash": "OpenClash",
+    "ssrplus": "SSR Plus+",
+    "passwall": "Passwall"
+  },
+  "status": {
+    "running": "Running",
+    "starting": "Starting or stopped unexpectedly",
+    "stopping": "Stopping",
+    "off": "Off",
+    "unknown": "State unknown"
+  },
+  "enabled": "Enabled",
+  "mode": "Proxy mode",
+  "modeUnknown": "Custom",
+  "modes": {
+    "openclash": {
+      "rule": "Rule",
+      "global": "Global",
+      "direct": "Direct"
+    },
+    "ssrplus": {
+      "gfw": "GFW list",
+      "router": "IP route (bypass mainland China)",
+      "all": "Global"
+    },
+    "passwall": {
+      "gfw": "GFW list",
+      "chn_whitelist": "Bypass mainland China (recommended)",
+      "return_chn": "China list (return home)",
+      "global": "Global",
+      "custom": "Custom combination",
+      "gfwlist": "GFW list",
+      "chnroute": "Bypass mainland China",
+      "returnhome": "Return home",
+      "direct": "Direct"
+    }
+  },
+  "node": "Current node",
+  "noNode": "None",
+  "nodes": "Nodes",
+  "nodesHint": "Node passwords and keys are never shown. Switching the node restarts {{name}}.",
+  "clashHint": "Choices take effect at once in the running core.",
+  "groupType": "{{type}} group",
+  "chooseNode": "Choose node",
+  "config": "Config file",
+  "chooseConfig": "Choose config file",
+  "operationMode": "Operation mode",
+  "restart": "Restart",
+  "updateSubscription": "Update subscription",
+  "subscriptionStarted": "Subscription update started; follow it in the log",
+  "restartStarted": "Restart started",
+  "applied": "Saved",
+  "switched": "Switched to {{name}}",
+  "confirmOff": "Turn off {{name}}?",
+  "confirmRestart": "Restart {{name}}?",
+  "consequenceOff": "Devices on your network go out directly, without the proxy",
+  "consequenceRestart": "Proxied connections drop for a few seconds up to a minute while it restarts",
+  "testLatency": "Test latency",
+  "latency": "{{ms}} ms",
+  "timeout": "Timeout",
+  "showHosts": "Show server addresses",
+  "controllerUnavailable": "OpenClash isn't running, so its proxy groups can't be read",
+  "noNodes": "No nodes yet. Add a subscription in the plugin's LuCI page.",
+  "log": "Log",
+  "showLog": "Show log",
+  "hideLog": "Hide log",
+  "logEmpty": "The log is empty",
+  "noneDetected": "No proxy plugin found",
+  "noneDetectedHint": "OpenClash, SSR Plus+ and Passwall show up here once they are installed on the router.",
+  "notInstalled": "{{name}} isn't installed on this router",
+  "footer": "Only the main settings are here; everything else stays in the plugin's LuCI page."
+}

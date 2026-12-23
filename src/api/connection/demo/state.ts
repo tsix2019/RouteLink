@@ -5,6 +5,7 @@ import { createDemoAgent, type DemoAgent } from './agent';
 import { createDemoControl, demoRuleSections, type DemoControl } from './control';
 import { createDemoDiag, type DemoDiag } from './diag';
 import { createDemoPackages, type DemoPackages } from './packages';
+import { createDemoProxy, createProxyUci, PROXY_SERVICES, type DemoProxy } from './proxy';
 import { createRandom, type Random } from './random';
 import { createDemoResources, tickDemoResources, type DemoResources } from './resources';
 import { ON_AP } from './wifi';
@@ -66,6 +67,8 @@ export interface DemoState {
   diag: DemoDiag;
   /** Quota allowances and push results (P4). */
   control: DemoControl;
+  /** OpenClash / SSR Plus / Passwall runtime: Clash selections and the plugins' logs. */
+  proxy: DemoProxy;
 }
 
 /** An imported OpenVPN client profile (NW-8). */
@@ -225,6 +228,7 @@ export function createDemoState(seed = 2026, now = Date.now()): DemoState {
 
   const uci: DemoState['uci'] = {
     ...createAddonUci(),
+    ...createProxyUci(),
     system: {
       cfg01e48a: section(
         'cfg01e48a',
@@ -461,6 +465,7 @@ export function createDemoState(seed = 2026, now = Date.now()): DemoState {
 
   const services: DemoState['services'] = {};
   for (const [name, enabled, running, start] of SERVICES) services[name] = { enabled, running, start };
+  for (const [name, svc] of Object.entries(PROXY_SERVICES)) services[name] = { ...svc };
 
   return {
     rng,
@@ -494,6 +499,7 @@ export function createDemoState(seed = 2026, now = Date.now()): DemoState {
     ap: createDemoAp(now),
     diag: createDemoDiag(),
     control: createDemoControl(),
+    proxy: createDemoProxy(),
   };
 }
 
