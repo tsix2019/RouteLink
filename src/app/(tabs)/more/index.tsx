@@ -11,6 +11,7 @@ import { useFactoryReset } from '@/features/maintenance/useFactoryReset';
 import { hasUpdate } from '@/features/update/check';
 import { useCapabilities, useRouterQuery } from '@/hooks/router-queries';
 import { useT, type LanguagePreference } from '@/i18n';
+import { useNetworkCheckSettings } from '@/state/network-check';
 import { useRouters } from '@/state/routers';
 import { useSettings, type RefreshInterval, type ThemePreference } from '@/state/settings';
 import { ListRow, ListSection } from '@/ui/ListSection';
@@ -31,6 +32,8 @@ export default function More() {
   const { router } = useActiveRouter();
   const routerCount = useRouters((s) => s.routers.length);
   const settings = useSettings();
+  const networkCheck = useNetworkCheckSettings((s) => s.mode);
+  const setNetworkCheck = useNetworkCheckSettings((s) => s.setMode);
   const reboot = useRebootConfirm();
   const reset = useFactoryReset();
   const caps = useCapabilities();
@@ -231,6 +234,14 @@ export default function More() {
               onSwitch={(v) => settings.set({ reduceTransparency: v })}
             />
           ) : null}
+          <ListRow
+            title={t('netcheck:settings.title')}
+            subtitle={t('netcheck:settings.hint')}
+            icon="speed"
+            switchValue={networkCheck === 'on'}
+            onSwitch={(v) => setNetworkCheck(v ? 'on' : 'off')}
+            testID="more-network-check"
+          />
           <ListRow
             title={t('settings:demo.title')}
             icon="demo"

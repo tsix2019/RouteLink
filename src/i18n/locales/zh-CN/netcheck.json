@@ -1,0 +1,39 @@
+{
+  "title": "网络检查",
+  "refresh": "重新检查",
+  "optIn": {
+    "body": "查看国内和国外服务看到的公网 IP、分流是否生效，以及常用网站的访问延迟。检查由这台手机发起，会访问以下第三方服务：",
+    "enable": "启用",
+    "notNow": "暂不",
+    "later": "之后可以在“更多 › 网络检查”里打开。"
+  },
+  "ip": {
+    "title": "公网 IP",
+    "domestic": "国内",
+    "international": "国外",
+    "failed": "查询失败"
+  },
+  "verdict": {
+    "same": "出口相同：未分流（全部直连或全部走代理）",
+    "split": "分流已生效：国内直连，国外走代理",
+    "intl-blocked": "国外服务无法访问：没有代理或代理已断开",
+    "unknown": "结果不足，无法判断是否分流"
+  },
+  "access": {
+    "title": "访问检查",
+    "timeout": "超时",
+    "ms": "{{ms}} ms"
+  },
+  "sites": {
+    "baidu": "百度",
+    "netease": "网易云音乐",
+    "github": "GitHub",
+    "youtube": "YouTube",
+    "google": "Google"
+  },
+  "footnote": "由这台手机通过当前网络检查，本页打开时每分钟检查一次。",
+  "settings": {
+    "title": "网络检查",
+    "hint": "概览卡片：公网 IP、分流和网站延迟，会访问第三方服务"
+  }
+}
