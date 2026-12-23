@@ -154,7 +154,7 @@ const config: ExpoConfig = {
       },
     ],
     './plugins/with-widget-strings',
-    // Android launcher icon for dark mode (mipmap-anydpi-v26-night).
+    // Android launcher icon for dark mode (mipmap-night-anydpi-v26).
     './plugins/with-dark-launcher-icon',
     'expo-background-task',
     // A white glyph: Android draws notification icons as a silhouette, tinted with the colour.
