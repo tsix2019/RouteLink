@@ -1,5 +1,6 @@
 // Android launcher icon for dark mode: the system picks resources from the -night qualifier while the
-// device is in dark theme, so an adaptive icon under mipmap-anydpi-v26-night replaces Expo's light one.
+// device is in dark theme, so an adaptive icon under mipmap-night-anydpi-v26 replaces Expo's light one
+// (qualifier order matters: night before anydpi and the -v26 API level, or aapt rejects the folder).
 // Layers come from scripts/gen-icons.ts (assets/images/android-icon-night-*.png); the monochrome layer
 // (themed icons) stays Expo's own @mipmap/ic_launcher_monochrome.
 const fs = require('fs');
@@ -30,7 +31,7 @@ module.exports = function withDarkLauncherIcon(config) {
           path.join(drawables, `ic_launcher_night_${layer}.png`),
         );
       }
-      const anydpi = path.join(res, 'mipmap-anydpi-v26-night');
+      const anydpi = path.join(res, 'mipmap-night-anydpi-v26');
       fs.mkdirSync(anydpi, { recursive: true });
       fs.writeFileSync(path.join(anydpi, 'ic_launcher.xml'), xml);
       fs.writeFileSync(path.join(anydpi, 'ic_launcher_round.xml'), xml);
