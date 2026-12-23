@@ -71,7 +71,7 @@
     "version": "Version {{version}}",
     "source": "Source Code",
     "privacy": "Privacy",
-    "privacyText": "RouteLink collects nothing: no analytics, no ads. The app talks to the routers you add, and to GitHub only when you check for updates, turn on automatic checks or install the plugin; passwords stay in the system keychain.",
+    "privacyText": "RouteLink collects nothing: no analytics, no ads. The app talks to the routers you add, and to GitHub only when you check for updates, turn on automatic checks or install the plugin, and to a few public IP and test sites only if you turn on the optional network check; passwords stay in the system keychain.",
     "license": "Open source under the MIT License"
   },
   "updateScreen": {

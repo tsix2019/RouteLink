@@ -71,7 +71,7 @@
     "version": "版本 {{version}}",
     "source": "源代码",
     "privacy": "隐私",
-    "privacyText": "RouteLink 不收集任何数据，没有统计和广告。App 只和你添加的路由器通信，只在你检查更新、打开自动检查更新或安装插件时访问 GitHub；密码保存在系统钥匙串里。",
+    "privacyText": "RouteLink 不收集任何数据，没有统计和广告。App 只和你添加的路由器通信，只在你检查更新、打开自动检查更新或安装插件时访问 GitHub；只有打开可选的网络检查后，才会访问几个公网 IP 查询和测速网站；密码保存在系统钥匙串里。",
     "license": "开源许可：MIT"
   },
   "updateScreen": {
