@@ -350,5 +350,41 @@
     "failed": "没有开始：{{message}}",
     "elapsed": "已用时 {{time}}",
     "close": "关闭"
+  },
+  "security": {
+    "title": "安全体检",
+    "summaryOk": "没发现需要处理的问题。",
+    "summaryIssues": "发现 {{n}} 个需要处理的问题。",
+    "allClear": "常见的安全隐患都没有发现",
+    "footer": "只读取路由器的配置，不会修改任何设置。点一项可以跳到对应的设置页面去处理。",
+    "level": {
+      "danger": "高危",
+      "warn": "注意",
+      "info": "提示"
+    },
+    "findingTitle": {
+      "wan-input-open": "外网可以直接访问路由器",
+      "wan-service": "有管理服务对外网开放",
+      "ssh-password": "SSH 对外网开放且允许密码登录",
+      "wifi-open": "有 Wi-Fi 没加密或用了过时的加密",
+      "wifi-weak": "有 Wi-Fi 的加密方式偏弱",
+      "wps": "WPS 已开启",
+      "upnp": "UPnP 已开启",
+      "port-forward": "有 {{n}} 条端口转发",
+      "release-eol": "固件版本已经停止安全更新",
+      "clock": "路由器时间不准"
+    },
+    "findingDetail": {
+      "wan-input-open": "防火墙区域 {{zones}} 的“入站”是“接受”，路由器上的所有服务都暴露在外网。建议改回“拒绝”。",
+      "wan-service": "防火墙规则允许外网访问：{{services}}。不需要远程管理的话，建议关掉这些规则。",
+      "ssh-password": "外网能连到 SSH，而且可以用密码登录 root，容易被暴力破解。建议只用密钥登录，或者不对外开放。",
+      "wifi-open": "{{ssids}}：任何人都能连接或轻易破解。",
+      "wifi-weak": "{{ssids}}：用了 WPA/TKIP 一类的旧方式，建议改成 WPA2 或 WPA3。",
+      "wps": "{{ssids}}：WPS 有已知的破解方法，不用的话建议关掉。",
+      "upnp": "局域网里的设备可以自己在路由器上开端口。如果不需要（例如游戏机联机），建议关闭。",
+      "port-forward": "{{list}}。确认这些都是你需要的。",
+      "release-eol": "OpenWrt {{release}} 不再有安全补丁，建议升级到新版本。",
+      "clock": "和手机相差大约 {{minutes}} 分钟。时间不准会导致 HTTPS 下载（包括安装插件和更新软件包）失败。"
+    }
   }
 }
