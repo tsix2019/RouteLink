@@ -9,6 +9,7 @@ import { useSettings, type RefreshInterval, type ThemePreference } from '@/state
 import { ListRow, ListSection } from '@/ui/ListSection';
 import { Screen } from '@/ui/Screen';
 import { SelectSheet } from '@/ui/SelectSheet';
+import { Columns } from '@/ui/layout/Columns';
 
 type Picker = 'language' | 'theme' | 'refresh' | null;
 
@@ -30,98 +31,100 @@ export default function AppSettings() {
 
   return (
     <>
-      <Screen title={t('settings:app')}>
-        <ListSection title={t('settings:groups.general')}>
-          <ListRow
-            title={t('settings:language.title')}
-            icon="language"
-            value={t(`settings:language.${settings.language}`)}
-            chevron
-            onPress={() => setPicker('language')}
-            testID="more-language"
-          />
-          <ListRow
-            title={t('settings:theme.title')}
-            icon="appearance"
-            value={t(`settings:theme.${settings.theme}`)}
-            chevron
-            onPress={() => setPicker('theme')}
-            testID="more-theme"
-          />
-          <ListRow
-            title={t('settings:refresh.title')}
-            icon="timer"
-            value={t('settings:refresh.value', { count: settings.refreshIntervalSec })}
-            chevron
-            onPress={() => setPicker('refresh')}
-            testID="more-refresh"
-          />
-          {android ? (
+      <Screen wide title={t('settings:app')}>
+        <Columns>
+          <ListSection title={t('settings:groups.general')}>
             <ListRow
-              title={t('settings:reduceTransparency.title')}
-              icon="transparency"
-              switchValue={settings.reduceTransparency}
-              onSwitch={(v) => settings.set({ reduceTransparency: v })}
-            />
-          ) : null}
-        </ListSection>
-
-        <ListSection title={t(android ? 'settings:groups.notifyWidgets' : 'settings:groups.notify')}>
-          <ListRow
-            title={t('settings:notify.title')}
-            icon="bell"
-            chevron
-            onPress={() => open('/more/notifications')}
-            testID="more-notifications"
-          />
-          {android ? (
-            <ListRow
-              title={t('settings:widgets.title')}
-              icon="widget"
+              title={t('settings:language.title')}
+              icon="language"
+              value={t(`settings:language.${settings.language}`)}
               chevron
-              onPress={() => open('/more/widgets')}
-              testID="more-widgets"
+              onPress={() => setPicker('language')}
+              testID="more-language"
             />
-          ) : null}
-        </ListSection>
+            <ListRow
+              title={t('settings:theme.title')}
+              icon="appearance"
+              value={t(`settings:theme.${settings.theme}`)}
+              chevron
+              onPress={() => setPicker('theme')}
+              testID="more-theme"
+            />
+            <ListRow
+              title={t('settings:refresh.title')}
+              icon="timer"
+              value={t('settings:refresh.value', { count: settings.refreshIntervalSec })}
+              chevron
+              onPress={() => setPicker('refresh')}
+              testID="more-refresh"
+            />
+            {android ? (
+              <ListRow
+                title={t('settings:reduceTransparency.title')}
+                icon="transparency"
+                switchValue={settings.reduceTransparency}
+                onSwitch={(v) => settings.set({ reduceTransparency: v })}
+              />
+            ) : null}
+          </ListSection>
 
-        <ListSection title={t('settings:groups.privacy')}>
-          <ListRow
-            title={t('applock:title')}
-            icon="lock"
-            value={t(settings.appLock ? 'applock:on' : 'applock:off')}
-            chevron
-            onPress={() => open('/more/app-lock')}
-            testID="more-app-lock"
-          />
-          <ListRow
-            title={t('assistant:settings')}
-            icon="assistant"
-            chevron
-            onPress={() => open('/more/assistant')}
-            testID="more-assistant-settings"
-          />
-        </ListSection>
+          <ListSection title={t(android ? 'settings:groups.notifyWidgets' : 'settings:groups.notify')}>
+            <ListRow
+              title={t('settings:notify.title')}
+              icon="bell"
+              chevron
+              onPress={() => open('/more/notifications')}
+              testID="more-notifications"
+            />
+            {android ? (
+              <ListRow
+                title={t('settings:widgets.title')}
+                icon="widget"
+                chevron
+                onPress={() => open('/more/widgets')}
+                testID="more-widgets"
+              />
+            ) : null}
+          </ListSection>
 
-        <ListSection title={t('settings:groups.advanced')} footer={t('netcheck:settings.hint')}>
-          <ListRow
-            title={t('netcheck:settings.title')}
-            icon="speed"
-            switchValue={networkCheck === 'on'}
-            onSwitch={(v) => setNetworkCheck(v ? 'on' : 'off')}
-            testID="more-network-check"
-          />
-          <ListRow
-            title={t('settings:demo.title')}
-            icon="demo"
-            switchValue={settings.demoMode}
-            onSwitch={(v) => {
-              settings.set({ demoMode: v });
-              if (!v && routerCount === 0) nav.replace('/welcome');
-            }}
-            testID="more-demo"
-          />
-        </ListSection>
+          <ListSection title={t('settings:groups.privacy')}>
+            <ListRow
+              title={t('applock:title')}
+              icon="lock"
+              value={t(settings.appLock ? 'applock:on' : 'applock:off')}
+              chevron
+              onPress={() => open('/more/app-lock')}
+              testID="more-app-lock"
+            />
+            <ListRow
+              title={t('assistant:settings')}
+              icon="assistant"
+              chevron
+              onPress={() => open('/more/assistant')}
+              testID="more-assistant-settings"
+            />
+          </ListSection>
+
+          <ListSection title={t('settings:groups.advanced')} footer={t('netcheck:settings.hint')}>
+            <ListRow
+              title={t('netcheck:settings.title')}
+              icon="speed"
+              switchValue={networkCheck === 'on'}
+              onSwitch={(v) => setNetworkCheck(v ? 'on' : 'off')}
+              testID="more-network-check"
+            />
+            <ListRow
+              title={t('settings:demo.title')}
+              icon="demo"
+              switchValue={settings.demoMode}
+              onSwitch={(v) => {
+                settings.set({ demoMode: v });
+                if (!v && routerCount === 0) nav.replace('/welcome');
+              }}
+              testID="more-demo"
+            />
+          </ListSection>
+        </Columns>
       </Screen>
 
       <SelectSheet

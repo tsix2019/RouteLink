@@ -14,6 +14,7 @@ import { useT } from '@/i18n';
 import { EmptyState, ErrorState, Skeleton } from '@/ui/Feedback';
 import { ListRow, ListSection } from '@/ui/ListSection';
 import { HeaderButton, Screen } from '@/ui/Screen';
+import { Columns } from '@/ui/layout/Columns';
 import { useTheme } from '@/ui/theme/ThemeProvider';
 import { spacing } from '@/ui/theme/tokens';
 
@@ -36,6 +37,7 @@ export default function Wireless() {
 
   return (
     <Screen
+      wide
       title={t('tabs.wireless')}
       headerLeft={<RouterSwitcherCapsule />}
       headerRight={
@@ -53,90 +55,92 @@ export default function Wireless() {
           <ConnectionBanner error={radios.error} onRetry={radios.refetch} updatedAt={radios.updatedAt} />
         ) : null
       }>
-      {radios.radios ? (
-        hasRadios ? (
-          <>
-            {radios.radios.map((radio) => (
-              <RadioSection
-                key={radio.name}
-                radio={radio}
-                clients={clients.data ?? []}
-                owner={grouped ? { id: active?.id ?? '', name: radios.name } : undefined}
-              />
-            ))}
-            {members.map((m) => (
-              <MemberSections key={m.routerId} member={m} clients={clients.data ?? []} />
-            ))}
-            <ListSection title={t('wireless:tools.section')}>
-              <ListRow
-                title={t('wireless:tools.signal')}
-                icon="antenna"
-                chevron
-                onPress={() => nav.push('/wireless/tools/signal')}
-                testID="wireless-signal"
-              />
-              <ListRow
-                title={t('wireless:tools.channels')}
-                icon="chart"
-                chevron
-                onPress={() => nav.push('/wireless/tools/channels')}
-                testID="wireless-channels"
-              />
-              <ListRow
-                title={t('wireless:tools.security')}
-                icon="shield"
-                chevron
-                onPress={() => nav.push('/wireless/tools/security')}
-                testID="wireless-security"
-              />
-              {isAvailable(caps.data, 'wireless.roaming') ? (
-                <ListRow
-                  title={t('roaming:row')}
-                  icon="sync"
-                  chevron
-                  onPress={() => nav.push('/wireless/roaming')}
-                  testID="wireless-roaming"
+      <Columns>
+        {radios.radios ? (
+          hasRadios ? (
+            <>
+              {radios.radios.map((radio) => (
+                <RadioSection
+                  key={radio.name}
+                  radio={radio}
+                  clients={clients.data ?? []}
+                  owner={grouped ? { id: active?.id ?? '', name: radios.name } : undefined}
                 />
-              ) : null}
-            </ListSection>
-            <ListSection title={t('wireless:guest.section')}>
-              <ListRow
-                title={t('wireless:guest.row')}
-                icon="guest"
-                chevron
-                onPress={() => nav.push('/wireless/guest')}
-                testID="wireless-guest"
-              />
-            </ListSection>
-            <ListSection title={t('wireless:schedule.section')}>
-              <ListRow
-                title={t('wireless:schedule.row')}
-                icon="moon"
-                value={
-                  schedules.data
-                    ? schedules.data.schedules.length
-                      ? t('wireless:schedule.count', { count: schedules.data.schedules.length })
-                      : t('wireless:schedule.none')
-                    : undefined
-                }
-                chevron
-                onPress={() => nav.push('/wireless/schedule')}
-                testID="wireless-schedule"
-              />
-            </ListSection>
-          </>
+              ))}
+              {members.map((m) => (
+                <MemberSections key={m.routerId} member={m} clients={clients.data ?? []} />
+              ))}
+              <ListSection title={t('wireless:tools.section')}>
+                <ListRow
+                  title={t('wireless:tools.signal')}
+                  icon="antenna"
+                  chevron
+                  onPress={() => nav.push('/wireless/tools/signal')}
+                  testID="wireless-signal"
+                />
+                <ListRow
+                  title={t('wireless:tools.channels')}
+                  icon="chart"
+                  chevron
+                  onPress={() => nav.push('/wireless/tools/channels')}
+                  testID="wireless-channels"
+                />
+                <ListRow
+                  title={t('wireless:tools.security')}
+                  icon="shield"
+                  chevron
+                  onPress={() => nav.push('/wireless/tools/security')}
+                  testID="wireless-security"
+                />
+                {isAvailable(caps.data, 'wireless.roaming') ? (
+                  <ListRow
+                    title={t('roaming:row')}
+                    icon="sync"
+                    chevron
+                    onPress={() => nav.push('/wireless/roaming')}
+                    testID="wireless-roaming"
+                  />
+                ) : null}
+              </ListSection>
+              <ListSection title={t('wireless:guest.section')}>
+                <ListRow
+                  title={t('wireless:guest.row')}
+                  icon="guest"
+                  chevron
+                  onPress={() => nav.push('/wireless/guest')}
+                  testID="wireless-guest"
+                />
+              </ListSection>
+              <ListSection title={t('wireless:schedule.section')}>
+                <ListRow
+                  title={t('wireless:schedule.row')}
+                  icon="moon"
+                  value={
+                    schedules.data
+                      ? schedules.data.schedules.length
+                        ? t('wireless:schedule.count', { count: schedules.data.schedules.length })
+                        : t('wireless:schedule.none')
+                      : undefined
+                  }
+                  chevron
+                  onPress={() => nav.push('/wireless/schedule')}
+                  testID="wireless-schedule"
+                />
+              </ListSection>
+            </>
+          ) : (
+            <EmptyState icon="wifiOff" title={t('wireless:noRadios')} message={t('wireless:noRadiosHint')} />
+          )
+        ) : radios.error ? (
+          <ErrorState error={radios.error} onRetry={radios.refetch} />
         ) : (
-          <EmptyState icon="wifiOff" title={t('wireless:noRadios')} message={t('wireless:noRadiosHint')} />
-        )
-      ) : radios.error ? (
-        <ErrorState error={radios.error} onRetry={radios.refetch} />
-      ) : (
-        <View style={styles.loading}>
-          {[0, 1, 2].map((i) => (
-            <Skeleton key={i} height={52} radius={14} />
-          ))}
-        </View>
-      )}
+          <View style={styles.loading}>
+            {[0, 1, 2].map((i) => (
+              <Skeleton key={i} height={52} radius={14} />
+            ))}
+          </View>
+        )}
+      </Columns>
     </Screen>
   );
 }

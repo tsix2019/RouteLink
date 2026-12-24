@@ -2,6 +2,7 @@ import { Stack, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
+import { DevicePane, useDeviceSplit } from '@/features/devices/DeviceSplit';
 import { DeviceRow } from '@/features/devices/DeviceRow';
 import { filterClients, type LinkFilter, type StatusFilter } from '@/features/devices/filter';
 import { GroupBanner } from '@/features/devices/GroupBanner';
@@ -26,10 +27,14 @@ export default function Devices() {
   const [link, setLink] = useState<LinkFilter>('all');
   const all = clients.data ?? [];
   const shown = filterClients(all, query, status, link);
+  // Large screens: the list on the left and the chosen device beside it, instead of a sheet.
+  const split = useDeviceSplit();
+  const [chosen, setChosen] = useState<string | null>(null);
+  const selected = split.on ? (shown.find((c) => c.mac === chosen) ?? shown[0]) : undefined;
   const statusValues: StatusFilter[] = ['all', 'online', 'offline'];
   const linkValues: LinkFilter[] = ['all', 'wifi', 'wired'];
 
-  return (
+  const list = (
     <>
       {Platform.OS === 'ios' ? (
         <Stack.Screen
@@ -83,7 +88,12 @@ export default function Devices() {
             {shown.length ? (
               <ListSection>
                 {shown.map((c) => (
-                  <DeviceRow key={c.mac} client={c} />
+                  <DeviceRow
+                    key={c.mac}
+                    client={c}
+                    selected={selected?.mac === c.mac}
+                    onPress={split.on ? () => setChosen(c.mac) : undefined}
+                  />
                 ))}
               </ListSection>
             ) : (
@@ -102,9 +112,17 @@ export default function Devices() {
       </Screen>
     </>
   );
+  if (!split.on) return list;
+  return (
+    <View style={styles.split}>
+      <View style={{ width: split.listWidth }}>{list}</View>
+      <DevicePane client={selected} clients={all} loading={!clients.data} gap={split.gap} />
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
+  split: { flex: 1, flexDirection: 'row' },
   filters: { gap: spacing.s },
   summary: { marginLeft: spacing.l },
   loading: { gap: spacing.s },

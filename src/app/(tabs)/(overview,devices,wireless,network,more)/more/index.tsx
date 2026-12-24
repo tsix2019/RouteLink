@@ -18,6 +18,7 @@ import { ListRow, ListSection } from '@/ui/ListSection';
 import { Screen } from '@/ui/Screen';
 import { Badge } from '@/ui/Status';
 import { TextField } from '@/ui/TextField';
+import { Columns } from '@/ui/layout/Columns';
 
 /**
  * More tab, like iOS Settings: a search over every page in the app, then four short groups. The router's
@@ -52,7 +53,7 @@ export default function More() {
           }}
         />
       ) : null}
-      <Screen title={t('tabs.more')} headerLeft={<RouterSwitcherCapsule />}>
+      <Screen wide title={t('tabs.more')} headerLeft={<RouterSwitcherCapsule />}>
         {Platform.OS === 'android' ? (
           <TextField
             placeholder={t('more:search')}
@@ -82,7 +83,7 @@ export default function More() {
             <EmptyState icon="search" title={t('more:searchEmpty', { query: query.trim() })} />
           )
         ) : (
-          <>
+          <Columns>
             <ListSection title={t('more:router')}>
               <ListRow
                 title={t('more:system')}
@@ -217,7 +218,7 @@ export default function More() {
                 testID="more-about"
               />
             </ListSection>
-          </>
+          </Columns>
         )}
       </Screen>
       {reboot.element}

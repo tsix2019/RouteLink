@@ -12,6 +12,7 @@ import { EmptyState, ErrorState, Skeleton } from '@/ui/Feedback';
 import { ListRow, ListSection } from '@/ui/ListSection';
 import { Screen } from '@/ui/Screen';
 import { StatusDot } from '@/ui/Status';
+import { Columns } from '@/ui/layout/Columns';
 import { spacing } from '@/ui/theme/tokens';
 import { formatDuration, protoLabel } from '@/utils/format';
 
@@ -25,6 +26,7 @@ export default function Network() {
 
   return (
     <Screen
+      wide
       title={t('tabs.network')}
       headerLeft={<RouterSwitcherCapsule />}
       onRefresh={() => interfaces.refetch()}
@@ -37,150 +39,152 @@ export default function Network() {
           />
         ) : null
       }>
-      <DiagnosticsSection />
-      <ListSection title={t('network:statistics')}>
-        <ListRow
-          title={t('traffic:title')}
-          icon="chart"
-          chevron
-          onPress={() => nav.push('/network/traffic')}
-          testID="network-traffic"
-        />
-        <ListRow
-          title={t('traffic:wan.title')}
-          icon="calendar"
-          chevron
-          onPress={() => nav.push('/network/traffic/wan')}
-          testID="network-wan-history"
-        />
-      </ListSection>
-      <ListSection title={t('network:tools')}>
-        <ListRow
-          title={t('network:ports.title')}
-          icon="ethernet"
-          chevron
-          onPress={() => nav.push('/network/ports')}
-          testID="network-ports"
-        />
-        <ListRow
-          title={t('network:routes.title')}
-          icon="route"
-          chevron
-          onPress={() => nav.push('/network/routes')}
-          testID="network-routes"
-        />
-        <ListRow
-          title={t('network:vlan.title')}
-          icon="vlan"
-          chevron
-          onPress={() => nav.push('/network/vlan')}
-          testID="network-vlan"
-        />
-        <ListRow
-          title={t('network:firewall.title')}
-          icon="firewall"
-          chevron
-          onPress={() => nav.push('/network/firewall')}
-          testID="network-firewall"
-        />
-        <ListRow
-          title={t('network:connections.title')}
-          icon="connections"
-          chevron
-          onPress={() => nav.push('/network/connections')}
-          testID="network-connections"
-        />
-      </ListSection>
-      <ListSection title={t('network:services')}>
-        {isAvailable(caps.data, 'network.wireguard') ? (
+      <Columns>
+        <DiagnosticsSection />
+        <ListSection title={t('network:statistics')}>
           <ListRow
-            title={t('network:wireguard.title')}
-            icon="vpn"
+            title={t('traffic:title')}
+            icon="chart"
             chevron
-            onPress={() => nav.push('/network/wireguard')}
-            testID="network-wireguard"
+            onPress={() => nav.push('/network/traffic')}
+            testID="network-traffic"
           />
-        ) : null}
-        <ListRow
-          title={t('network:openvpn.title')}
-          icon="lock"
-          chevron
-          onPress={() => nav.push('/network/openvpn')}
-          testID="network-openvpn"
-        />
-        <ListRow
-          title={t('network:ddns.title')}
-          icon="globe"
-          chevron
-          onPress={() => nav.push('/network/ddns')}
-          testID="network-ddns"
-        />
-        <ListRow
-          title={t('network:sqm.title')}
-          icon="speed"
-          chevron
-          onPress={() => nav.push('/network/sqm')}
-          testID="network-sqm"
-        />
-        <ListRow
-          title={t('network:adblock.title')}
-          icon="adblock"
-          chevron
-          onPress={() => nav.push('/network/adblock')}
-          testID="network-adblock"
-        />
-        <ListRow
-          title={t('remote:title')}
-          icon="link"
-          chevron
-          onPress={() => nav.push('/network/remote')}
-          testID="network-remote"
-        />
-        {detectedPlugins(caps.data).length ? (
           <ListRow
-            title={t('proxy:title')}
-            icon="shield"
+            title={t('traffic:wan.title')}
+            icon="calendar"
             chevron
-            onPress={() => nav.push('/network/proxy')}
-            testID="network-proxy"
+            onPress={() => nav.push('/network/traffic/wan')}
+            testID="network-wan-history"
           />
-        ) : null}
-      </ListSection>
-      {interfaces.data ? (
-        interfaces.data.length ? (
-          <ListSection title={t('network:interfaces')}>
-            {interfaces.data.map((i) => {
-              const first = i.ipv4[0] ?? i.ipv6[0];
-              const subtitle = [
-                protoLabel(i.proto, lang),
-                i.up ? (first ? `${first.address}/${first.mask}` : t('network:noAddress')) : t('network:down'),
-              ];
-              return (
-                <ListRow
-                  key={i.name}
-                  title={i.name.toUpperCase()}
-                  subtitle={subtitle.join(' · ')}
-                  value={i.up ? formatDuration(i.uptimeSec, lang) : undefined}
-                  left={<StatusDot status={i.up ? 'online' : i.errors.length ? 'warning' : 'offline'} />}
-                  chevron
-                  onPress={() => nav.push(`/network/${encodeURIComponent(i.name)}`)}
-                  testID={`iface-${i.name}`}
-                />
-              );
-            })}
-          </ListSection>
+        </ListSection>
+        <ListSection title={t('network:tools')}>
+          <ListRow
+            title={t('network:ports.title')}
+            icon="ethernet"
+            chevron
+            onPress={() => nav.push('/network/ports')}
+            testID="network-ports"
+          />
+          <ListRow
+            title={t('network:routes.title')}
+            icon="route"
+            chevron
+            onPress={() => nav.push('/network/routes')}
+            testID="network-routes"
+          />
+          <ListRow
+            title={t('network:vlan.title')}
+            icon="vlan"
+            chevron
+            onPress={() => nav.push('/network/vlan')}
+            testID="network-vlan"
+          />
+          <ListRow
+            title={t('network:firewall.title')}
+            icon="firewall"
+            chevron
+            onPress={() => nav.push('/network/firewall')}
+            testID="network-firewall"
+          />
+          <ListRow
+            title={t('network:connections.title')}
+            icon="connections"
+            chevron
+            onPress={() => nav.push('/network/connections')}
+            testID="network-connections"
+          />
+        </ListSection>
+        <ListSection title={t('network:services')}>
+          {isAvailable(caps.data, 'network.wireguard') ? (
+            <ListRow
+              title={t('network:wireguard.title')}
+              icon="vpn"
+              chevron
+              onPress={() => nav.push('/network/wireguard')}
+              testID="network-wireguard"
+            />
+          ) : null}
+          <ListRow
+            title={t('network:openvpn.title')}
+            icon="lock"
+            chevron
+            onPress={() => nav.push('/network/openvpn')}
+            testID="network-openvpn"
+          />
+          <ListRow
+            title={t('network:ddns.title')}
+            icon="globe"
+            chevron
+            onPress={() => nav.push('/network/ddns')}
+            testID="network-ddns"
+          />
+          <ListRow
+            title={t('network:sqm.title')}
+            icon="speed"
+            chevron
+            onPress={() => nav.push('/network/sqm')}
+            testID="network-sqm"
+          />
+          <ListRow
+            title={t('network:adblock.title')}
+            icon="adblock"
+            chevron
+            onPress={() => nav.push('/network/adblock')}
+            testID="network-adblock"
+          />
+          <ListRow
+            title={t('remote:title')}
+            icon="link"
+            chevron
+            onPress={() => nav.push('/network/remote')}
+            testID="network-remote"
+          />
+          {detectedPlugins(caps.data).length ? (
+            <ListRow
+              title={t('proxy:title')}
+              icon="shield"
+              chevron
+              onPress={() => nav.push('/network/proxy')}
+              testID="network-proxy"
+            />
+          ) : null}
+        </ListSection>
+        {interfaces.data ? (
+          interfaces.data.length ? (
+            <ListSection title={t('network:interfaces')}>
+              {interfaces.data.map((i) => {
+                const first = i.ipv4[0] ?? i.ipv6[0];
+                const subtitle = [
+                  protoLabel(i.proto, lang),
+                  i.up ? (first ? `${first.address}/${first.mask}` : t('network:noAddress')) : t('network:down'),
+                ];
+                return (
+                  <ListRow
+                    key={i.name}
+                    title={i.name.toUpperCase()}
+                    subtitle={subtitle.join(' · ')}
+                    value={i.up ? formatDuration(i.uptimeSec, lang) : undefined}
+                    left={<StatusDot status={i.up ? 'online' : i.errors.length ? 'warning' : 'offline'} />}
+                    chevron
+                    onPress={() => nav.push(`/network/${encodeURIComponent(i.name)}`)}
+                    testID={`iface-${i.name}`}
+                  />
+                );
+              })}
+            </ListSection>
+          ) : (
+            <EmptyState icon="network" title={t('network:empty')} />
+          )
+        ) : interfaces.isError ? (
+          <ErrorState error={interfaces.error} onRetry={() => void interfaces.refetch()} />
         ) : (
-          <EmptyState icon="network" title={t('network:empty')} />
-        )
-      ) : interfaces.isError ? (
-        <ErrorState error={interfaces.error} onRetry={() => void interfaces.refetch()} />
-      ) : (
-        <View style={styles.loading}>
-          {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} height={52} radius={14} />
-          ))}
-        </View>
-      )}
+          <View style={styles.loading}>
+            {[0, 1, 2, 3].map((i) => (
+              <Skeleton key={i} height={52} radius={14} />
+            ))}
+          </View>
+        )}
+      </Columns>
     </Screen>
   );
 }

@@ -108,10 +108,13 @@ export function TrafficCard({
   series,
   latest,
   intervalSec,
+  chartHeight,
 }: {
   series: readonly RatePoint[];
   latest?: RatePoint;
   intervalSec: number;
+  /** Taller in tabletop mode, where the chart fills the half above the fold. */
+  chartHeight?: number;
 }) {
   const t = useT();
   const { colors } = useTheme();
@@ -135,7 +138,7 @@ export function TrafficCard({
           icon="up"
         />
       </View>
-      <TrafficChart series={series} />
+      <TrafficChart series={series} height={chartHeight} />
       {series.length < 2 ? (
         <AppText variant="footnote" tone="tertiary">
           {t('overview:traffic.collecting')}

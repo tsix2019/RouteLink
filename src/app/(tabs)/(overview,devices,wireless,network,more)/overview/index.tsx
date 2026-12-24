@@ -12,6 +12,7 @@ import { useActiveRouter } from '@/features/routers/ActiveRouterProvider';
 import { ConnectionBanner } from '@/features/routers/ConnectionBanner';
 import { RouterSwitcherCapsule } from '@/features/routers/RouterSwitcherCapsule';
 import { useRebootConfirm } from '@/features/routers/useRebootConfirm';
+import { TabletopLayout } from '@/features/overview/TabletopLayout';
 import { TodayTrafficCard } from '@/features/traffic/TodayTrafficCard';
 import {
   useCapabilities,
@@ -29,6 +30,8 @@ import { takePendingRoute } from '@/widgets/links';
 import { deviceSummary } from '@/widgets/read';
 import { GlassButton } from '@/ui/GlassButton';
 import { GlassCard } from '@/ui/GlassCard';
+import { Columns } from '@/ui/layout/Columns';
+import { useFold } from '@/ui/layout/posture';
 import { Screen } from '@/ui/Screen';
 import { spacing } from '@/ui/theme/tokens';
 
@@ -46,6 +49,7 @@ export default function Overview() {
   const reboot = useRebootConfirm();
   const nav = useRouter();
   const wan = pickWan(interfaces.data ?? []);
+  const fold = useFold();
 
   // Keep the last good overview for cold starts, the router switcher and widgets.
   useEffect(() => {
@@ -95,8 +99,87 @@ export default function Overview() {
 
   const refresh = () => Promise.all([system.refetch(), interfaces.refetch(), clients.refetch()]);
 
+  const actions = (
+    <GlassCard key="actions" title={t('overview:actions.title')} icon="bolt" contentStyle={styles.actions}>
+      <LiveMonitorButton
+        latest={traffic.latest}
+        devicesOnline={clients.data?.filter((c) => c.online).length}
+        clients={clients.data}
+        wanDevice={wan?.device}
+      />
+      <GlassButton
+        label={t('diagnostics:entries.diagnose')}
+        icon="pulse"
+        onPress={() => nav.push('/network/diagnostics')}
+        testID="action-diagnose"
+      />
+      {isAvailable(caps.data, 'wireless') ? (
+        <GlassButton
+          label={t('overview:actions.wifiQr')}
+          icon="qrcode"
+          onPress={() => nav.push('/wifi-qr')}
+          testID="action-wifi-qr"
+        />
+      ) : null}
+      {isAvailable(caps.data, 'wireless') ? (
+        <GlassButton
+          label={t('devices:intruders')}
+          icon="shield"
+          onPress={() => nav.push('/devices/intruders')}
+          testID="action-intruders"
+        />
+      ) : null}
+      <GlassButton
+        label={t('assistant:ask')}
+        icon="assistant"
+        onPress={() => nav.push('/assistant')}
+        testID="action-ask-ai"
+      />
+      <GlassButton
+        label={t('overview:actions.reboot')}
+        icon="power"
+        variant="warning"
+        onPress={reboot.open}
+        testID="action-reboot"
+      />
+    </GlassCard>
+  );
+  const status = [
+    <DevicesCard key="devices" clients={clients.data} />,
+    <WanCard key="wan" wan={wan} loading={!interfaces.data} />,
+    <ResourcesCard key="resources" system={system.data} temperature={temperature.data} />,
+  ];
+
+  // A foldable half open with the fold across: live traffic above it, the rest below (TabletopLayout).
+  if (fold.posture === 'tabletop' && fold.hinge) {
+    return (
+      <>
+        <TabletopLayout
+          hinge={fold.hinge}
+          top={(height) => (
+            <TrafficCard
+              series={traffic.series}
+              latest={traffic.latest}
+              intervalSec={intervalSec}
+              chartHeight={height}
+            />
+          )}
+          bottom={
+            <Columns minWidth={300}>
+              {status}
+              <TodayTrafficCard />
+              {actions}
+            </Columns>
+          }
+        />
+        {reboot.element}
+      </>
+    );
+  }
+
   return (
     <Screen
+      wide
       title={t('tabs.overview')}
       headerLeft={<RouterSwitcherCapsule />}
       onRefresh={refresh}
@@ -108,56 +191,17 @@ export default function Overview() {
         />
       }>
       <LiveMonitorNotice />
-      <TrafficCard series={traffic.series} latest={traffic.latest} intervalSec={intervalSec} />
-      <TodayTrafficCard />
-      <DevicesCard clients={clients.data} />
-      <WanCard wan={wan} loading={!interfaces.data} />
-      <NetworkCheckCard />
-      <ResourcesCard system={system.data} temperature={temperature.data} />
-      <SystemCard system={system.data} />
-      <GlassCard title={t('overview:actions.title')} icon="bolt" contentStyle={styles.actions}>
-        <LiveMonitorButton
-          latest={traffic.latest}
-          devicesOnline={clients.data?.filter((c) => c.online).length}
-          clients={clients.data}
-          wanDevice={wan?.device}
-        />
-        <GlassButton
-          label={t('diagnostics:entries.diagnose')}
-          icon="pulse"
-          onPress={() => nav.push('/network/diagnostics')}
-          testID="action-diagnose"
-        />
-        {isAvailable(caps.data, 'wireless') ? (
-          <GlassButton
-            label={t('overview:actions.wifiQr')}
-            icon="qrcode"
-            onPress={() => nav.push('/wifi-qr')}
-            testID="action-wifi-qr"
-          />
-        ) : null}
-        {isAvailable(caps.data, 'wireless') ? (
-          <GlassButton
-            label={t('devices:intruders')}
-            icon="shield"
-            onPress={() => nav.push('/devices/intruders')}
-            testID="action-intruders"
-          />
-        ) : null}
-        <GlassButton
-          label={t('assistant:ask')}
-          icon="assistant"
-          onPress={() => nav.push('/assistant')}
-          testID="action-ask-ai"
-        />
-        <GlassButton
-          label={t('overview:actions.reboot')}
-          icon="power"
-          variant="warning"
-          onPress={reboot.open}
-          testID="action-reboot"
-        />
-      </GlassCard>
+      {/* Phones: one column in this order. Large screens: the cards dealt into columns. */}
+      <Columns>
+        <TrafficCard series={traffic.series} latest={traffic.latest} intervalSec={intervalSec} />
+        <TodayTrafficCard />
+        {status[0]}
+        {status[1]}
+        <NetworkCheckCard />
+        {status[2]}
+        <SystemCard system={system.data} />
+        {actions}
+      </Columns>
       {reboot.element}
     </Screen>
   );

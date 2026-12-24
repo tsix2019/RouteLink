@@ -12,12 +12,16 @@ import { deviceIcon } from './deviceIcon';
 
 export const deviceHref = (mac: string) => `/device/${encodeURIComponent(mac)}` as const;
 
-export function DeviceRow({ client }: { client: Client }) {
+/**
+ * A client in a list; opens its sheet. In the large-screen split view `onPress` shows it in the pane beside
+ * the list instead, and `selected` marks the one shown.
+ */
+export function DeviceRow({ client, onPress, selected }: { client: Client; onPress?: () => void; selected?: boolean }) {
   const t = useT();
   const router = useRouter();
   const { colors } = useTheme();
   const vendor = client.vendor ?? (client.randomizedMac ? t('devices:privateAddress') : undefined);
-  return (
+  const row = (
     <ListRow
       title={client.name}
       subtitle={[client.ipv4 ?? '—', vendor, client.ap?.name].filter(Boolean).join(' · ')}
@@ -40,14 +44,22 @@ export function DeviceRow({ client }: { client: Client }) {
           <StatusDot status={client.online ? 'online' : 'offline'} />
         </View>
       }
-      chevron
-      onPress={() => router.push(deviceHref(client.mac))}
+      chevron={!onPress}
+      onPress={onPress ?? (() => router.push(deviceHref(client.mac)))}
       testID={`device-${client.mac}`}
     />
+  );
+  return selected ? (
+    <View style={[styles.selected, { backgroundColor: colors.fill }]} accessibilityState={{ selected: true }}>
+      {row}
+    </View>
+  ) : (
+    row
   );
 }
 
 const styles = StyleSheet.create({
   icon: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   right: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  selected: { borderRadius: 12 },
 });
