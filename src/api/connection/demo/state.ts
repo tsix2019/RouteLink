@@ -362,6 +362,13 @@ export function createDemoState(seed = 2026, now = Date.now()): DemoState {
       ),
       ...demoRuleSections(devices),
     },
+    dropbear: {
+      cfg_dropbear: section('cfg_dropbear', 'dropbear', { PasswordAuth: 'on', RootPasswordAuth: 'on', Port: '22' }, true),
+    },
+    // miniupnpd left on, so the security checkup has something to point out.
+    upnpd: {
+      config: section('config', 'upnpd', { enabled: '1', enable_natpmp: '1', enable_upnp: '1' }),
+    },
     dhcp: {
       lan: section('lan', 'dhcp', { interface: 'lan', start: '100', limit: '150', leasetime: '12h' }),
       cfg_nas: section('cfg_nas', 'host', { name: 'NAS', mac: staticDev.mac, ip: staticDev.ip }, true),

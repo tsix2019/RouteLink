@@ -1,9 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
+import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
-import type { InstallStep } from '@/features/agent/install';
+import { diagnoseFeedFailure, type InstallStep } from '@/features/agent/install';
 import { useInstallSession } from '@/features/agent/installSession';
 import { useActiveRouter } from '@/features/routers/ActiveRouterProvider';
 import { useLang, useT } from '@/i18n';
@@ -13,6 +14,7 @@ import { GlassButton } from '@/ui/GlassButton';
 import { GlassCard } from '@/ui/GlassCard';
 import { Icon } from '@/ui/Icon';
 import { Screen } from '@/ui/Screen';
+import { TextDetailSheet } from '@/ui/TextDetailSheet';
 import { useTheme } from '@/ui/theme/ThemeProvider';
 import { spacing } from '@/ui/theme/tokens';
 import { formatBytes } from '@/utils/format';
@@ -47,10 +49,11 @@ export default function InstallAgent() {
   const { colors } = useTheme();
   const mirror = useSettings((s) => s.agentMirror);
   const session = useInstallSession();
+  const [logOpen, setLogOpen] = useState(false);
   const steps = session.routerId === router?.id ? session.steps : [];
   const last = steps[steps.length - 1];
   const p = phases(steps);
-  // The lists step only happens on routers without package lists.
+  // The lists step only happens when a dependency is missing or its download failed.
   const shown = ORDER.filter((s) => s !== 'lists' || p.lists !== 'pending');
 
   const progress = (id: StepId) => {
@@ -112,10 +115,33 @@ export default function InstallAgent() {
           icon="warning"
           contentStyle={styles.result}
           testID="install-failed">
-          {last.detail && last.reason !== 'dependencies' && last.reason !== 'no-space' ? (
-            <AppText variant="footnote" tone="tertiary" numberOfLines={6} selectable>
-              {last.detail}
+          {last.reason === 'lists' ? (
+            <AppText variant="subhead" tone="secondary" testID="install-feed-hint">
+              {feedHint(t, last.detail)}
             </AppText>
+          ) : null}
+          {last.reason === 'lists' && last.missing?.length ? (
+            <AppText variant="footnote" tone="secondary" selectable>
+              {t('agent:install.missing', { list: last.missing.join(', ') })}
+            </AppText>
+          ) : null}
+          {last.detail && last.reason !== 'dependencies' && last.reason !== 'no-space' ? (
+            <>
+              <AppText variant="footnote" tone="tertiary" numberOfLines={4} selectable>
+                {tail(last.detail)}
+              </AppText>
+              <AppText
+                variant="subhead"
+                tone="accent"
+                onPress={() => setLogOpen(true)}
+                accessibilityRole="button"
+                testID="install-view-log">
+                {t('agent:install.viewLog')}
+              </AppText>
+            </>
+          ) : null}
+          {logOpen && last.detail ? (
+            <TextDetailSheet lines={[t('agent:install.log'), last.detail]} onClose={() => setLogOpen(false)} />
           ) : null}
           <View style={styles.buttons}>
             <GlassButton
@@ -135,6 +161,20 @@ export default function InstallAgent() {
       ) : null}
     </Screen>
   );
+}
+
+/** The end of a helper's output is where the error is; the start is "Downloading …" lines. */
+function tail(detail: string): string {
+  return detail.trim().split('\n').slice(-4).join('\n');
+}
+
+/** What to check when the router could not fetch its package lists. */
+function feedHint(t: ReturnType<typeof useT>, detail?: string): string {
+  const d = diagnoseFeedFailure(detail ?? '');
+  return t(`agent:install.feed.${d.problem}`, {
+    host: d.host ?? t('agent:install.feedHost'),
+    status: d.status ?? '?',
+  });
 }
 
 /** "need/free" in KB for no-space; missing package names for dependencies. */

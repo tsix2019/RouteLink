@@ -88,6 +88,14 @@ export default function More() {
             />
           ) : null}
           <ListRow
+            title={t('more:security.title')}
+            icon="shield"
+            chevron
+            disabled={!hasRouter}
+            onPress={() => nav.push('/more/security')}
+            testID="more-security"
+          />
+          <ListRow
             title={t('more:logs')}
             icon="logs"
             chevron

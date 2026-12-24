@@ -36,7 +36,7 @@ export type InstallStep =
   | { step: 'install'; index: number; total: number }
   | { step: 'verify' }
   | { step: 'done'; version: string }
-  | { step: 'failed'; reason: InstallFailure; detail?: string };
+  | { step: 'failed'; reason: InstallFailure; detail?: string; missing?: string[] };
 
 /** Everything outside the router connection is injected, so the flow is testable without a network. */
 export interface InstallDeps {
@@ -50,12 +50,14 @@ export interface InstallDeps {
 
 /** Room for the package, its unpacked files and opkg's temporary copy. */
 const SPACE_FACTOR = 3;
-const VERIFY_ATTEMPTS = 15;
+/** procd start plus rpcd reload can take well over 15 s on slow MIPS routers. */
+const VERIFY_ATTEMPTS = 30;
 
 class Failed extends Error {
   constructor(
     readonly reason: InstallFailure,
     readonly detail?: string,
+    readonly missing?: string[],
   ) {
     super(reason);
   }
@@ -75,6 +77,32 @@ export function missingDependencies(output: string): string[] {
 
 const isDependencyFailure = (output: string) =>
   /cannot find dependency|unable to select packages|cannot satisfy the following dependencies/i.test(output);
+
+/** A dependency was in the lists but its download failed: the lists are stale (or the feed is unreachable). */
+const isFetchFailure = (output: string) => /failed to download|wget returned|fetch failed|http error \d+/i.test(output);
+
+export type FeedProblem = 'dns' | 'tls' | 'unreachable' | 'http' | 'unknown';
+
+/**
+ * Why the router could not fetch from its feeds, from opkg/apk/uclient-fetch output, so the failure can
+ * say what to check instead of a bare "needs internet". `host` is the first feed host in the output.
+ */
+export function diagnoseFeedFailure(output: string): { problem: FeedProblem; host?: string; status?: string } {
+  const host = /https?:\/\/([^/\s:]+)/i.exec(output)?.[1];
+  const status = /http error (\d{3})|server returned (?:error )?(\d{3})|\b(\d{3}) not found/i.exec(output);
+  const problem: FeedProblem = /resolve|bad address|name or service not known|no address associated/i.test(output)
+    ? 'dns'
+    : /ssl|tls|certificate|hostname does not match|ustream/i.test(output)
+      ? 'tls'
+      : status
+        ? 'http'
+        : /failed to establish connection|timed out|connection refused|unreachable|connection reset|no route/i.test(
+              output,
+            )
+          ? 'unreachable'
+          : 'unknown';
+  return { problem, ...(host ? { host } : {}), ...(status ? { status: status[1] ?? status[2] ?? status[3] } : {}) };
+}
 
 /**
  * One-tap install (design §13.3): detect the router, pick the matching packages from the release manifest,
@@ -128,10 +156,6 @@ export async function installAgent(deps: InstallDeps, mirror?: string): Promise<
       payloads.push(bytes);
     }
 
-    if (!env.hasLists) {
-      onStep({ step: 'lists' });
-      await updateLists(conn, env);
-    }
     if (env.manager === 'apk') {
       try {
         await trustApkKey(conn, ROUTELINK_APK_PEM);
@@ -140,17 +164,44 @@ export async function installAgent(deps: InstallDeps, mirror?: string): Promise<
       }
     }
 
+    // Package lists are only fetched when something is missing: a router whose feeds are slow or blocked
+    // can still install when the dependencies are already there (reinstalls, upgrades, full images).
+    let lists: { ok: boolean; output: string } | null = null;
+    const refreshLists = async () => {
+      onStep({ step: 'lists' });
+      try {
+        await updateLists(conn, env);
+        lists = { ok: true, output: '' };
+      } catch (error) {
+        // opkg fails the whole update when one feed fails; the others may still have what is needed.
+        lists = { ok: false, output: error instanceof PackageError ? error.detail : message(error) };
+      }
+    };
+
     for (const [index, bytes] of payloads.entries()) {
       const total = payloads.length;
-      onStep({ step: 'upload', index, total, sent: 0, size: bytes.length });
-      await writeFileChunks(conn, env.uploadPath, bytes, undefined, (sent) =>
-        onStep({ step: 'upload', index, total, sent, size: bytes.length }),
-      );
-      onStep({ step: 'install', index, total });
-      const result = await installUploaded(conn, env);
+      const attempt = async () => {
+        onStep({ step: 'upload', index, total, sent: 0, size: bytes.length });
+        await writeFileChunks(conn, env.uploadPath, bytes, undefined, (sent) =>
+          onStep({ step: 'upload', index, total, sent, size: bytes.length }),
+        );
+        onStep({ step: 'install', index, total });
+        return installUploaded(conn, env);
+      };
+      let result = await attempt();
+      const needsLists = (output: string) => isDependencyFailure(output) || isFetchFailure(output);
+      if (!result.ok && needsLists(result.output) && !lists) {
+        await refreshLists();
+        result = await attempt();
+      }
       if (!result.ok) {
+        const failedLists = lists as { ok: boolean; output: string } | null;
+        const missing = missingDependencies(result.output);
+        if (failedLists && !failedLists.ok && needsLists(result.output)) {
+          throw new Failed('lists', failedLists.output, missing);
+        }
         if (isDependencyFailure(result.output)) {
-          throw new Failed('dependencies', missingDependencies(result.output).join(', ') || result.output);
+          throw new Failed('dependencies', missing.join(', ') || result.output, missing);
         }
         throw new Failed('install', result.output);
       }
@@ -170,7 +221,12 @@ export async function installAgent(deps: InstallDeps, mirror?: string): Promise<
   } catch (error) {
     const failed: InstallStep =
       error instanceof Failed
-        ? { step: 'failed', reason: error.reason, ...(error.detail ? { detail: error.detail } : {}) }
+        ? {
+            step: 'failed',
+            reason: error.reason,
+            ...(error.detail ? { detail: error.detail } : {}),
+            ...(error.missing?.length ? { missing: error.missing } : {}),
+          }
         : error instanceof PackageError
           ? {
               step: 'failed',
