@@ -41,6 +41,11 @@ class SshOptionsRecord : Record {
   @Field val rows: Int = 24
   /** TCP connect, key exchange and login, each. */
   @Field val timeoutMs: Double = 10_000.0
+  /** Texts of the "session kept open" notification (sshOpen only; Android). */
+  @Field val notifyChannel: String? = null
+  @Field val notifyTitle: String? = null
+  @Field val notifyText: String? = null
+  @Field val notifyDisconnect: String? = null
 }
 
 /** Captures the server's key; accepts it only when it matches the pin (no pin: probe, always refuse). */
@@ -63,7 +68,11 @@ private const val MAX_EXEC_OUTPUT = 1 shl 20
  * SSH with sshj (design §17): interactive shells with a PTY, one-off commands, host key pinning. The first
  * connection is two steps, as on iOS: sshHostKey reads the key, the user confirms it, then sshOpen pins it.
  */
-internal class SshEngine(private val emit: (String, Map<String, Any?>) -> Unit) {
+internal class SshEngine(
+  private val emit: (String, Map<String, Any?>) -> Unit,
+  /** The number of open shells, after each open and close. */
+  private val onShells: (Int) -> Unit = {},
+) {
   private class Live(val client: SSHClient, val session: Session, val shell: Session.Shell) {
     val closed = AtomicBoolean(false)
   }
@@ -94,6 +103,7 @@ internal class SshEngine(private val emit: (String, Map<String, Any?>) -> Unit) 
       val id = UUID.randomUUID().toString()
       val entry = Live(client, session, shell)
       live[id] = entry
+      onShells(live.size)
       thread(name = "ssh-$id", isDaemon = true) { pump(id, entry) }
       return id
     } catch (e: Exception) {
@@ -121,6 +131,7 @@ internal class SshEngine(private val emit: (String, Map<String, Any?>) -> Unit) 
 
   fun close(id: String) {
     val entry = live.remove(id) ?: return
+    onShells(live.size)
     runCatching { entry.shell.close() }
     runCatching { entry.session.close() }
     runCatching { entry.client.disconnect() }

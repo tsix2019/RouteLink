@@ -63,5 +63,12 @@
     "installConsequenceLogin": "This phone can then log in over SSH without a password; remove it here at any time",
     "removeTitle": "Remove the app's public key from the router?",
     "removeConsequence": "Only the app's own line goes; log in with the password afterwards"
+  },
+  "reconnectingLine": "[The system dropped the connection while the app was in the background; reconnecting. The previous session has ended]",
+  "keepAlive": {
+    "channel": "SSH sessions",
+    "title": "SSH session open",
+    "text": "{{host}} · stays connected in the background",
+    "disconnect": "Disconnect"
   }
 }

@@ -63,5 +63,12 @@
     "installConsequenceLogin": "之后这台手机可以不输密码登录 SSH；随时可以在这里移除",
     "removeTitle": "从路由器移除 App 的公钥？",
     "removeConsequence": "只删 App 自己那一行；之后要改回用密码登录"
+  },
+  "reconnectingLine": "[切到后台时连接被系统断开，正在重新连接；之前的会话已结束]",
+  "keepAlive": {
+    "channel": "SSH 会话",
+    "title": "SSH 会话保持中",
+    "text": "{{host}} · 切到后台也不会断开",
+    "disconnect": "断开"
   }
 }
