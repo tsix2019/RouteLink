@@ -135,6 +135,7 @@ const SERVICES: [string, boolean, boolean, number?][] = [
   ['gpio_switch', true, false, 98],
   ['led', true, true, 96],
   ['log', true, true, 12],
+  ['miniupnpd', true, true, 94],
   ['network', true, true, 20],
   ['odhcpd', true, true, 35],
   ['openvpn', true, true, 90],

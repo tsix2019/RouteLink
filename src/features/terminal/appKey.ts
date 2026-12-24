@@ -33,3 +33,8 @@ export function appKey(): Promise<AppKey> {
   });
   return making;
 }
+
+/** The app key's authorized_keys line if one was made already; never makes one. */
+export async function storedAppPublicKey(): Promise<string | null> {
+  return SecureStore.getItemAsync(PUBLIC);
+}

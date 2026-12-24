@@ -69,7 +69,9 @@ const snapshot = (s: Partial<AuditSnapshot> = {}): AuditSnapshot => ({
   networks: [net({})],
   dropbear: [{ '.name': 'd', '.type': 'dropbear' }],
   upnp: false,
+  upnpSections: [],
   clockOffsetSec: 3,
+  ntp: { section: 'ntp', enabled: true },
   ...s,
 });
 const ids = (s: AuditSnapshot) => auditRouter(s).findings.map((f) => f.id);

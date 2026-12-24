@@ -50,6 +50,7 @@ describe('time zone and clock', () => {
       localTime: 1_000 + 8 * 3600,
       offsetSec: -90,
       ntp: true,
+      ntpSection: 'ntp',
     });
   });
 
