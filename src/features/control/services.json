@@ -1,0 +1,577 @@
+[
+  {
+    "id": "wechat",
+    "en": "WeChat",
+    "zh": "微信",
+    "color": "#07C160",
+    "mark": "微",
+    "domains": [
+      "weixin.qq.com",
+      "wx.qq.com",
+      "wechat.com",
+      "servicewechat.com",
+      "weixinbridge.com",
+      "wx.qlogo.cn",
+      "wxs.qq.com",
+      "wechatpay.com"
+    ]
+  },
+  {
+    "id": "tencentvideo",
+    "en": "Tencent Video",
+    "zh": "腾讯视频",
+    "color": "#FF6022",
+    "mark": "腾",
+    "domains": ["v.qq.com", "video.qq.com", "vqq.com"]
+  },
+  {
+    "id": "qqmusic",
+    "en": "QQ Music",
+    "zh": "QQ音乐",
+    "color": "#31C27C",
+    "mark": "♪",
+    "domains": ["y.qq.com", "music.qq.com", "stream.qqmusic.qq.com"]
+  },
+  {
+    "id": "qq",
+    "en": "QQ / Tencent",
+    "zh": "QQ / 腾讯",
+    "color": "#12B7F5",
+    "mark": "Q",
+    "domains": [
+      "qq.com",
+      "qpic.cn",
+      "gtimg.cn",
+      "gtimg.com",
+      "qlogo.cn",
+      "tencent.com",
+      "tencent-cloud.net",
+      "myqcloud.com",
+      "tencentcs.com",
+      "idqqimg.com"
+    ]
+  },
+  {
+    "id": "douyin",
+    "en": "Douyin",
+    "zh": "抖音",
+    "color": "#161823",
+    "mark": "抖",
+    "domains": [
+      "douyin.com",
+      "douyinpic.com",
+      "douyincdn.com",
+      "douyinvod.com",
+      "douyinstatic.com",
+      "amemv.com",
+      "iesdouyin.com",
+      "snssdk.com",
+      "pstatp.com",
+      "bytedance.com",
+      "byteimg.com",
+      "zijieapi.com"
+    ]
+  },
+  {
+    "id": "tiktok",
+    "en": "TikTok",
+    "zh": "TikTok",
+    "color": "#FE2C55",
+    "mark": "T",
+    "domains": [
+      "tiktok.com",
+      "tiktokcdn.com",
+      "tiktokv.com",
+      "tiktokcdn-us.com",
+      "ttwstatic.com",
+      "ibytedtos.com",
+      "byteoversea.com"
+    ]
+  },
+  {
+    "id": "kuaishou",
+    "en": "Kuaishou",
+    "zh": "快手",
+    "color": "#FF4906",
+    "mark": "快",
+    "domains": ["kuaishou.com", "gifshow.com", "kwimgs.com", "kwaicdn.com", "ksapisrv.com", "yximgs.com"]
+  },
+  {
+    "id": "bilibili",
+    "en": "Bilibili",
+    "zh": "哔哩哔哩",
+    "color": "#FB7299",
+    "mark": "B",
+    "domains": [
+      "bilibili.com",
+      "bilivideo.com",
+      "bilivideo.cn",
+      "hdslb.com",
+      "biliapi.net",
+      "biliapi.com",
+      "b23.tv",
+      "acgvideo.com"
+    ]
+  },
+  {
+    "id": "iqiyi",
+    "en": "iQIYI",
+    "zh": "爱奇艺",
+    "color": "#00BE06",
+    "mark": "爱",
+    "domains": ["iqiyi.com", "iqiyipic.com", "qy.net", "71.am", "iq.com"]
+  },
+  {
+    "id": "youku",
+    "en": "Youku",
+    "zh": "优酷",
+    "color": "#1F8FFF",
+    "mark": "优",
+    "domains": ["youku.com", "ykimg.com", "tudou.com"]
+  },
+  {
+    "id": "xiaohongshu",
+    "en": "Xiaohongshu",
+    "zh": "小红书",
+    "color": "#FF2442",
+    "mark": "书",
+    "domains": ["xiaohongshu.com", "xhscdn.com", "xhslink.com"]
+  },
+  {
+    "id": "weibo",
+    "en": "Weibo",
+    "zh": "微博",
+    "color": "#E6162D",
+    "mark": "博",
+    "domains": ["weibo.com", "weibo.cn", "sinaimg.cn", "weibocdn.com", "sina.com.cn", "sina.cn"]
+  },
+  {
+    "id": "zhihu",
+    "en": "Zhihu",
+    "zh": "知乎",
+    "color": "#0066FF",
+    "mark": "知",
+    "domains": ["zhihu.com", "zhimg.com"]
+  },
+  {
+    "id": "baidu",
+    "en": "Baidu",
+    "zh": "百度",
+    "color": "#2932E1",
+    "mark": "百",
+    "domains": ["baidu.com", "bdstatic.com", "bdimg.com", "baidupcs.com", "bcebos.com", "baidubce.com", "bdurl.net"]
+  },
+  {
+    "id": "alipay",
+    "en": "Alipay",
+    "zh": "支付宝",
+    "color": "#1677FF",
+    "mark": "支",
+    "domains": ["alipay.com", "alipayobjects.com", "alipay.cn", "antgroup.com"]
+  },
+  {
+    "id": "taobao",
+    "en": "Taobao / Tmall",
+    "zh": "淘宝 / 天猫",
+    "color": "#FF5000",
+    "mark": "淘",
+    "domains": [
+      "taobao.com",
+      "tmall.com",
+      "alicdn.com",
+      "tbcdn.cn",
+      "taobaocdn.com",
+      "mmstat.com",
+      "alibaba.com",
+      "1688.com"
+    ]
+  },
+  {
+    "id": "aliyun",
+    "en": "Alibaba Cloud",
+    "zh": "阿里云",
+    "color": "#FF6A00",
+    "mark": "阿",
+    "domains": ["aliyun.com", "aliyuncs.com", "alikunlun.com", "aliyundrive.com", "alipan.com"]
+  },
+  {
+    "id": "jd",
+    "en": "JD.com",
+    "zh": "京东",
+    "color": "#E1251B",
+    "mark": "京",
+    "domains": ["jd.com", "360buyimg.com", "jdcloud.com", "jd.hk"]
+  },
+  {
+    "id": "pinduoduo",
+    "en": "Pinduoduo",
+    "zh": "拼多多",
+    "color": "#E02E24",
+    "mark": "拼",
+    "domains": ["pinduoduo.com", "yangkeduo.com", "pddpic.com", "pddugc.com"]
+  },
+  {
+    "id": "meituan",
+    "en": "Meituan",
+    "zh": "美团",
+    "color": "#FFC300",
+    "mark": "美",
+    "domains": ["meituan.com", "meituan.net", "dianping.com", "sankuai.com"]
+  },
+  {
+    "id": "neteasemusic",
+    "en": "NetEase Cloud Music",
+    "zh": "网易云音乐",
+    "color": "#C20C0C",
+    "mark": "♫",
+    "domains": ["music.163.com", "music.126.net"]
+  },
+  {
+    "id": "netease",
+    "en": "NetEase",
+    "zh": "网易",
+    "color": "#D43C33",
+    "mark": "易",
+    "domains": ["163.com", "126.net", "126.com", "netease.com", "127.net"]
+  },
+  {
+    "id": "dingtalk",
+    "en": "DingTalk",
+    "zh": "钉钉",
+    "color": "#3296FA",
+    "mark": "钉",
+    "domains": ["dingtalk.com", "dingtalkapps.com"]
+  },
+  {
+    "id": "feishu",
+    "en": "Feishu / Lark",
+    "zh": "飞书",
+    "color": "#3370FF",
+    "mark": "飞",
+    "domains": ["feishu.cn", "feishucdn.com", "larksuite.com", "larkoffice.com"]
+  },
+  {
+    "id": "xiaomi",
+    "en": "Xiaomi",
+    "zh": "小米",
+    "color": "#FF6900",
+    "mark": "mi",
+    "domains": ["xiaomi.com", "mi.com", "miui.com", "xiaomi.net", "mi-img.com"]
+  },
+  {
+    "id": "huawei",
+    "en": "Huawei",
+    "zh": "华为",
+    "color": "#CF0A2C",
+    "mark": "华",
+    "domains": ["huawei.com", "hicloud.com", "dbankcloud.com", "dbankcloud.cn", "vmall.com"]
+  },
+  {
+    "id": "apple",
+    "en": "Apple / iCloud",
+    "zh": "Apple / iCloud",
+    "color": "#555555",
+    "mark": "A",
+    "domains": [
+      "apple.com",
+      "icloud.com",
+      "icloud-content.com",
+      "mzstatic.com",
+      "cdn-apple.com",
+      "aaplimg.com",
+      "apple-cloudkit.com",
+      "apple.news",
+      "me.com"
+    ]
+  },
+  {
+    "id": "youtube",
+    "en": "YouTube",
+    "zh": "YouTube",
+    "color": "#FF0000",
+    "mark": "▶",
+    "domains": ["youtube.com", "googlevideo.com", "ytimg.com", "youtu.be", "youtube-nocookie.com", "yt3.ggpht.com"]
+  },
+  {
+    "id": "google",
+    "en": "Google",
+    "zh": "Google",
+    "color": "#4285F4",
+    "mark": "G",
+    "domains": [
+      "google.com",
+      "googleapis.com",
+      "gstatic.com",
+      "gvt1.com",
+      "gvt2.com",
+      "ggpht.com",
+      "googleusercontent.com",
+      "google.cn",
+      "googlesyndication.com",
+      "doubleclick.net",
+      "android.com"
+    ]
+  },
+  {
+    "id": "netflix",
+    "en": "Netflix",
+    "zh": "Netflix",
+    "color": "#E50914",
+    "mark": "N",
+    "domains": ["netflix.com", "nflxvideo.net", "nflximg.net", "nflxso.net", "nflxext.com", "netflix.net"]
+  },
+  {
+    "id": "disney",
+    "en": "Disney+",
+    "zh": "Disney+",
+    "color": "#113CCF",
+    "mark": "D+",
+    "domains": ["disneyplus.com", "disney-plus.net", "bamgrid.com", "dssott.com"]
+  },
+  {
+    "id": "primevideo",
+    "en": "Prime Video",
+    "zh": "Prime Video",
+    "color": "#00A8E1",
+    "mark": "P",
+    "domains": ["primevideo.com", "aiv-cdn.net", "aiv-delivery.net", "pv-cdn.net"]
+  },
+  {
+    "id": "amazon",
+    "en": "Amazon",
+    "zh": "亚马逊",
+    "color": "#FF9900",
+    "mark": "a",
+    "domains": ["amazon.com", "amazon.cn", "media-amazon.com", "ssl-images-amazon.com", "amazonvideo.com", "a2z.com"]
+  },
+  {
+    "id": "aws",
+    "en": "Amazon Web Services",
+    "zh": "亚马逊云服务",
+    "color": "#232F3E",
+    "mark": "aws",
+    "domains": ["amazonaws.com", "cloudfront.net", "awsstatic.com"]
+  },
+  {
+    "id": "spotify",
+    "en": "Spotify",
+    "zh": "Spotify",
+    "color": "#1DB954",
+    "mark": "S",
+    "domains": ["spotify.com", "scdn.co", "spotifycdn.com", "spotify.design"]
+  },
+  {
+    "id": "twitch",
+    "en": "Twitch",
+    "zh": "Twitch",
+    "color": "#9146FF",
+    "mark": "Tw",
+    "domains": ["twitch.tv", "ttvnw.net", "jtvnw.net"]
+  },
+  {
+    "id": "facebook",
+    "en": "Facebook",
+    "zh": "Facebook",
+    "color": "#0866FF",
+    "mark": "f",
+    "domains": ["facebook.com", "fbcdn.net", "facebook.net", "fb.com", "fbsbx.com", "meta.com"]
+  },
+  {
+    "id": "instagram",
+    "en": "Instagram",
+    "zh": "Instagram",
+    "color": "#E1306C",
+    "mark": "Ig",
+    "domains": ["instagram.com", "cdninstagram.com"]
+  },
+  {
+    "id": "whatsapp",
+    "en": "WhatsApp",
+    "zh": "WhatsApp",
+    "color": "#25D366",
+    "mark": "W",
+    "domains": ["whatsapp.com", "whatsapp.net"]
+  },
+  {
+    "id": "x",
+    "en": "X (Twitter)",
+    "zh": "X (Twitter)",
+    "color": "#14171A",
+    "mark": "X",
+    "domains": ["x.com", "twitter.com", "twimg.com", "t.co"]
+  },
+  {
+    "id": "telegram",
+    "en": "Telegram",
+    "zh": "Telegram",
+    "color": "#26A5E4",
+    "mark": "Tg",
+    "domains": ["telegram.org", "t.me", "telegram.me", "telesco.pe"]
+  },
+  {
+    "id": "discord",
+    "en": "Discord",
+    "zh": "Discord",
+    "color": "#5865F2",
+    "mark": "Dc",
+    "domains": ["discord.com", "discord.gg", "discordapp.com", "discordapp.net", "discord.media"]
+  },
+  {
+    "id": "reddit",
+    "en": "Reddit",
+    "zh": "Reddit",
+    "color": "#FF4500",
+    "mark": "r",
+    "domains": ["reddit.com", "redd.it", "redditmedia.com", "redditstatic.com"]
+  },
+  {
+    "id": "zoom",
+    "en": "Zoom",
+    "zh": "Zoom",
+    "color": "#0B5CFF",
+    "mark": "Z",
+    "domains": ["zoom.us", "zoom.com", "zoomgov.com"]
+  },
+  {
+    "id": "microsoft",
+    "en": "Microsoft",
+    "zh": "微软",
+    "color": "#737373",
+    "mark": "M",
+    "domains": [
+      "microsoft.com",
+      "windowsupdate.com",
+      "windows.com",
+      "windows.net",
+      "live.com",
+      "live.net",
+      "office.com",
+      "office365.com",
+      "office.net",
+      "outlook.com",
+      "msftconnecttest.com",
+      "msedge.net",
+      "microsoftonline.com",
+      "msn.com",
+      "bing.com",
+      "skype.com",
+      "onedrive.com",
+      "sharepoint.com",
+      "azureedge.net",
+      "visualstudio.com",
+      "vscode-cdn.net"
+    ]
+  },
+  {
+    "id": "xbox",
+    "en": "Xbox",
+    "zh": "Xbox",
+    "color": "#107C10",
+    "mark": "Xb",
+    "domains": ["xbox.com", "xboxlive.com", "xboxservices.com"]
+  },
+  {
+    "id": "github",
+    "en": "GitHub",
+    "zh": "GitHub",
+    "color": "#24292F",
+    "mark": "GH",
+    "domains": ["github.com", "githubusercontent.com", "githubassets.com", "github.io", "ghcr.io"]
+  },
+  {
+    "id": "npm",
+    "en": "npm",
+    "zh": "npm",
+    "color": "#CB3837",
+    "mark": "n",
+    "domains": ["npmjs.org", "npmjs.com", "npmmirror.com"]
+  },
+  {
+    "id": "steam",
+    "en": "Steam",
+    "zh": "Steam",
+    "color": "#1B2838",
+    "mark": "St",
+    "domains": [
+      "steampowered.com",
+      "steamcommunity.com",
+      "steamcontent.com",
+      "steamstatic.com",
+      "steamserver.net",
+      "steamchina.com",
+      "steam-chat.com"
+    ]
+  },
+  {
+    "id": "epic",
+    "en": "Epic Games",
+    "zh": "Epic Games",
+    "color": "#313131",
+    "mark": "E",
+    "domains": ["epicgames.com", "epicgames.dev", "unrealengine.com"]
+  },
+  {
+    "id": "playstation",
+    "en": "PlayStation",
+    "zh": "PlayStation",
+    "color": "#003791",
+    "mark": "PS",
+    "domains": ["playstation.com", "playstation.net", "sonyentertainmentnetwork.com", "playstation.com.cn"]
+  },
+  {
+    "id": "nintendo",
+    "en": "Nintendo",
+    "zh": "任天堂",
+    "color": "#E60012",
+    "mark": "Ni",
+    "domains": ["nintendo.com", "nintendo.net", "nintendo.co.jp", "nintendo-europe.com"]
+  },
+  {
+    "id": "mihoyo",
+    "en": "miHoYo / HoYoverse",
+    "zh": "米哈游",
+    "color": "#4E7CFF",
+    "mark": "米",
+    "domains": ["mihoyo.com", "hoyoverse.com", "yuanshen.com", "hoyolab.com", "mhyurl.cn"]
+  },
+  {
+    "id": "openai",
+    "en": "ChatGPT / OpenAI",
+    "zh": "ChatGPT / OpenAI",
+    "color": "#10A37F",
+    "mark": "AI",
+    "domains": ["openai.com", "chatgpt.com", "oaiusercontent.com", "oaistatic.com"]
+  },
+  {
+    "id": "anthropic",
+    "en": "Claude / Anthropic",
+    "zh": "Claude / Anthropic",
+    "color": "#D97757",
+    "mark": "C",
+    "domains": ["anthropic.com", "claude.ai", "claude.com", "claudeusercontent.com"]
+  },
+  {
+    "id": "cloudflare",
+    "en": "Cloudflare",
+    "zh": "Cloudflare",
+    "color": "#F38020",
+    "mark": "CF",
+    "domains": ["cloudflare.com", "cloudflare-dns.com", "cloudflareinsights.com", "one.one.one.one"]
+  },
+  {
+    "id": "akamai",
+    "en": "Akamai CDN",
+    "zh": "Akamai CDN",
+    "color": "#0096D6",
+    "mark": "Ak",
+    "domains": ["akamaihd.net", "akamaized.net", "akamai.net", "akamaiedge.net", "edgekey.net", "edgesuite.net"]
+  },
+  {
+    "id": "wikipedia",
+    "en": "Wikipedia",
+    "zh": "维基百科",
+    "color": "#636466",
+    "mark": "W",
+    "domains": ["wikipedia.org", "wikimedia.org", "wikidata.org"]
+  }
+]

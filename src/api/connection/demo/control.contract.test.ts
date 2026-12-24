@@ -6,6 +6,7 @@ import { getAgentDevices, getAgentStatus } from '../../services/agent';
 import {
   agentDestinations,
   agentDnsLog,
+  agentDnsSample,
   agentQuotas,
   allowQuota,
   notifyStatus,
@@ -100,6 +101,23 @@ describe('demo plugin: destinations and DNS', () => {
     const found = await agentDnsLog(conn, { start: now - 86_400, end: now, q: 'bilivideo' });
     expect(found.count).toBeGreaterThan(0);
     expect(found.records.every((r) => r.name.includes('bilivideo'))).toBe(true);
+  });
+});
+
+describe('demo plugin: lookup times for the charts', () => {
+  it('loads a day of lookups in range, busier in the evening than at night', async () => {
+    const { conn } = demo();
+    const start = now - 86_400;
+    const s = await agentDnsSample(conn, { start, end: now });
+    expect(s.count).toBeGreaterThan(1000);
+    expect(s.records.length).toBe(Math.min(s.count, 5000));
+    expect(s.records.every((r) => r.ts >= start && r.ts < now)).toBe(true);
+    const order = s.records.map((r) => r.ts);
+    expect(order).toEqual([...order].sort((a, b) => b - a));
+    // Local hour (UTC+8) of each lookup.
+    const hours = s.records.map((r) => Math.floor(((r.ts + 8 * 3600) % 86_400) / 3600));
+    const at = (from: number, to: number) => hours.filter((h) => h >= from && h < to).length;
+    expect(at(19, 22)).toBeGreaterThan(2 * at(2, 5));
   });
 });
 

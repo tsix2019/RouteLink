@@ -152,6 +152,44 @@ export async function agentDnsLog(
   return parseDnsLog(await conn.call('routelink', 'dns', params));
 }
 
+/** Largest page the plugin returns, and how many records the charts load at most. */
+export const DNS_PAGE_MAX = 1000;
+export const DNS_SAMPLE_MAX = 5000;
+
+export interface DnsSample {
+  /** Matching records in the range on the router. */
+  count: number;
+  /** The newest of them, at most DNS_SAMPLE_MAX, newest first. */
+  records: DnsRecord[];
+  /** Records are complete from here to the end (the range start when all were loaded). */
+  loadedFrom: number;
+}
+
+/**
+ * The lookups of a range for the charts: the newest DNS_SAMPLE_MAX, fetched in pages of DNS_PAGE_MAX (the
+ * pages after the first in parallel). The range end lies in the past, so new lookups do not shift pages.
+ */
+export async function agentDnsSample(
+  conn: RouterConnection,
+  q: Omit<DnsQuery, 'limit' | 'offset'>,
+  max = DNS_SAMPLE_MAX,
+): Promise<DnsSample> {
+  const first = await agentDnsLog(conn, { ...q, limit: Math.min(DNS_PAGE_MAX, max), offset: 0 });
+  const wanted = Math.min(first.count, max);
+  const offsets: number[] = [];
+  for (let o = first.records.length; o < wanted; o += DNS_PAGE_MAX) offsets.push(o);
+  const rest = await Promise.all(
+    offsets.map((offset) => agentDnsLog(conn, { ...q, limit: Math.min(DNS_PAGE_MAX, wanted - offset), offset })),
+  );
+  const records = [first, ...rest].flatMap((p) => p.records);
+  const complete = records.length >= first.count;
+  return {
+    count: first.count,
+    records,
+    loadedFrom: complete || !records.length ? q.start : records[records.length - 1].ts,
+  };
+}
+
 /** Sends a test message synchronously (the plugin waits up to 15 s). */
 export async function testChannel(conn: RouterConnection, section: string): Promise<{ ok: boolean; error?: string }> {
   const r = obj(await conn.call('routelink', 'notify_test', { section }, { timeoutMs: 25_000 }));

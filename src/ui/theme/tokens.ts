@@ -32,6 +32,8 @@ export interface Palette {
   /** Series colours for charts: download, upload. */
   chartDown: string;
   chartUp: string;
+  /** Categorical series in fixed order (rankings, timelines); a 7th entity folds into "Other". */
+  chartSeries: readonly string[];
 }
 
 /** iOS 26 system colours: grouped background, cards on top, glass only for floating chrome. */
@@ -57,6 +59,7 @@ export const palettes: Record<Scheme, Palette> = {
     shadow: 'rgba(0,0,0,0.14)',
     chartDown: '#007AFF',
     chartUp: '#30B0C7',
+    chartSeries: ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#6a4ce2'],
   },
   dark: {
     background: '#000000',
@@ -79,6 +82,7 @@ export const palettes: Record<Scheme, Palette> = {
     shadow: 'rgba(0,0,0,0.50)',
     chartDown: '#0A84FF',
     chartUp: '#40C8E0',
+    chartSeries: ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#9887ef'],
   },
 };
 
