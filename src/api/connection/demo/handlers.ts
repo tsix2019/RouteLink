@@ -8,6 +8,7 @@ import { diagAgentHandlers, diagCommands } from './diag';
 import { demoConntrack, demoReverseDns } from './connections';
 import { addonHandlers, demoAddonFile, demoAddonList, demoSqmDevices } from './addons';
 import { demoProxyList, demoProxyProcesses, PROXY_FILES, proxyCommands } from './proxy';
+import { demoZerotierRestart, REMOTE_FILES, remoteCommands } from './remote';
 import { DEMO_MEM_TOTAL, demoProcStat } from './resources';
 import { DEMO_MOUNTS, demoMaintenanceWrite, demoValidateFirmware, maintenanceCommands } from './maintenance';
 import { demoIpRoute, demoKey, demoPublicKey, demoWireGuard } from './routing';
@@ -89,6 +90,7 @@ const files: Record<
   ...diagCommands('gateway'),
   ...maintenanceCommands,
   ...proxyCommands,
+  ...remoteCommands,
   '/etc/init.d/cron': (_s, args) => (args[0] === 'reload' ? { code: 0 } : { code: 1, stderr: 'unsupported' }),
   '/etc/init.d/sqm': (s, args) => {
     if (!s.services.sqm || !['enable', 'start'].includes(args[0])) return { code: 1, stderr: 'unsupported' };
@@ -114,6 +116,7 @@ export const handlers: Record<string, Handler> = {
       '/usr/libexec/package-manager-call': 2391,
       '/usr/sbin/dropbear': 223_648,
       ...PROXY_FILES,
+      ...REMOTE_FILES,
       ...(s.agent.installed ? { '/usr/sbin/routelinkd': 92_416 } : {}),
     };
     const size = files[String(p.path)];
@@ -376,6 +379,7 @@ export const handlers: Record<string, Handler> = {
       case 'restart':
       case 'reload':
         svc.running = true;
+        if (p.name === 'zerotier') demoZerotierRestart(s);
         break;
       case 'stop':
         svc.running = false;
