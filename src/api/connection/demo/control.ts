@@ -165,6 +165,7 @@ const SITES: Record<string, [string, number][]> = {
     ['www.bilibili.com', 0.1],
     ['update.code.visualstudio.com', 0.08],
     ['outlook.office365.com', 0.06],
+    ['content1.steamcontent.com', 0.1],
   ],
   iot: [
     ['iot-api.example-camera.com', 0.6],
@@ -218,6 +219,19 @@ function destinations(ctx: Ctx, p: Record<string, unknown>) {
 
 const DNS_STEP = 5 * MINUTE;
 
+/** How busy people are by local hour (0–23): quiet at night, busiest in the evening. */
+const BUSY = [
+  0.15, 0.1, 0.05, 0.05, 0.05, 0.1, 0.25, 0.5, 0.7, 0.6, 0.55, 0.6, 0.75, 0.6, 0.55, 0.6, 0.65, 0.75, 0.9, 1, 1, 0.95,
+  0.7, 0.35,
+];
+
+/** Lookups of a device in the 5-minute step at t: a few in busy hours, none in most quiet ones. */
+function lookupsAt(d: DemoDevice, i: number, t: number): number {
+  const busy = kindOf(d) === 'iot' ? 0.5 : BUSY[Math.floor(((t + TZ_OFFSET) % DAY) / HOUR)];
+  if (hash01(i, t, 127) > busy * 0.9) return 0;
+  return 1 + Math.floor(hash01(i, t, 141) * 3 * busy);
+}
+
 function dnsLog(ctx: Ctx, p: Record<string, unknown>) {
   if (!dnsOn(ctx.state)) return { count: 0, records: [] };
   const start = Math.max(num(p.start) ?? 0, ctx.now - 7 * DAY);
@@ -228,22 +242,24 @@ function dnsLog(ctx: Ctx, p: Record<string, unknown>) {
   const only = p.mac === undefined ? undefined : deviceIndex(ctx.state, p.mac);
   const q = typeof p.q === 'string' ? p.q.toLowerCase() : '';
   const records: { ts: number; mac: string; name: string; type: string; rcode: string; answers: string[] }[] = [];
-  for (let t = Math.floor(end / DNS_STEP) * DNS_STEP; t >= start; t -= DNS_STEP) {
+  for (let t = Math.floor(end / DNS_STEP) * DNS_STEP; t >= start - DNS_STEP; t -= DNS_STEP) {
     ctx.state.devices.forEach((d, i) => {
-      if ((only !== undefined && i !== only) || !present(ctx, i, t) || hash01(i, t, 127) > 0.6) return;
+      if ((only !== undefined && i !== only) || !present(ctx, i, t)) return;
       const sites = SITES[kindOf(d)];
-      const k = Math.floor(hash01(i, t, 131) * sites.length);
-      const name = sites[k][0];
-      if (q && !name.includes(q)) return;
-      const aaaa = hash01(i, t, 137) < 0.3;
-      records.push({
-        ts: t + Math.floor(hash01(i, t, 139) * DNS_STEP),
-        mac: d.mac,
-        name,
-        type: aaaa ? 'AAAA' : 'A',
-        rcode: 'NOERROR',
-        answers: aaaa ? [] : [fakeIp(name)],
-      });
+      for (let n = lookupsAt(d, i, t) - 1; n >= 0; n--) {
+        const name = sites[Math.floor(hash01(i, t + n, 131) * sites.length)][0];
+        const ts = t + Math.floor(hash01(i, t + n, 139) * DNS_STEP);
+        if ((q && !name.includes(q)) || ts < start || ts >= end) continue;
+        const aaaa = hash01(i, t + n, 137) < 0.3;
+        records.push({
+          ts,
+          mac: d.mac,
+          name,
+          type: aaaa ? 'AAAA' : 'A',
+          rcode: 'NOERROR',
+          answers: aaaa ? [] : [fakeIp(name)],
+        });
+      }
     });
   }
   records.sort((a, b) => b.ts - a.ts);

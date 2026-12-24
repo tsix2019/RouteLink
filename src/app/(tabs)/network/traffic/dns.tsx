@@ -7,7 +7,9 @@ import { agentDnsLog, type DnsRecord } from '@/api/services/agent-control';
 import { dnsChanges, DEFAULT_DNS } from '@/api/services/agent-rules';
 import { uci } from '@/api/uci';
 import { AgentGate } from '@/features/agent/AgentGate';
+import { DnsInsights } from '@/features/control/DnsInsights';
 import { useApplyRules, usePluginModule, useRules } from '@/features/control/hooks';
+import { ServiceIcon } from '@/features/control/ServiceIcon';
 import { useActiveRouter } from '@/features/routers/ActiveRouterProvider';
 import { useDeviceLabels } from '@/features/traffic/labels';
 import { TimeRangePicker } from '@/features/traffic/TimeRangePicker';
@@ -124,6 +126,7 @@ function DnsLog({ mac }: { mac?: string }) {
         }}
       />
       <TextField placeholder={t('control:dns.search')} value={query} onChangeText={setQuery} autoCapitalize="none" />
+      <DnsInsights mac={mac} start={start} end={end} q={q || undefined} />
       {log.data ? (
         records.length ? (
           <ListSection title={count !== undefined ? t('control:dns.count', { count }) : undefined}>
@@ -131,6 +134,7 @@ function DnsLog({ mac }: { mac?: string }) {
               <ListRow
                 key={`${r.ts}-${r.mac}-${i}`}
                 title={r.name}
+                left={<ServiceIcon host={r.name} size={24} />}
                 subtitle={[
                   formatDayTime(r.ts, lang),
                   mac ? null : label(r.mac).name,
