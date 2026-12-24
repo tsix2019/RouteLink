@@ -12,7 +12,7 @@ import { DEMO_MEM_TOTAL, demoProcStat } from './resources';
 import { DEMO_MOUNTS, demoMaintenanceWrite, demoValidateFirmware, maintenanceCommands } from './maintenance';
 import { demoIpRoute, demoKey, demoPublicKey, demoWireGuard } from './routing';
 import type { DemoState } from './state';
-import { hostapdHandler as wifiHostapd, wifiAgentHandlers, wirelessHandlers } from './wifi';
+import { hostapdHandler as wifiHostapd, usteerHandlers, wifiAgentHandlers, wirelessHandlers } from './wifi';
 
 type Params = Record<string, unknown>;
 export type Handler = (state: DemoState, params: Params, now: number) => unknown;
@@ -342,6 +342,7 @@ export const handlers: Record<string, Handler> = {
     Object.fromEntries(s.devices.map((d) => [d.mac, { ipaddrs: [d.ip], ip6addrs: [], name: d.hostname }])),
   ...wirelessHandlers('gateway'),
   ...wifiAgentHandlers('gateway'),
+  ...usteerHandlers('gateway'),
 
   ...uciHandlers((s) => s.uci),
 
@@ -392,7 +393,8 @@ export const handlers: Record<string, Handler> = {
 };
 
 /** hostapd objects of the gateway's interfaces ("hostapd.phy1-ap0"). */
-export const hostapdHandler = (object: string): Handler | undefined => wifiHostapd(object, 'gateway');
+export const hostapdHandler = (object: string, method?: string): Handler | undefined =>
+  wifiHostapd(object, 'gateway', method);
 
 /** uci over one config store (the gateway's, or the demo AP's). */
 export function uciHandlers(

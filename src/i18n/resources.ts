@@ -13,6 +13,7 @@ import enOnboarding from './locales/en/onboarding.json';
 import enOverview from './locales/en/overview.json';
 import enProxy from './locales/en/proxy.json';
 import enRisk from './locales/en/risk.json';
+import enRoaming from './locales/en/roaming.json';
 import enRouters from './locales/en/routers.json';
 import enSettings from './locales/en/settings.json';
 import enTerminal from './locales/en/terminal.json';
@@ -34,6 +35,7 @@ import zhOnboarding from './locales/zh-CN/onboarding.json';
 import zhOverview from './locales/zh-CN/overview.json';
 import zhProxy from './locales/zh-CN/proxy.json';
 import zhRisk from './locales/zh-CN/risk.json';
+import zhRoaming from './locales/zh-CN/roaming.json';
 import zhRouters from './locales/zh-CN/routers.json';
 import zhSettings from './locales/zh-CN/settings.json';
 import zhTerminal from './locales/zh-CN/terminal.json';
@@ -63,6 +65,7 @@ export const namespaces = [
   'live',
   'proxy',
   'netcheck',
+  'roaming',
 ] as const;
 
 export type Namespace = (typeof namespaces)[number];
@@ -90,6 +93,7 @@ export const resources = {
     live: zhLive,
     proxy: zhProxy,
     netcheck: zhNetcheck,
+    roaming: zhRoaming,
   },
   en: {
     common: enCommon,
@@ -113,5 +117,6 @@ export const resources = {
     live: enLive,
     proxy: enProxy,
     netcheck: enNetcheck,
+    roaming: enRoaming,
   },
 } as const;

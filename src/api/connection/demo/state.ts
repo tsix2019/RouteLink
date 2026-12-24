@@ -339,6 +339,10 @@ export function createDemoState(seed = 2026, now = Date.now()): DemoState {
         ssid: 'RouteLink',
         encryption: 'sae-mixed',
         key: 'routelink-demo',
+        ieee80211r: '1',
+        mobility_domain: 'a1b2',
+        ieee80211k: '1',
+        bss_transition: '1',
       }),
       default_radio1: section('default_radio1', 'wifi-iface', {
         device: 'radio1',
@@ -347,7 +351,24 @@ export function createDemoState(seed = 2026, now = Date.now()): DemoState {
         ssid: 'RouteLink-5G',
         encryption: 'sae-mixed',
         key: 'routelink-demo',
+        ieee80211r: '1',
+        mobility_domain: 'a1b2',
+        ieee80211k: '1',
+        bss_transition: '1',
       }),
+      // 802.11s backhaul to the demo AP (status only in the app).
+      mesh_radio1: section('mesh_radio1', 'wifi-iface', {
+        device: 'radio1',
+        network: 'lan',
+        mode: 'mesh',
+        mesh_id: 'RouteLink-Mesh',
+        encryption: 'sae',
+        key: 'routelink-mesh-demo',
+      }),
+    },
+    // Band steering between the gateway and the AP.
+    usteer: {
+      usteer: section('usteer', 'usteer', { network: 'lan', syslog: '1', local_mode: '0' }),
     },
     // The plugin's settings; `device` sections are the trust list shared with LuCI (WF-3).
     routelink: {
@@ -511,8 +532,9 @@ export function createDemoState(seed = 2026, now = Date.now()): DemoState {
 }
 
 /**
- * The AP repeats the gateway's SSIDs, but its 2.4 GHz network was set up long ago (WPA2, WPS on) and its
- * 5 GHz radio sits on the gateway's channel: material for the security check and channel advice.
+ * The AP repeats the gateway's SSIDs, but its 2.4 GHz network was set up long ago (WPA2, WPS on, no fast
+ * roaming), its 5 GHz radio sits on the gateway's channel with another 802.11r mobility domain: material for
+ * the security check, channel advice and the roaming check. Both run usteer and an 802.11s backhaul.
  */
 function createDemoAp(now: number): DemoApState {
   return {
@@ -550,6 +572,7 @@ function createDemoAp(now: number): DemoApState {
           key: 'routelink-demo',
           wps_pushbutton: '1',
         }),
+        // Fast roaming set up by hand at some point: another mobility domain, no 802.11v.
         default_radio1: section('default_radio1', 'wifi-iface', {
           device: 'radio1',
           network: 'lan',
@@ -557,7 +580,21 @@ function createDemoAp(now: number): DemoApState {
           ssid: 'RouteLink-5G',
           encryption: 'sae-mixed',
           key: 'routelink-demo',
+          ieee80211r: '1',
+          mobility_domain: 'c3d4',
+          ieee80211k: '1',
         }),
+        mesh_radio1: section('mesh_radio1', 'wifi-iface', {
+          device: 'radio1',
+          network: 'lan',
+          mode: 'mesh',
+          mesh_id: 'RouteLink-Mesh',
+          encryption: 'sae',
+          key: 'routelink-mesh-demo',
+        }),
+      },
+      usteer: {
+        usteer: section('usteer', 'usteer', { network: 'lan', syslog: '1', local_mode: '0' }),
       },
     },
   };

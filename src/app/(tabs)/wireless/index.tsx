@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
+import { isAvailable } from '@/api/capabilities';
 import type { Client } from '@/api/services/clients';
 import type { Radio } from '@/api/services/wireless';
 import { ConnectionBanner } from '@/features/routers/ConnectionBanner';
@@ -8,7 +9,7 @@ import { RouterSwitcherCapsule } from '@/features/routers/RouterSwitcherCapsule'
 import { bandLabel, channelLabel, encryptionLabel, widthLabel } from '@/features/wireless/labels';
 import { getWifiSchedules } from '@/api/services/wifi-schedule';
 import { useActiveRouter } from '@/features/routers/ActiveRouterProvider';
-import { useClients, useGroupRadios, useRouterQuery, type GroupRadios } from '@/hooks/router-queries';
+import { useCapabilities, useClients, useGroupRadios, useRouterQuery, type GroupRadios } from '@/hooks/router-queries';
 import { useT } from '@/i18n';
 import { EmptyState, ErrorState, Skeleton } from '@/ui/Feedback';
 import { ListRow, ListSection } from '@/ui/ListSection';
@@ -29,6 +30,7 @@ export default function Wireless() {
   const members = groups.slice(1);
   const clients = useClients();
   const schedules = useRouterQuery(['wifi-schedule'], getWifiSchedules);
+  const caps = useCapabilities();
   const hasRadios = !!radios.radios?.length || members.length > 0;
   const grouped = members.length > 0;
 
@@ -87,6 +89,15 @@ export default function Wireless() {
                 onPress={() => nav.push('/wireless/tools/security')}
                 testID="wireless-security"
               />
+              {isAvailable(caps.data, 'wireless.roaming') ? (
+                <ListRow
+                  title={t('roaming:row')}
+                  icon="sync"
+                  chevron
+                  onPress={() => nav.push('/wireless/roaming')}
+                  testID="wireless-roaming"
+                />
+              ) : null}
             </ListSection>
             <ListSection title={t('wireless:guest.section')}>
               <ListRow
