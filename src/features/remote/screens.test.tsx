@@ -26,6 +26,8 @@ jest.mock('@/ui/Screen', () => {
   };
 });
 jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn() }));
+// Several round trips to the demo router per test, each re-rendering the whole screen.
+jest.setTimeout(20_000);
 
 function wrap(ui: ReactNode) {
   const client = new QueryClient({
