@@ -8,9 +8,9 @@ import * as Clipboard from 'expo-clipboard';
 import type { ReactNode } from 'react';
 
 import { getDemoConnection, resetDemoConnection } from '@/api/connection/manager';
-import EditMount from '@/app/(tabs)/more/edit/mount';
-import EditShare from '@/app/(tabs)/more/edit/share';
-import Storage from '@/app/(tabs)/more/storage';
+import EditMount from '@/app/(tabs)/(overview,devices,wireless,network,more)/more/edit/mount';
+import EditShare from '@/app/(tabs)/(overview,devices,wireless,network,more)/more/edit/share';
+import Storage from '@/app/(tabs)/(overview,devices,wireless,network,more)/more/storage';
 import { ActiveRouterProvider } from '@/features/routers/ActiveRouterProvider';
 import { initI18n } from '@/i18n';
 import { useSettings } from '@/state/settings';

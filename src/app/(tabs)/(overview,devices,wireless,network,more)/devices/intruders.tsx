@@ -162,7 +162,7 @@ export default function Intruders() {
         disabled: !network,
         onPress: () =>
           network &&
-          nav.push(networkHref(network.section, owner !== router?.id ? owner : undefined), { withAnchor: true }),
+          nav.push(networkHref(network.section, owner !== router?.id ? owner : undefined)),
       });
     }
     list.push({ label: t('wifitools:intruders.details'), icon: 'info', onPress: () => nav.push(deviceHref(c.mac)) });

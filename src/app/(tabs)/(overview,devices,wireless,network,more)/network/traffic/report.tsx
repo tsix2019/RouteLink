@@ -153,7 +153,7 @@ function NoSource() {
       icon="chart"
       title={t('traffic:report.none.title')}
       message={t('traffic:report.none.message')}
-      action={{ label: t('traffic:report.none.action'), onPress: () => nav.push(AGENT_PAGE, { withAnchor: true }) }}
+      action={{ label: t('traffic:report.none.action'), onPress: () => nav.push(AGENT_PAGE) }}
     />
   );
 }
@@ -305,7 +305,7 @@ function ReportBody({ report: r }: { report: TrafficReport }) {
             title={t('traffic:report.pluginCta')}
             icon="plugin"
             chevron
-            onPress={() => nav.push(AGENT_PAGE, { withAnchor: true })}
+            onPress={() => nav.push(AGENT_PAGE)}
           />
         </ListSection>
       ) : null}

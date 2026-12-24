@@ -7,8 +7,8 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import type { ReactNode } from 'react';
 
 import { getDemoConnection, resetDemoConnection } from '@/api/connection/manager';
-import ProxyPluginScreen from '@/app/(tabs)/network/proxy/[plugin]';
-import ProxyPlugins from '@/app/(tabs)/network/proxy/index';
+import ProxyPluginScreen from '@/app/(tabs)/(overview,devices,wireless,network,more)/network/proxy/[plugin]';
+import ProxyPlugins from '@/app/(tabs)/(overview,devices,wireless,network,more)/network/proxy/index';
 import { ActiveRouterProvider } from '@/features/routers/ActiveRouterProvider';
 import { initI18n } from '@/i18n';
 import { useSettings } from '@/state/settings';

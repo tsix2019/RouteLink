@@ -8,7 +8,7 @@ import type { ReactNode } from 'react';
 
 import { resetDemoConnection } from '@/api/connection/manager';
 import * as agent from '@/api/services/agent';
-import Traffic from '@/app/(tabs)/network/traffic';
+import Traffic from '@/app/(tabs)/(overview,devices,wireless,network,more)/network/traffic';
 import { ActiveRouterProvider } from '@/features/routers/ActiveRouterProvider';
 import { initI18n } from '@/i18n';
 import { useSettings } from '@/state/settings';

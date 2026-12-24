@@ -1,18 +1,18 @@
-import { useRouter } from 'expo-router';
 
 import { AGENT_PAGE } from '@/features/agent/AgentGate';
+import { useOpenPage } from '@/features/navigation/tabs';
 import { useAgentDevices, useAgentStatus } from '@/hooks/agent-queries';
 import { useT } from '@/i18n';
 import { ListRow, ListSection } from '@/ui/ListSection';
 import { formatBytes } from '@/utils/format';
 
 /**
- * "Traffic" row in the device sheet: today's usage, opening the device's traffic page. dismissTo
- * closes the sheet on the way: navigate would push a second copy of the tabs above it.
+ * "Traffic" row in the device sheet: today's usage, opening the device's traffic page on the tab under
+ * the sheet (useOpenPage closes the sheet on the way).
  */
 export function DeviceTrafficEntry({ mac }: { mac: string }) {
   const t = useT();
-  const nav = useRouter();
+  const openPage = useOpenPage();
   const status = useAgentStatus();
   const ok = status.data?.state === 'ok';
   const device = useAgentDevices(ok).data?.find((d) => d.mac === mac);
@@ -29,7 +29,7 @@ export function DeviceTrafficEntry({ mac }: { mac: string }) {
               : undefined
           }
           chevron
-          onPress={() => nav.dismissTo(`/network/traffic/${encodeURIComponent(mac)}`, { withAnchor: true })}
+          onPress={() => openPage(`/network/traffic/${encodeURIComponent(mac)}`)}
           testID="device-traffic"
         />
       ) : (
@@ -38,7 +38,7 @@ export function DeviceTrafficEntry({ mac }: { mac: string }) {
           title={t('traffic:device.row')}
           subtitle={t('traffic:device.needsPlugin')}
           chevron
-          onPress={() => nav.dismissTo(AGENT_PAGE, { withAnchor: true })}
+          onPress={() => openPage(AGENT_PAGE)}
           testID="device-traffic"
         />
       )}

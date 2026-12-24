@@ -107,7 +107,7 @@ export default function Diagnosis() {
                 state={stateOf(segment, i)}
                 result={by.get(segment)}
                 plugin={d.plugin}
-                onOpen={(href) => nav.push(href, { withAnchor: true })}
+                onOpen={(href) => nav.push(href)}
               />
             ))}
           </ListSection>

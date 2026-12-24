@@ -272,7 +272,7 @@ export default function SpeedTest() {
               text={t('diagnostics:speed.needsPlugin')}
               action={{
                 label: t('agent:gate.notInstalled.action'),
-                onPress: () => nav.push(AGENT_PAGE, { withAnchor: true }),
+                onPress: () => nav.push(AGENT_PAGE),
               }}
             />
           ) : null}
@@ -344,14 +344,14 @@ export default function SpeedTest() {
                     icon="wifi"
                     variant="glass"
                     compact
-                    onPress={() => nav.push('/wireless/tools/signal', { withAnchor: true })}
+                    onPress={() => nav.push('/wireless/tools/signal')}
                   />
                   <GlassButton
                     label={t('diagnostics:speed.compare.channels')}
                     icon="antenna"
                     variant="glass"
                     compact
-                    onPress={() => nav.push('/wireless/tools/channels', { withAnchor: true })}
+                    onPress={() => nav.push('/wireless/tools/channels')}
                   />
                 </View>
               ) : null}

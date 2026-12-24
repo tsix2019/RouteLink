@@ -204,7 +204,7 @@ function AgentContent({ status }: { status: AgentStatus }) {
               icon="speed"
               title={t('control:rules.entry')}
               chevron
-              onPress={() => nav.push('/network/traffic/rules', { withAnchor: true })}
+              onPress={() => nav.push('/network/traffic/rules')}
             />
           ) : null}
           {info.capabilities.includes('dns') ? (
@@ -213,7 +213,7 @@ function AgentContent({ status }: { status: AgentStatus }) {
               title={t('control:dns.row')}
               value={info.dnsEnabled ? undefined : t('control:rules.off')}
               chevron
-              onPress={() => nav.push('/network/traffic/dns', { withAnchor: true })}
+              onPress={() => nav.push('/network/traffic/dns')}
             />
           ) : null}
         </ListSection>

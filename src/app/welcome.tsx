@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { tabHref } from '@/features/navigation/tabs';
 import { useT } from '@/i18n';
 import { useSettings } from '@/state/settings';
 import { AppText } from '@/ui/AppText';
@@ -40,7 +41,7 @@ export default function Welcome() {
           icon="demo"
           onPress={() => {
             setSettings({ demoMode: true });
-            router.replace('/overview');
+            router.replace(tabHref('overview'));
           }}
           testID="welcome-demo"
         />

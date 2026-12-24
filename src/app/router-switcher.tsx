@@ -6,6 +6,7 @@ import { DEMO_AP_NAME } from '@/api/connection/demo/connection';
 import { pingRouter } from '@/api/connection/live';
 import { switcherTree } from '@/api/group';
 import { nativeHttpClient } from '@/api/http/native';
+import { useOpenPage } from '@/features/navigation/tabs';
 import { useT } from '@/i18n';
 import { sortedRouters, useRouters, type RouterProfile } from '@/state/routers';
 import { useSettings } from '@/state/settings';
@@ -28,6 +29,7 @@ import { isHttps } from '@/utils/url';
 export default function RouterSwitcher() {
   const t = useT();
   const nav = useRouter();
+  const openPage = useOpenPage();
   const { colors } = useTheme();
   const routers = sortedRouters(useRouters((s) => s.routers));
   const activeId = useRouters((s) => s.activeId);
@@ -117,11 +119,11 @@ export default function RouterSwitcher() {
         </ListSection>
         <View style={styles.actions}>
           <GlassButton label={t('routers:add')} icon="plus" variant="primary" onPress={() => nav.push('/add-router')} />
-          {/* Close the sheet on the way: a push would stack a second copy of the tabs above it. */}
+          {/* Opens on the tab under the sheet, closing it on the way. */}
           <GlassButton
             label={t('routers:manage')}
             icon="settings"
-            onPress={() => nav.dismissTo('/more/routers', { withAnchor: true })}
+            onPress={() => openPage('/more/routers')}
           />
         </View>
       </Screen>

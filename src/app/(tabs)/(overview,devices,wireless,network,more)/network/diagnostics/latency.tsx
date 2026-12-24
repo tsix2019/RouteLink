@@ -61,7 +61,7 @@ export default function Latency() {
       headerRight={
         <HeaderButton
           icon="share"
-          onPress={() => (usable ? setMenu(true) : nav.push(AGENT_PAGE, { withAnchor: true }))}
+          onPress={() => (usable ? setMenu(true) : nav.push(AGENT_PAGE))}
           accessibilityLabel={t('diagnostics:latency.export')}
           testID="latency-export"
         />
@@ -135,7 +135,7 @@ function LatencyContent({
         message={t(`diagnostics:latency.${key}.message`)}
         action={{
           label: t(`diagnostics:latency.${key}.action`),
-          onPress: () => nav.push(AGENT_PAGE, { withAnchor: true }),
+          onPress: () => nav.push(AGENT_PAGE),
         }}
       />
     );

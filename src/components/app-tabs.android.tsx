@@ -3,6 +3,7 @@ import { TabList, TabSlot, TabTrigger, Tabs } from 'expo-router/ui';
 import { useEffect } from 'react';
 import { StyleSheet } from 'react-native';
 
+import { isTabRoot, tabHref, type TabName } from '@/features/navigation/tabs';
 import { useT } from '@/i18n';
 import { BlurTarget, BlurTargetProvider } from '@/ui/glass/BlurTarget';
 import { GlassTabBar, GlassTabButton, setTabBarVisible } from '@/ui/tabs/GlassTabBar';
@@ -10,16 +11,15 @@ import type { IconName } from '@/ui/Icon';
 import { useTheme } from '@/ui/theme/ThemeProvider';
 
 const TABS: {
-  name: string;
-  href: '/overview' | '/devices' | '/wireless' | '/network' | '/more';
+  name: TabName;
   icon: IconName;
   label: 'tabs.overview' | 'tabs.devices' | 'tabs.wireless' | 'tabs.network' | 'tabs.more';
 }[] = [
-  { name: 'overview', href: '/overview', icon: 'overview', label: 'tabs.overview' },
-  { name: 'devices', href: '/devices', icon: 'devices', label: 'tabs.devices' },
-  { name: 'wireless', href: '/wireless', icon: 'wifi', label: 'tabs.wireless' },
-  { name: 'network', href: '/network', icon: 'network', label: 'tabs.network' },
-  { name: 'more', href: '/more', icon: 'more', label: 'tabs.more' },
+  { name: 'overview', icon: 'overview', label: 'tabs.overview' },
+  { name: 'devices', icon: 'devices', label: 'tabs.devices' },
+  { name: 'wireless', icon: 'wifi', label: 'tabs.wireless' },
+  { name: 'network', icon: 'network', label: 'tabs.network' },
+  { name: 'more', icon: 'more', label: 'tabs.more' },
 ];
 
 /**
@@ -29,13 +29,11 @@ const TABS: {
 export default function AppTabs() {
   const t = useT();
   const { colors } = useTheme();
-  // Segments are ['(tabs)', '<tab>', ...page]; a tab's root page is 'index' or has no further segment.
-  const segments = useSegments() as string[];
-  const isTabRoot = segments.filter((s) => s !== 'index').length <= 2;
+  const root = isTabRoot(useSegments() as string[]);
   useEffect(() => {
-    setTabBarVisible(isTabRoot);
+    setTabBarVisible(root);
     return () => setTabBarVisible(true);
-  }, [isTabRoot]);
+  }, [root]);
   return (
     <BlurTargetProvider>
       <Tabs style={styles.flex}>
@@ -45,9 +43,9 @@ export default function AppTabs() {
         </BlurTarget>
         {/* TabList stays mounted (it registers the triggers); only its bar is hidden. */}
         <TabList asChild>
-          <GlassTabBar hidden={!isTabRoot}>
+          <GlassTabBar hidden={!root}>
             {TABS.map((tab, index) => (
-              <TabTrigger key={tab.name} name={tab.name} href={tab.href} asChild>
+              <TabTrigger key={tab.name} name={`(${tab.name})`} href={tabHref(tab.name)} asChild>
                 <GlassTabButton icon={tab.icon} label={t(tab.label)} index={index} />
               </TabTrigger>
             ))}

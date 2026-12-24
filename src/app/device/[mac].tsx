@@ -1,5 +1,5 @@
 import * as Clipboard from 'expo-clipboard';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -7,6 +7,7 @@ import { ActionError } from '@/api/services/action-error';
 import { staticIpChanges } from '@/api/services/client-actions';
 import type { Client } from '@/api/services/clients';
 import { deviceIcon } from '@/features/devices/deviceIcon';
+import { useOpenPage } from '@/features/navigation/tabs';
 import { PresenceAlertSection } from '@/features/presence/PresenceAlertSection';
 import { useDeviceActions } from '@/features/devices/useDeviceActions';
 import { DeviceTrafficEntry } from '@/features/traffic/DeviceTrafficEntry';
@@ -55,7 +56,7 @@ export default function DeviceDetail() {
 
 function DeviceContent({ client, clients }: { client: Client; clients: Client[] }) {
   const t = useT();
-  const nav = useRouter();
+  const openPage = useOpenPage();
   const lang = useLang();
   const toast = useToast();
   const { colors } = useTheme();
@@ -166,14 +167,14 @@ function DeviceContent({ client, clients }: { client: Client; clients: Client[] 
             subtitle={ap ? `${ap.name} · ${wifi.band}` : undefined}
             value={client.online ? `${wifi.signal} dBm` : undefined}
             chevron
-            onPress={() => nav.dismissTo(signalHref, { withAnchor: true })}
+            onPress={() => openPage(signalHref)}
             testID="device-signal"
           />
         </ListSection>
       ) : null}
 
-      {/* Rows opening a tab's page use dismissTo: it closes this sheet, while navigate would stack a
-          second copy of the tabs above it. */}
+      {/* Rows opening a tab's page close this sheet and push it onto the tab underneath (useOpenPage):
+          pushing from here would stack a second copy of the tabs above it. */}
       <ListSection title={t('devices:actions.title')}>
         {client.online && client.ipv4 ? (
           <ListRow
@@ -181,7 +182,7 @@ function DeviceContent({ client, clients }: { client: Client; clients: Client[] 
             title={t('network:connections.title')}
             chevron
             onPress={() =>
-              nav.dismissTo(`/network/connections?ip=${encodeURIComponent(client.ipv4!)}`, { withAnchor: true })
+              openPage(`/network/connections?ip=${encodeURIComponent(client.ipv4!)}`)
             }
             testID="device-connections"
           />
@@ -195,7 +196,7 @@ function DeviceContent({ client, clients }: { client: Client; clients: Client[] 
             return s.enabled ? t('devices:parental.count', { count: s.periods.length }) : t('devices:parental.paused');
           })()}
           chevron
-          onPress={() => nav.dismissTo(`/devices/schedule?mac=${encodeURIComponent(client.mac)}`, { withAnchor: true })}
+          onPress={() => openPage(`/devices/schedule?mac=${encodeURIComponent(client.mac)}`)}
           testID="device-parental"
         />
         <ListRow

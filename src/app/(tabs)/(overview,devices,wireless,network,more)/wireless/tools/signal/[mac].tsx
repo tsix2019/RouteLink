@@ -205,7 +205,7 @@ function Content({
           text={t('wifitools:detail.needsPlugin')}
           action={{
             label: t('wifitools:detail.installPlugin'),
-            onPress: () => nav.push(AGENT_PAGE, { withAnchor: true }),
+            onPress: () => nav.push(AGENT_PAGE),
           }}
         />
       )}

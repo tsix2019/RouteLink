@@ -125,7 +125,7 @@ export default function Overview() {
         <GlassButton
           label={t('diagnostics:entries.diagnose')}
           icon="pulse"
-          onPress={() => nav.navigate('/network/diagnostics', { withAnchor: true })}
+          onPress={() => nav.push('/network/diagnostics')}
           testID="action-diagnose"
         />
         {isAvailable(caps.data, 'wireless') ? (
@@ -140,7 +140,7 @@ export default function Overview() {
           <GlassButton
             label={t('devices:intruders')}
             icon="shield"
-            onPress={() => nav.navigate('/devices/intruders')}
+            onPress={() => nav.push('/devices/intruders')}
             testID="action-intruders"
           />
         ) : null}

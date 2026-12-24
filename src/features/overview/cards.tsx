@@ -5,6 +5,7 @@ import type { Client } from '@/api/services/clients';
 import type { NetInterface } from '@/api/services/network';
 import type { SystemSnapshot } from '@/api/services/system';
 import type { RatePoint } from '@/api/services/traffic';
+import { tabHref } from '@/features/navigation/tabs';
 import { useLang, useT } from '@/i18n';
 import { AppText } from '@/ui/AppText';
 import { TrafficChart } from '@/ui/charts/AreaChart';
@@ -166,7 +167,7 @@ export function DevicesCard({ clients }: { clients?: Client[] }) {
   const { colors } = useTheme();
   const online = clients?.filter((c) => c.online) ?? [];
   return (
-    <Pressable accessibilityRole="button" onPress={() => router.navigate('/devices')} testID="card-devices">
+    <Pressable accessibilityRole="button" onPress={() => router.navigate(tabHref('devices'))} testID="card-devices">
       <GlassCard
         title={t('overview:devices.title')}
         icon="devices"
