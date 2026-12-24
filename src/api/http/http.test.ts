@@ -12,6 +12,12 @@ describe('toNativeError', () => {
     expect(isConnectivityError(err)).toBe(true);
   });
 
+  it("drops Expo's rejection wrapper from the message", () => {
+    const raw = "Call to function 'RouteLinkNative.httpRequest' has been rejected.\n→ Caused by: unexpected end of stream";
+    const err = toNativeError(Object.assign(new Error(raw), { code: 'ERR_NETWORK' }));
+    expect((err as NativeError).message).toBe('unexpected end of stream');
+  });
+
   it('keeps TLS errors distinct from connectivity errors', () => {
     const err = toNativeError(Object.assign(new Error('pin'), { code: 'ERR_TLS_PIN_MISMATCH' }));
     expect(isConnectivityError(err)).toBe(false);

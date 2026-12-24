@@ -40,9 +40,13 @@ export class NativeError extends Error {
 export function toNativeError(error: unknown): unknown {
   const code = (error as { code?: unknown } | null)?.code;
   if (typeof code === 'string' && KNOWN.has(code)) {
-    return new NativeError(code as NativeErrorCode, (error as Error).message ?? code);
+    return new NativeError(code as NativeErrorCode, nativeMessage((error as Error).message) || code);
   }
   return error;
 }
+
+/** Drops the wrapper Expo puts around native rejections: "Call to function 'M.f' has been rejected.\n→ Caused by: …". */
+const nativeMessage = (message: string | undefined) =>
+  (message ?? '').replace(/^Call to function '[^']*' has been rejected\.\s*(→\s*)?(Caused by:\s*)?/, '').trim();
 
 export const isConnectivityError = (error: unknown): boolean => error instanceof NativeError && error.isConnectivity();

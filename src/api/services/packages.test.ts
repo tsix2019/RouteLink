@@ -1,4 +1,6 @@
 import { FixtureConnection, fail, ok } from '../../../test/fixture-connection';
+import { NativeError } from '../http/errors';
+import type { UbusError } from '../ubus/errors';
 import { OPKG_CALL, PMC, packageRouter as router } from '../../../test/package-router';
 import {
   PackageError,
@@ -117,6 +119,66 @@ describe('writeFileChunks', () => {
     const joined = Buffer.concat(writes.map((w) => Buffer.from(String(w.data), 'base64')));
     expect(joined.equals(Buffer.from(bytes))).toBe(true);
     expect(progress[progress.length - 1]).toBe(bytes.length);
+  });
+
+  describe('when the router drops the connection', () => {
+    beforeEach(() => jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] }));
+    afterEach(() => jest.useRealTimers());
+
+    const dropped = () => ({
+      ok: false as const,
+      error: new NativeError('ERR_NETWORK', 'unexpected end of stream') as unknown as UbusError,
+    });
+
+    /** A router file that drops the given writes, before or after storing the piece. */
+    function flakyRouter(drops: Record<number, 'before' | 'after'>) {
+      let file = Buffer.alloc(0);
+      let n = 0;
+      const conn = new FixtureConnection('none')
+        .override('file.write', (call) => {
+          const p = call.params as { data: string; append: boolean };
+          const piece = Buffer.from(p.data, 'base64');
+          const drop = drops[n++];
+          if (drop === 'before') return dropped();
+          file = p.append ? Buffer.concat([file, piece]) : piece;
+          return drop === 'after' ? dropped() : ok({});
+        })
+        .override('file.stat', () => ok({ size: file.length }));
+      return { conn, file: () => file };
+    }
+
+    const run = async (conn: FixtureConnection, bytes: Uint8Array) => {
+      const done = writeFileChunks(conn, '/tmp/upload.ipk', bytes);
+      const settled = done.then(
+        () => undefined,
+        () => undefined,
+      );
+      for (let i = 0; i < 20; i++) await jest.advanceTimersByTimeAsync(5_000);
+      await settled;
+      return done;
+    };
+
+    const bytes = new Uint8Array(200 * 1024).map((_, i) => (i * 7) & 0xff);
+
+    it.each([
+      ['lost', 'before'],
+      ['written', 'after'],
+    ] as const)('resumes an append whose piece was %s', async (_, when) => {
+      const router = flakyRouter({ 2: when, 4: when });
+      await run(router.conn, bytes);
+      expect(router.file().equals(Buffer.from(bytes))).toBe(true);
+    });
+
+    it('repeats a dropped first piece, which replaces the file', async () => {
+      const router = flakyRouter({ 0: 'after' });
+      await run(router.conn, bytes);
+      expect(router.file().equals(Buffer.from(bytes))).toBe(true);
+    });
+
+    it('gives up after a few attempts', async () => {
+      const router = flakyRouter(Object.fromEntries(Array.from({ length: 50 }, (_, i) => [i, 'before' as const])));
+      await expect(run(router.conn, bytes)).rejects.toMatchObject({ reason: 'upload' });
+    });
   });
 
   it('fails with the upload reason', async () => {
