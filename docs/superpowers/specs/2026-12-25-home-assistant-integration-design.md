@@ -178,6 +178,6 @@ routelinkd 作为 MQTT 客户端连到 HA 的 broker（通常是 HA 的 Mosquitt
 - **接口**：ubus `routelink.mqtt_status`（ACL 读权限），`info.capabilities` 含 `mqtt`，`modules` 在开启时含 `mqtt`。API 版本不变。
 - **App**：更多 → 路由器插件 → Home Assistant（开关、服务器、端口、账号、设备范围、高级：主题前缀/发现前缀/路由器 ID、连接状态）；演示模式有模拟实现。单台设备的显示/隐藏暂时只在 LuCI 里设置。
 - **LuCI**：服务 → RouteLink → Home Assistant，含单台设备的显示/隐藏。
-- **测试**：`tests/test_mqtt.c`、`tests/test_ha.c`（ASan/UBSan）；用 Docker 测试路由器 + Mosquitto 端到端验证了连接、发现、状态、事件、重启时的离线/在线和遗留实体清理；App 有服务和界面测试。
+- **测试**：`tests/test_mqtt.c`、`tests/test_ha.c`（ASan/UBSan）；用 Docker 测试路由器 + Mosquitto 端到端验证了连接、发现、状态、事件、重启时的离线/在线和遗留实体清理；Home Assistant Core 2026.12.3 接收全部发现配置无警告，生成路由器设备、各设备的 device_tracker 和传感器，新设备事件带详情到达 event 实体；App 有服务和界面测试。
 
 没做的（下一步）：HA 端的控制（禁止上网、限速开关、配额放行、测速按钮），要先定"禁止上网"统一用哪种机制（§2 方案 A 最后一点）；TLS；App 设备详情页里的单台设备显示/隐藏。
