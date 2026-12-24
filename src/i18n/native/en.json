@@ -1,6 +1,7 @@
 {
   "ios": {
     "CFBundleDisplayName": "RouteLink",
-    "NSLocalNetworkUsageDescription": "RouteLink connects to routers on your local network to discover and manage them."
+    "NSLocalNetworkUsageDescription": "RouteLink connects to routers on your local network to discover and manage them.",
+    "NSFaceIDUsageDescription": "RouteLink uses Face ID to unlock the app when App Lock is on."
   }
 }

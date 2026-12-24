@@ -1,4 +1,5 @@
 import enAgent from './locales/en/agent.json';
+import enApplock from './locales/en/applock.json';
 import enAssistant from './locales/en/assistant.json';
 import enCommon from './locales/en/common.json';
 import enControl from './locales/en/control.json';
@@ -20,6 +21,7 @@ import enTraffic from './locales/en/traffic.json';
 import enWifitools from './locales/en/wifitools.json';
 import enWireless from './locales/en/wireless.json';
 import zhAgent from './locales/zh-CN/agent.json';
+import zhApplock from './locales/zh-CN/applock.json';
 import zhAssistant from './locales/zh-CN/assistant.json';
 import zhCommon from './locales/zh-CN/common.json';
 import zhControl from './locales/zh-CN/control.json';
@@ -63,6 +65,7 @@ export const namespaces = [
   'live',
   'proxy',
   'netcheck',
+  'applock',
 ] as const;
 
 export type Namespace = (typeof namespaces)[number];
@@ -90,6 +93,7 @@ export const resources = {
     live: zhLive,
     proxy: zhProxy,
     netcheck: zhNetcheck,
+    applock: zhApplock,
   },
   en: {
     common: enCommon,
@@ -113,5 +117,6 @@ export const resources = {
     live: enLive,
     proxy: enProxy,
     netcheck: enNetcheck,
+    applock: enApplock,
   },
 } as const;

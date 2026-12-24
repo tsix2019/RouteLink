@@ -8,7 +8,7 @@ import type { ReactNode } from 'react';
 import { Share } from 'react-native';
 import RouteLinkNative from 'routelink-native';
 
-import { DEMO_AP_NAME } from '@/api/connection/demo/connection';
+import { DEMO_AP_NAME, DEMO_ROUTER_ID } from '@/api/connection/demo/connection';
 import { resetDemoConnection } from '@/api/connection/manager';
 import Diagnosis from '@/app/(tabs)/network/diagnostics/index';
 import Latency from '@/app/(tabs)/network/diagnostics/latency';
@@ -18,6 +18,7 @@ import { ActiveRouterProvider } from '@/features/routers/ActiveRouterProvider';
 import { DiagnosticsSection } from './DiagnosticsSection';
 import { initI18n } from '@/i18n';
 import { useSettings } from '@/state/settings';
+import { useSpeedtests } from '@/state/speedtest';
 
 const mockPush = jest.fn();
 let mockParams: Record<string, string> = {};
@@ -187,6 +188,39 @@ describe('speed test', () => {
     expect(mockPush).toHaveBeenCalledWith('/wireless/tools/channels', { withAnchor: true });
     // The phone's result is kept on the phone; the router's comes back from the plugin.
     expect(screen.getAllByText(/^↓ 1\d\d(\.\d)? Mbps · ↑ \d+(\.\d)? Mbps$/).length).toBeGreaterThan(0);
+  });
+
+  it('runs the local test against the demo router with live curves, and compares it with the internet', async () => {
+    jest.useFakeTimers();
+    // An internet test from the phone, as the demo network gives: about 180 Mbit/s.
+    useSpeedtests.getState().add(DEMO_ROUTER_ID, {
+      ts: 1_790_000_000,
+      server: 'cloudflare',
+      latencyMs: 15,
+      jitterMs: 1,
+      downBps: 180e6,
+      upBps: 45e6,
+    });
+    await render(wrap(<SpeedTest />));
+    await fireEvent.press(screen.getByText('segment:Local network'));
+    expect(screen.getByText('Demo mode: the local test is simulated.')).toBeTruthy();
+    await waitFor(() => expect(screen.getByTestId('lan-start').props.accessibilityState?.disabled).not.toBe(true));
+    await fireEvent.press(screen.getByTestId('lan-start'));
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(3_000);
+    });
+    expect(screen.getByTestId('speed-meter')).toBeTruthy();
+    expect(screen.getByTestId('lan-curve-down')).toBeTruthy();
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(30_000);
+    });
+    await waitFor(() => expect(screen.getByTestId('lan-result')).toBeTruthy());
+    // The curves stay after the run, with the peaks next to the averages.
+    expect(screen.getByTestId('lan-curve-up')).toBeTruthy();
+    expect(screen.getAllByText(/^Peak \d+(\.\d)? Mbps$/).length).toBe(2);
+    // About 180 of 480 Mbit/s: the broadband is the limit.
+    expect(screen.getByText(/^Your latest internet test reached only \d+% of the local rate/)).toBeTruthy();
+    expect(screen.getByText('Local tests')).toBeTruthy();
   });
 
   it('keeps the plan bandwidth', async () => {

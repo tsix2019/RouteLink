@@ -2,7 +2,8 @@ import { NativeError } from '../../http/errors';
 import { UbusError } from '../../ubus/errors';
 import type { CallOptions } from '../../ubus/session';
 import { callKey, type UbusCall, type UbusResult } from '../../ubus/types';
-import type { RouterConnection } from '../types';
+import type { BulkTransfer, RouterConnection } from '../types';
+import { demoBulk } from './bulk';
 import { demoBackup } from './maintenance';
 import { demoPackageHelper } from './packages';
 import { apHandlers } from './ap';
@@ -19,6 +20,7 @@ export class DemoConnection implements RouterConnection {
   readonly kind = 'demo' as const;
   readonly routerId = DEMO_ROUTER_ID;
   readonly state: DemoState;
+  readonly bulk: BulkTransfer;
 
   constructor(
     seed = 2026,
@@ -27,6 +29,7 @@ export class DemoConnection implements RouterConnection {
     private readonly cgiLatencyMs = 700,
   ) {
     this.state = createDemoState(seed, clock());
+    this.bulk = demoBulk({ now: clock });
   }
 
   async call<T>(object: string, method: string, params?: Record<string, unknown>, options?: CallOptions): Promise<T> {
@@ -94,6 +97,11 @@ export class DemoApConnection implements RouterConnection {
   readonly routerId = DEMO_AP_ID;
 
   constructor(private readonly gateway: DemoConnection) {}
+
+  /** The phone reaches the AP over the same simulated LAN. */
+  get bulk(): BulkTransfer {
+    return this.gateway.bulk;
+  }
 
   get state(): DemoState {
     return this.gateway.state;

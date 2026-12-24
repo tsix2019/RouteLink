@@ -32,6 +32,8 @@ export type Feature =
   | 'system.firmware'
   | 'system.reset'
   | 'system.sshkeys'
+  | 'diagnostics.lanSpeed'
+  | 'diagnostics.lanSpeed.upload'
   | 'proxy.openclash'
   | 'proxy.ssrplus'
   | 'proxy.passwall';
@@ -156,6 +158,15 @@ const REQUIREMENTS: Record<Exclude<Feature, 'wireless'>, Requirement> = {
     access: [file('/etc/dropbear/authorized_keys', 'read'), file('/etc/dropbear/authorized_keys', 'write')],
     files: ['/usr/sbin/dropbear'],
     packages: ['dropbear', 'luci-mod-system'],
+  },
+  // LAN throughput test: the download repeats one of LuCI's static files; the upload goes to the package
+  // manager's upload file (opkg up to 24.10, apk from 25.12). The transport (`RouterConnection.bulk`) is
+  // checked apart: it depends on the connection, not the router.
+  'diagnostics.lanSpeed': { access: [], files: ['/www/luci-static/resources/ui.js'], packages: ['luci-base'] },
+  'diagnostics.lanSpeed.upload': {
+    access: [{ scope: 'cgi-io', object: 'upload', fn: 'write' }, file('/tmp/upload.ipk', 'write')],
+    orAccess: [[{ scope: 'cgi-io', object: 'upload', fn: 'write' }, file('/tmp/upload.apk', 'write')]],
+    packages: ['luci-app-package-manager'],
   },
   // Third-party proxy plugins: present when their uci config and init script are, and the login may write
   // the config and run commands (init actions and scripts are started through /bin/sh, detached).

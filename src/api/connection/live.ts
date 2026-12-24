@@ -7,7 +7,7 @@ import { ProtocolError, UbusError } from '../ubus/errors';
 import type { AuthMode, Session } from '../ubus/login';
 import { UbusSession, type CallOptions } from '../ubus/session';
 import type { UbusCall, UbusResult } from '../ubus/types';
-import type { RouterConnection } from './types';
+import type { BulkTransfer, RouterConnection } from './types';
 
 export interface LiveConnectionConfig {
   routerId: string;
@@ -20,6 +20,8 @@ export interface LiveConnectionConfig {
   /** nativeHttpClient in the app, nodeHttpClient in scripts and integration tests. */
   http: HttpClient;
   onLogin?: (session: Session) => void;
+  /** Streaming fetch for bulk transfers (expo/fetch in the app); without it there is no `bulk`. */
+  fetch?: typeof fetch;
 }
 
 /** Package installs download dependencies on the router; give them time. */
@@ -52,12 +54,90 @@ export async function pingRouter(
   }
 }
 
+const BOUNDARY = '----RouteLinkSpeed7d1c';
+
+/** cgi-upload reads the session and the target before the data, in this order (as LuCI's ui.js sends them). */
+export function uploadBody(sid: string, target: string, data: Uint8Array): Uint8Array<ArrayBuffer> {
+  const enc = new TextEncoder();
+  const field = (name: string, value: string) =>
+    `--${BOUNDARY}\r\nContent-Disposition: form-data; name="${name}"\r\n\r\n${value}\r\n`;
+  const head = enc.encode(
+    field('sessionid', sid) +
+      field('filename', target) +
+      `--${BOUNDARY}\r\nContent-Disposition: form-data; name="filedata"; filename="speedtest.bin"\r\n` +
+      'Content-Type: application/octet-stream\r\n\r\n',
+  );
+  const tail = enc.encode(`\r\n--${BOUNDARY}--\r\n`);
+  const body = new Uint8Array(head.length + data.length + tail.length);
+  body.set(head, 0);
+  body.set(data, head.length);
+  body.set(tail, head.length + data.length);
+  return body;
+}
+
+/** The LAN throughput test's transfers: static files from uhttpd, and cgi-upload with the session. */
+class FetchBulk implements BulkTransfer {
+  private n = 0;
+
+  constructor(
+    private readonly fetch: typeof globalThis.fetch,
+    private readonly baseUrl: string,
+    private readonly session: UbusSession,
+  ) {}
+
+  /** A query string the static file handler ignores keeps every caching layer out of the way. */
+  private url(path: string) {
+    return `${this.baseUrl}${path}?rl=${Date.now().toString(36)}${(this.n++).toString(36)}`;
+  }
+
+  /** A GET, not a HEAD: after HEAD answers uhttpd's keep-alive connections stall the next downloads. */
+  async probe(path: string, signal?: AbortSignal): Promise<void> {
+    const r = await this.fetch(this.url(path), { cache: 'no-store', signal });
+    if (!r.ok) throw new ProtocolError(r.status, `HTTP ${r.status} from ${path}`);
+    await r.arrayBuffer();
+  }
+
+  async download(path: string, onBytes: (n: number) => void, signal?: AbortSignal): Promise<void> {
+    const r = await this.fetch(this.url(path), { cache: 'no-store', signal });
+    if (!r.ok) throw new ProtocolError(r.status, `HTTP ${r.status} from ${path}`);
+    const reader = r.body?.getReader();
+    if (!reader) {
+      onBytes((await r.arrayBuffer()).byteLength);
+      return;
+    }
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return;
+      onBytes(value.byteLength);
+    }
+  }
+
+  async upload(target: string, data: Uint8Array, signal?: AbortSignal): Promise<void> {
+    const send = async (s: Session) => {
+      const r = await this.fetch(`${this.baseUrl}/cgi-bin/cgi-upload`, {
+        method: 'POST',
+        headers: { 'Content-Type': `multipart/form-data; boundary=${BOUNDARY}` },
+        body: uploadBody(s.sid, target, data),
+        signal,
+      });
+      return { status: r.status, text: await r.text() };
+    };
+    const first = await this.session.ensureSession();
+    let res = await send(first);
+    // As in cgiPost: 403 is either an expired session or an ACL denial.
+    if (res.status === 403 && !/ACL/.test(res.text)) res = await send(await this.session.renewSession(first));
+    if (res.status === 403) throw new UbusError('PERMISSION_DENIED', `cgi-upload ${target}`, res.text.trim());
+    if (res.status !== 200) throw new ProtocolError(res.status, `HTTP ${res.status} from cgi-upload`);
+  }
+}
+
 export class LiveConnection implements RouterConnection {
   readonly kind = 'live' as const;
   readonly routerId: string;
   readonly baseUrl: string;
   readonly tls: TlsOptions;
   private readonly session: UbusSession;
+  readonly bulk?: BulkTransfer;
 
   constructor(private readonly cfg: LiveConnectionConfig) {
     this.routerId = cfg.routerId;
@@ -68,6 +148,10 @@ export class LiveConnection implements RouterConnection {
       { username: cfg.username, password: cfg.password },
       { preferredMode: cfg.authMode, onLogin: cfg.onLogin },
     );
+    // fetch cannot check a pinned (self-signed) certificate.
+    const f = cfg.fetch;
+    // Called unbound: some fetch implementations insist on their own `this`.
+    if (f && this.tls.mode !== 'pinned') this.bulk = new FetchBulk((i, init) => f(i, init), this.baseUrl, this.session);
   }
 
   call<T>(object: string, method: string, params?: Record<string, unknown>, options?: CallOptions): Promise<T> {
