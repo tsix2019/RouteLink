@@ -133,7 +133,8 @@ export const GlassTabBar = forwardRef<RNView, ViewProps & { children: ReactNode;
               {/* iOS 26 marks the selected tab with a soft grey capsule. */}
               <View style={[styles.dropletFill, { backgroundColor: colors.fill }]} />
             </Animated.View>
-            <View ref={ref} style={[rail ? styles.column : styles.row, style]} {...rest}>
+            {/* TabList's own style is a row; the rail must win over it. */}
+            <View ref={ref} style={rail ? [style, styles.column] : [styles.row, style]} {...rest}>
               {children}
             </View>
           </GlassSurface>
@@ -182,7 +183,7 @@ const styles = StyleSheet.create({
   button: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 },
   railWrap: { position: 'absolute', justifyContent: 'center' },
   rail: { width: RAIL_WIDTH, padding: BAR_PADDING },
-  column: { flex: 1 },
+  column: { flex: 1, flexDirection: 'column', justifyContent: 'flex-start' },
   railDroplet: { position: 'absolute', left: BAR_PADDING, right: BAR_PADDING, top: BAR_PADDING },
   railButton: { height: TAB_BAR_HEIGHT, alignItems: 'center', justifyContent: 'center', gap: 2, paddingHorizontal: 2 },
 });

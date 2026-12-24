@@ -1,7 +1,7 @@
 import { act, render, screen, within } from '@testing-library/react-native';
 import { Text, useWindowDimensions } from 'react-native';
 
-import { Columns } from './Columns';
+import { Columns, foldPanes } from './Columns';
 import { foldOf, setFoldForTests } from './posture';
 import { windowClassOf, windowLayoutOf } from './windowClass';
 
@@ -104,5 +104,15 @@ describe('Columns', () => {
     expect(columnText(1)).toEqual(['b', 'd']);
     // 10 dp of hinge plus the usual padding either side.
     expect(screen.getByTestId('cols').props.style).toEqual(expect.arrayContaining([{ gap: 42 }]));
+  });
+
+  it('sizes the two columns so the gap sits on the hinge, wherever the view starts', () => {
+    const hinge = { x: 442, width: 1 };
+    // A view from x=108 (rail and padding) to x=868: 318 dp to the fold, 409 after it.
+    expect(foldPanes(hinge, 108, 760)).toEqual({ widths: [318, 409], gap: 33 });
+    // Not measured yet, or a side too narrow to use: equal halves.
+    expect(foldPanes(hinge, null, 760)).toBeNull();
+    expect(foldPanes(hinge, 300, 600)).toBeNull();
+    expect(foldPanes(null, 0, 600)).toBeNull();
   });
 });
