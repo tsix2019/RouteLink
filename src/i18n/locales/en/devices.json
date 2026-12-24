@@ -105,5 +105,20 @@
     "enterPassword": "Enter",
     "retry": "Retry"
   },
-  "intruders": "Who is on my Wi-Fi"
+  "intruders": "Who is on my Wi-Fi",
+  "presence": {
+    "title": "Arrival & Leave Notices",
+    "arrive": "When It Comes Home",
+    "arriveHint": "For example: “{{name}} arrived home”.",
+    "leave": "When It Leaves",
+    "leaveHint": "For example: “{{name}} left home”.",
+    "leaveAfter": "Counts as Gone After",
+    "minutes": "{{count}} min",
+    "setUpPush": "Set Up Push Notifications",
+    "failed": "Could not save the notice setting",
+    "footerRouter": "The router pushes these itself through {{channels}}, even when the app is closed. A device counts as gone only after it was unseen for the time above, so a phone whose Wi-Fi naps does not leave.",
+    "footerNoChannel": "The router keeps this setting, but none of its push channels sends “Watched devices coming and going” yet.",
+    "footerApp": "Without the RouteLink plugin the app checks in the background, at most every 15 minutes and often less, so notices can come late. Installing the plugin lets the router push them right away.",
+    "footerNeedsPassword": "Save this router's password to get these notices: the background check signs in with it."
+  }
 }

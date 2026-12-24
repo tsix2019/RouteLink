@@ -129,6 +129,8 @@ export const apHandlers: Record<string, Handler> = {
             random_mac: false,
             trusted: false,
             watch: false,
+            arrive: false,
+            leave: false,
             ...(online ? { ifname: IFNAMES[(d.radio ?? 'radio1') as RadioName], signal: signalAt(s, i, now) } : {}),
             today_rx: 0,
             today_tx: 0,

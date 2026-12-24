@@ -19,6 +19,7 @@ import { ActiveRouterProvider } from '@/features/routers/ActiveRouterProvider';
 import { useAutoUpdateCheck } from '@/features/update/useAutoUpdateCheck';
 import { createQueryClient, useAppStateFocus } from '@/hooks/query-client';
 import { i18n, initI18n, setLanguage } from '@/i18n';
+import { useLocalPresence } from '@/state/presence';
 import { useBackupHistorySettings } from '@/state/backup-history';
 import { useRouters } from '@/state/routers';
 import { useSettings } from '@/state/settings';
@@ -51,14 +52,17 @@ export default function RootLayout() {
     if (ready) SplashScreen.hideAsync().catch(() => {});
   }, [ready]);
 
-  // Background checks run while at least one router is watched (design §19).
+  // Background checks run while at least one router is watched (design §19), or a router without the plugin
+  // has devices with arrival / leave notices.
+  const presenceReady = useLocalPresence((s) => s.hydrated);
   const watching = useSettings((s) => s.notifyRouters.length > 0);
+  const arrivals = useLocalPresence((s) => Object.keys(s.alerts).length > 0);
   const weeklyBackup = useBackupHistorySettings((s) => s.weekly);
   useEffect(() => {
-    if (!settingsReady) return;
+    if (!settingsReady || !presenceReady) return;
     void setupNotifications().catch(() => undefined);
-    void syncBackgroundCheck(watching).catch(() => undefined);
-  }, [settingsReady, watching, weeklyBackup]);
+    void syncBackgroundCheck(watching || arrivals).catch(() => undefined);
+  }, [settingsReady, presenceReady, watching, arrivals, weeklyBackup]);
 
   if (!ready) return null;
 

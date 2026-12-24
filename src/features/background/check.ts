@@ -7,7 +7,10 @@ import { isConnectivityError } from '@/api/http/errors';
 import { nativeHttpClient } from '@/api/http/native';
 import { pluginPushesNewDevices } from '@/api/services/agent-rules';
 import { getClients } from '@/api/services/clients';
+import { comparePresence, type PresenceNotice } from '@/features/presence/presence';
+import { appPresenceAlerts } from '@/features/presence/source';
 import { i18n, initI18n, setLanguage } from '@/i18n';
+import { useLocalPresence } from '@/state/presence';
 import { weeklyBackupIfDue } from '@/features/backup-history/auto';
 import { useBackupHistorySettings } from '@/state/backup-history';
 import { activeProfile, useRouters, type RouterProfile } from '@/state/routers';
@@ -49,7 +52,7 @@ async function read(conn: RouterConnection, sleep: (ms: number) => Promise<void>
       const clients = await getClients(conn);
       return {
         reachable: true,
-        devices: clients.map((c) => ({ mac: c.mac, name: c.name })),
+        devices: clients.map((c) => ({ mac: c.mac, name: c.name, online: c.online })),
         online: clients.filter((c) => c.online).length,
       };
     } catch (error) {
@@ -75,6 +78,13 @@ function message(alert: Alert, router: string): { title: string; body: string } 
   }
 }
 
+function presenceMessage(notice: PresenceNotice, router: string): { title: string; body: string } {
+  const t = i18n.t.bind(i18n);
+  return notice.kind === 'arrive'
+    ? { title: t('settings:notify.arriveTitle', { name: notice.name }), body: t('settings:notify.arriveBody', { router }) }
+    : { title: t('settings:notify.leaveTitle', { name: notice.name }), body: t('settings:notify.leaveBody', { router }) };
+}
+
 /**
  * One background round (design §19): every router with notifications on is read with its saved password;
  * alerts for what changed since last time; the widget gets the active router's fresh state.
@@ -84,6 +94,7 @@ export async function checkRouters(deps: CheckDeps): Promise<{ checked: number; 
     useRouters.persist.rehydrate(),
     useSettings.persist.rehydrate(),
     useSnapshots.persist.rehydrate(),
+    useLocalPresence.persist.rehydrate(),
     useBackupHistorySettings.persist.rehydrate(),
   ]);
   // A headless start never ran the root layout: alerts still come in the user's language.
@@ -92,6 +103,8 @@ export async function checkRouters(deps: CheckDeps): Promise<{ checked: number; 
   const { routers, activeId, getPassword } = useRouters.getState();
   const active = useSettings.getState().demoMode ? null : activeProfile(routers, activeId);
   const watched = useSettings.getState().notifyRouters;
+  // Routers without the plugin also get a round for their devices' arrival / leave notices.
+  const presence = useLocalPresence.getState().alerts;
   const now = deps.now ?? Date.now;
   const sleep = deps.sleep ?? ((ms: number) => RouteLinkNative.sleep(ms));
   const connect =
@@ -109,19 +122,27 @@ export async function checkRouters(deps: CheckDeps): Promise<{ checked: number; 
   const memory = await loadMemory();
   let checked = 0;
   let sent = 0;
-  for (const profile of routers.filter((r) => watched.includes(r.id))) {
+  for (const profile of routers.filter((r) => watched.includes(r.id) || presence[r.id])) {
     const password = await getPassword(profile.id);
     if (password === null) continue;
     const conn = connect(profile, password);
     const reading = await read(conn, sleep);
-    const { alerts: all, next } = compare(memory[profile.id], reading, now());
+    const { alerts: found, next } = compare(memory[profile.id], reading, now());
+    // A router here only for its devices' notices says nothing about itself.
+    const all = watched.includes(profile.id) ? found : [];
     // When the router's plugin already pushes new devices, the app does not tell them a second time.
     const pushed = all.some((a) => a.kind === 'new-device') && (await pluginPushesNewDevices(conn).catch(() => false));
     const alerts = pushed ? all.filter((a) => a.kind !== 'new-device') : all;
+    const messages = alerts.map((a) => message(a, profile.name));
+    if (reading.devices) {
+      const wanted = await appPresenceAlerts(conn, presence[profile.id]);
+      const arrivals = comparePresence(memory[profile.id]?.presence, reading.devices, wanted, now());
+      next.presence = arrivals.next;
+      messages.push(...arrivals.notices.map((n) => presenceMessage(n, profile.name)));
+    }
     memory[profile.id] = next;
     checked++;
-    for (const alert of alerts) {
-      const m = message(alert, profile.name);
+    for (const m of messages) {
       await deps.notify(m.title, m.body);
       sent++;
     }

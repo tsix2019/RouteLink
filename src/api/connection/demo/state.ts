@@ -113,13 +113,16 @@ const DEVICES: [hostname: string, oui: string, kind: 'wifi' | 'wired', radio?: '
 
 const OFFLINE = new Set(['ThinkPad', 'iPad']);
 const RATES_24 = [72200, 144400, 206500, 286800];
-/** Marked as "mine" in the plugin's trust list; the NAS is also watched (a notice when it goes away). */
-const TRUSTED: [hostname: string, watch: boolean][] = [
-  ['iPhone-16-Pro', false],
-  ['MacBook-Air', false],
-  ['Desk-PC', false],
-  ['NAS', true],
-  ['Living-Room-TV', false],
+/**
+ * Marked as "mine" in the plugin's trust list, and what watching reports: the iPhone comes home and leaves
+ * (arrival / leave notices), the NAS only when it has been gone for 20 minutes.
+ */
+const TRUSTED: [hostname: string, watch: Record<string, string> | null][] = [
+  ['iPhone-16-Pro', { watch: '1', arrive: '1', leave: '1', leave_after: '600' }],
+  ['MacBook-Air', null],
+  ['Desk-PC', null],
+  ['NAS', { watch: '1', arrive: '0', leave: '1', leave_after: '1200' }],
+  ['Living-Room-TV', null],
 ];
 const STATIC_HOST = 'NAS';
 const BLOCKED_HOST = 'Smart-Plug';
@@ -387,7 +390,7 @@ export function createDemoState(seed = 2026, now = Date.now()): DemoState {
         TRUSTED.map(([host, watch], k) => {
           const name = `cfg0${(0x7a10 + k).toString(16)}`;
           const mac = devices.find((d) => d.hostname === host)!.mac;
-          return [name, section(name, 'device', { mac, trusted: '1', watch: watch ? '1' : '0' }, true)];
+          return [name, section(name, 'device', { mac, trusted: '1', ...(watch ?? { watch: '0' }) }, true)];
         }),
       ),
       ...demoRuleSections(devices),

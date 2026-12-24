@@ -1,7 +1,6 @@
 import { useRouter } from 'expo-router';
 
 import type { AgentInfo } from '@/api/services/agent';
-import { useTrust } from '@/features/wifi-tools/useTrust';
 import { useLang, useT } from '@/i18n';
 import { ListRow, ListSection } from '@/ui/ListSection';
 import { formatBytes } from '@/utils/format';
@@ -11,8 +10,8 @@ import { limitWhen, mbps } from './format';
 import { usePluginModule, useQuotaUsage, useRules } from './hooks';
 
 /**
- * P4 on a device's traffic page (TR-4): its speed limit and quota, a push notice when it comes and goes,
- * and where it connects to (destinations, DNS log).
+ * P4 on a device's traffic page (TR-4): its speed limit and quota, and where it connects to (destinations,
+ * DNS log). Arrival / leave notices are on the device sheet (features/presence).
  */
 export function DeviceControls({
   mac,
@@ -30,11 +29,9 @@ export function DeviceControls({
   const nav = useRouter();
   const limits = usePluginModule('limits');
   const quotas = usePluginModule('quotas');
-  const notify = usePluginModule('notify');
   const dns = usePluginModule('dns');
   const rules = useRules(limits.supported || quotas.supported);
   const usage = useQuotaUsage(quotas.supported);
-  const trust = useTrust();
   const limit = rules.data?.limits.find((r) => r.mac === mac);
   const quota = rules.data?.quotas.find((q) => q.mac === mac);
   const used = usage.data?.find((u) => u.section === quota?.section);
@@ -86,15 +83,6 @@ export function DeviceControls({
             chevron
             onPress={() => nav.push(`/network/traffic/quota${q}`)}
             testID="device-quota"
-          />
-        ) : null}
-        {notify.supported && trust.source === 'plugin' ? (
-          <ListRow
-            title={t('control:watch.row')}
-            subtitle={t('control:watch.hint')}
-            icon="bell"
-            switchValue={trust.watched.has(mac)}
-            onSwitch={(v) => void trust.setWatch(mac, v)}
           />
         ) : null}
       </ListSection>

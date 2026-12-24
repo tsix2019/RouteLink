@@ -105,5 +105,20 @@
     "enterPassword": "输入密码",
     "retry": "重试"
   },
-  "intruders": "查蹭网"
+  "intruders": "查蹭网",
+  "presence": {
+    "title": "到家 / 离家提醒",
+    "arrive": "到家时提醒",
+    "arriveHint": "例如“{{name}} 到家了”。",
+    "leave": "离家时提醒",
+    "leaveHint": "例如“{{name}} 离家了”。",
+    "leaveAfter": "离家判定",
+    "minutes": "{{count}} 分钟",
+    "setUpPush": "设置推送渠道",
+    "failed": "提醒设置没有保存成功",
+    "footerRouter": "由路由器通过 {{channels}} 推送，App 关着也能收到。设备要连续上面这段时间没出现才算离家，手机 Wi-Fi 休眠一会儿不会误报。",
+    "footerNoChannel": "设置已保存在路由器上，但还没有推送渠道订阅“关注的设备到家和离家”。",
+    "footerApp": "没装 RouteLink 插件时由 App 在后台检查，最快每 15 分钟一次、往往更久，所以提醒会有延迟。装上插件后由路由器立即推送。",
+    "footerNeedsPassword": "需要保存这台路由器的密码才能收到这些提醒：后台检查要用它登录。"
+  }
 }

@@ -1,3 +1,5 @@
+import type { PresenceMemory } from '@/features/presence/presence';
+
 /** What the background check remembers about one router between runs (design §19). */
 export interface WatchMemory {
   /** Undefined until the first check. */
@@ -5,12 +7,14 @@ export interface WatchMemory {
   /** Every MAC address seen so far, upper case. */
   knownMacs: string[];
   checkedAt: number;
+  /** Devices with arrival / leave notices (features/presence). */
+  presence?: Record<string, PresenceMemory>;
 }
 
 export interface WatchReading {
   reachable: boolean;
   /** Devices the router knows now; absent when it could not be read (unreachable, or no permission). */
-  devices?: { mac: string; name: string }[];
+  devices?: { mac: string; name: string; online?: boolean }[];
   /** How many of them are online. */
   online?: number;
 }
@@ -42,5 +46,8 @@ export function compare(
     for (const d of fresh) alerts.push({ kind: 'new-device', mac: d.mac.toUpperCase(), name: d.name });
   }
   const knownMacs = [...(previous?.knownMacs ?? []), ...fresh.map((d) => d.mac.toUpperCase())].slice(-MAX_KNOWN);
-  return { alerts, next: { reachable: now.reachable, knownMacs, checkedAt: at } };
+  return {
+    alerts,
+    next: { reachable: now.reachable, knownMacs, checkedAt: at, presence: previous?.presence },
+  };
 }

@@ -34,12 +34,29 @@ const RETENTION = { minute_hours: 48, hour_days: 90, day_days: 730, event_days: 
 /** Modules of this plugin build (P2): `info.capabilities`. */
 export const DEMO_CAPABILITIES = ['traffic', 'wifi', 'latency', 'speedtest', 'limits', 'quotas', 'dns', 'notify'];
 
+interface DemoMark {
+  trusted: boolean;
+  watch: boolean;
+  /** What watching reports (routelinkd: on unless turned off) and after how many seconds a device is gone. */
+  arrive: boolean;
+  leave: boolean;
+  leaveAfter: number;
+}
+
 /** The trust list in the plugin's UCI (`device` sections), as the daemon reads it. */
-export function deviceMarks(state: DemoState): Map<string, { trusted: boolean; watch: boolean }> {
-  const marks = new Map<string, { trusted: boolean; watch: boolean }>();
+export function deviceMarks(state: DemoState): Map<string, DemoMark> {
+  const marks = new Map<string, DemoMark>();
   for (const s of Object.values(state.uci.routelink ?? {})) {
     if (s['.type'] !== 'device' || typeof s.mac !== 'string') continue;
-    marks.set(s.mac.toUpperCase(), { trusted: s.trusted === '1', watch: s.watch === '1' });
+    const watch = s.watch === '1';
+    const after = Number(s.leave_after ?? 600);
+    marks.set(s.mac.toUpperCase(), {
+      trusted: s.trusted === '1',
+      watch,
+      arrive: watch && s.arrive !== '0',
+      leave: watch && s.leave !== '0',
+      leaveAfter: Math.min(86400, Math.max(180, Number.isFinite(after) ? after : 600)),
+    });
   }
   return marks;
 }
@@ -451,6 +468,9 @@ export const agentHandlers: Record<string, Handler> = {
           random_mac: (parseInt(d.mac.slice(0, 2), 16) & 2) === 2,
           trusted: marks.get(d.mac)?.trusted ?? false,
           watch: marks.get(d.mac)?.watch ?? false,
+          arrive: marks.get(d.mac)?.arrive ?? false,
+          leave: marks.get(d.mac)?.leave ?? false,
+          ...(marks.get(d.mac)?.watch ? { leave_after: marks.get(d.mac)!.leaveAfter } : {}),
           today_rx: used[0],
           today_tx: used[1],
           rx_rate: rates[i].rx,

@@ -3,6 +3,7 @@ import RouteLinkNative from 'routelink-native';
 import { DemoConnection } from '@/api/connection/demo/connection';
 import type { RouterConnection } from '@/api/connection/types';
 import { NativeError } from '@/api/http/errors';
+import { useLocalPresence } from '@/state/presence';
 import { useRouters } from '@/state/routers';
 import { useSettings } from '@/state/settings';
 
@@ -68,5 +69,79 @@ describe('background check', () => {
       expect.stringContaining('Lab'),
       expect.stringContaining('02:11:22:33:44:02'),
     );
+  });
+
+  describe('arrival / leave notices', () => {
+    const MAC = '02:11:22:33:44:AA';
+    const both = { arrive: true, leave: true, leaveAfter: 10 };
+    beforeEach(() => useLocalPresence.setState({ alerts: {} }));
+
+    function setup(name: string) {
+      const demo = new DemoConnection(2026, () => 1_800_000_000_000, 0);
+      const notify = jest.fn(async (_title: string, _body: string) => undefined);
+      let clock = 1_800_000_000_000;
+      const phone = { ...demo.state.devices[0], mac: MAC, hostname: 'Ming-Phone', ip: '192.168.8.240' };
+      const home = (here: boolean) => {
+        demo.state.devices = demo.state.devices.filter((d) => d.mac !== MAC);
+        if (here) demo.state.devices.push(phone);
+      };
+      const round = () => {
+        clock += 15 * 60_000;
+        return checkRouters({ notify, connect: () => demo, now: () => clock });
+      };
+      return { demo, notify, home, round, name };
+    }
+
+    it('come from the background check on a router without the plugin', async () => {
+      const add = useRouters.getState().add;
+      const r = await add({ name: 'Flat', baseUrl: 'http://192.168.20.1', username: 'root', savePassword: true }, 'pw');
+      // Not watched for outages: the router gets a round only for its devices.
+      useSettings.getState().set({ notifyRouters: [], language: 'en' });
+      useLocalPresence.getState().setAlert(r.id, MAC.toLowerCase(), both);
+      const { demo, notify, home, round } = setup('Flat');
+      demo.state.agent.installed = false;
+
+      home(true);
+      expect(await round()).toEqual({ checked: 1, alerts: 0 });
+      home(false);
+      // One reading without it could be its Wi-Fi napping.
+      expect(await round()).toEqual({ checked: 1, alerts: 0 });
+      expect(await round()).toEqual({ checked: 1, alerts: 1 });
+      expect(notify).toHaveBeenLastCalledWith('Ming-Phone left home', expect.stringContaining('Flat'));
+      home(true);
+      expect(await round()).toEqual({ checked: 1, alerts: 1 });
+      expect(notify).toHaveBeenLastCalledWith('Ming-Phone arrived home', expect.stringContaining('may be late'));
+      useLocalPresence.getState().setAlert(r.id, MAC, { ...both, arrive: false, leave: false });
+      expect(useLocalPresence.getState().alerts[r.id]).toBeUndefined();
+    });
+
+    it('are left to the plugin when one of its channels sends them', async () => {
+      const add = useRouters.getState().add;
+      const r = await add({ name: 'Villa', baseUrl: 'http://192.168.30.1', username: 'root', savePassword: true }, 'pw');
+      useSettings.getState().set({ notifyRouters: [r.id], language: 'en' });
+      const { demo, notify, home, round } = setup('Villa');
+      demo.state.uci.routelink.cfg_ming = {
+        '.name': 'cfg_ming',
+        '.type': 'device',
+        '.anonymous': true,
+        mac: MAC,
+        watch: '1',
+        leave: '0',
+      };
+      home(false);
+      await round();
+      home(true);
+      expect(await round()).toEqual({ checked: 1, alerts: 0 }); // the router pushed it through Bark
+
+      // Without a channel for them the app tells what the router's flags ask for: arrivals only.
+      demo.state.uci.routelink.cfg_notify_bark.enabled = '0';
+      home(false);
+      await round();
+      await round();
+      await round();
+      home(true);
+      await round();
+      expect(notify.mock.calls.map((c) => c[0])).toEqual(['Ming-Phone arrived home']);
+    });
   });
 });
