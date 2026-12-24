@@ -1,6 +1,7 @@
 import { bytesToBase64 } from '@/utils/base64';
 
 import type { RouterConnection } from '../connection/types';
+import { isConnectivityError } from '../http/errors';
 import type { UbusCall, UbusResult } from '../ubus/types';
 
 /**
@@ -114,16 +115,50 @@ export async function writeFileChunks(
   chunk = UPLOAD_CHUNK,
   onProgress?: (sent: number) => void,
 ): Promise<void> {
+  let size = chunk;
+  let retries = 0;
+  let offset = 0;
   try {
-    for (let offset = 0; offset < bytes.length || offset === 0; offset += chunk) {
-      const piece = bytes.subarray(offset, offset + chunk);
-      await conn.call('file', 'write', { path, data: bytesToBase64(piece), base64: true, append: offset > 0 });
-      onProgress?.(Math.min(bytes.length, offset + chunk));
-      if (bytes.length === 0) break;
-    }
+    do {
+      const piece = bytes.subarray(offset, offset + size);
+      try {
+        await conn.call('file', 'write', { path, data: bytesToBase64(piece), base64: true, append: offset > 0 });
+      } catch (error) {
+        // A dropped connection ("unexpected end of stream") leaves it unknown whether the piece landed, and an
+        // append cannot simply be repeated. The file's size on the router says where to resume.
+        if (!isConnectivityError(error) || retries >= UPLOAD_RETRIES) throw error;
+        retries += 1;
+        size = Math.max(MIN_UPLOAD_CHUNK, Math.floor(size / 2));
+        await sleep(UPLOAD_RETRY_DELAY_MS * retries);
+        // The first piece replaces the file, so repeating it is always safe.
+        if (offset > 0) offset = await resumeOffset(conn, path, offset, piece.length, error);
+        continue;
+      }
+      offset += piece.length;
+      onProgress?.(offset);
+    } while (offset < bytes.length);
   } catch (error) {
     throw new PackageError('upload', error instanceof Error ? error.message : String(error));
   }
+}
+
+const UPLOAD_RETRIES = 4;
+const MIN_UPLOAD_CHUNK = 4 * 1024;
+const UPLOAD_RETRY_DELAY_MS = 500;
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Where an interrupted append continues: before the piece if it was lost, after it if it was written. */
+async function resumeOffset(
+  conn: RouterConnection,
+  path: string,
+  offset: number,
+  length: number,
+  cause: unknown,
+): Promise<number> {
+  const stat = await conn.call<{ size?: number }>('file', 'stat', { path });
+  const size = stat?.size;
+  if (size === offset || size === offset + length) return size;
+  throw cause;
 }
 
 export interface HelperOutput {
