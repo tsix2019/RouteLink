@@ -54,7 +54,8 @@ it('shows what the router pushes for a watched device and saves changes to its U
 
   await fireEvent(screen.getByLabelText('When It Leaves'), 'valueChange', false);
   await waitFor(() => expect(deviceSection(mac)).toMatchObject({ watch: '0', trusted: '1' }));
-  expect(screen.queryByTestId('presence-leave-after')).toBeNull();
+  // The UI follows once the refetched config arrives, which can lag the write under load.
+  await waitFor(() => expect(screen.queryByTestId('presence-leave-after')).toBeNull());
 });
 
 it('asks for a push channel when the router has none for these notices', async () => {
