@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
+import { AppState } from 'react-native';
 import type { SshHostKey } from 'routelink-native';
 
 import { NativeError } from '@/api/http/errors';
@@ -22,6 +23,14 @@ export interface TerminalOutput {
   print(text: string): void;
 }
 
+/** How long after coming back a drop still counts as one from the background (the OS reports it late). */
+export const RESUME_GRACE_MS = 5_000;
+
+/** The connection broke while the app was away, or just as it came back, rather than in front of the user. */
+export function droppedInBackground(appState: string, resumedAt: number, now: number): boolean {
+  return appState !== 'active' || (resumedAt > 0 && now - resumedAt < RESUME_GRACE_MS);
+}
+
 /** Where SSH goes: the router's host on port 22 (or the saved port), as root unless set otherwise. */
 export function sshTarget(profile: Pick<RouterProfile, 'baseUrl' | 'sshPort' | 'sshUser'>) {
   const host = new URL(profile.baseUrl).hostname.replace(/^\[|\]$/g, '');
@@ -40,16 +49,35 @@ export function useTerminalSession(o: {
   size: RefObject<{ cols: number; rows: number }>;
   /** Printed into the terminal when the connection ends by itself. */
   closedLine: string;
+  /** Printed before reconnecting a session the system dropped while the app was in the background. */
+  reconnectingLine: string;
+  /** Android's "session kept open" notification. */
+  keepAlive?: { channel: string; title: string; text: string; disconnect: string };
 }) {
   const [state, setState] = useState<SessionState>({ step: 'connecting' });
   const terminal = useRef<SshTerminal | null>(null);
   const typedPassword = useRef<string | null>(null);
-  const { routerId, demo, output, size, closedLine } = o;
+  const { routerId, demo, output, size, closedLine, reconnectingLine, keepAlive } = o;
+  /** A drop while in the background (or just after coming back) is reconnected when the app is active. */
+  const reconnectOnResume = useRef(false);
+  const resumedAt = useRef(0);
+  const startRef = useRef<() => void>(() => undefined);
 
   const handlers: TerminalHandlers = {
     onData: (data) => output.current?.write(data),
     onClose: (error) => {
       terminal.current = null;
+      if (error && droppedInBackground(AppState.currentState, resumedAt.current, Date.now())) {
+        output.current?.print(`\r\n\x1b[2m${reconnectingLine}\x1b[0m\r\n`);
+        // One automatic attempt per return to the app: a connection that keeps failing stays closed.
+        resumedAt.current = 0;
+        if (AppState.currentState === 'active') startRef.current();
+        else {
+          reconnectOnResume.current = true;
+          setState({ step: 'closed', error });
+        }
+        return;
+      }
       output.current?.print(`\r\n\x1b[2m${closedLine}\x1b[0m\r\n`);
       setState({ step: 'closed', error });
     },
@@ -80,8 +108,14 @@ export function useTerminalSession(o: {
         credentials = { password };
       }
       const { cols, rows } = size.current;
+      const notify = keepAlive && {
+        notifyChannel: keepAlive.channel,
+        notifyTitle: keepAlive.title,
+        notifyText: keepAlive.text,
+        notifyDisconnect: keepAlive.disconnect,
+      };
       terminal.current = await openTerminal(
-        { host, port, username: user, hostKey, cols, rows, ...credentials },
+        { host, port, username: user, hostKey, cols, rows, ...credentials, ...notify },
         handlers,
       );
       setState({ step: 'connected' });
@@ -99,13 +133,26 @@ export function useTerminalSession(o: {
     }
   };
 
-  useEffect(
-    () => () => {
+  // The latest start, for the AppState listener and the close handler of an earlier render.
+  useEffect(() => {
+    startRef.current = () => void start();
+  });
+
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (next) => {
+      if (next !== 'active') return;
+      resumedAt.current = Date.now();
+      if (reconnectOnResume.current) {
+        reconnectOnResume.current = false;
+        startRef.current();
+      }
+    });
+    return () => {
+      sub.remove();
       void terminal.current?.close();
       terminal.current = null;
-    },
-    [],
-  );
+    };
+  }, []);
 
   return {
     state,
@@ -125,6 +172,7 @@ export function useTerminalSession(o: {
     send: (data: string) => void terminal.current?.send(data).catch(() => undefined),
     resize: (cols: number, rows: number) => void terminal.current?.resize(cols, rows).catch(() => undefined),
     disconnect: () => {
+      reconnectOnResume.current = false;
       const t = terminal.current;
       terminal.current = null;
       void t?.close();

@@ -11,7 +11,9 @@ import kotlinx.coroutines.withContext
 
 class RouteLinkNativeModule : Module() {
   private val http = HttpEngine()
-  private val ssh = SshEngine { name, payload -> sendEvent(name, payload) }
+  private val ssh = SshEngine({ name, payload -> sendEvent(name, payload) }) { shells ->
+    appContext.reactContext?.let { SshSessionService.update(it, shells) }
+  }
   private val liveEvents: (String, Map<String, Any?>) -> Unit = { name, payload -> sendEvent(name, payload) }
 
   private val context: Context
@@ -28,6 +30,7 @@ class RouteLinkNativeModule : Module() {
 
     OnCreate {
       LiveMonitor.emitter = liveEvents
+      SshSessionService.onDisconnect = { ssh.closeAll() }
     }
 
     AsyncFunction("httpRequest") Coroutine { options: HttpRequestRecord ->
@@ -64,6 +67,15 @@ class RouteLinkNativeModule : Module() {
     }
 
     AsyncFunction("sshOpen") Coroutine { options: SshOptionsRecord ->
+      if (options.notifyTitle != null) {
+        val d = SshNotificationTexts()
+        SshSessionService.texts = SshNotificationTexts(
+          channel = options.notifyChannel ?: d.channel,
+          title = options.notifyTitle,
+          text = options.notifyText ?: d.text,
+          disconnect = options.notifyDisconnect ?: d.disconnect,
+        )
+      }
       withContext(Dispatchers.IO) { ssh.open(options) }
     }
 

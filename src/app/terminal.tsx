@@ -58,6 +58,13 @@ export default function Terminal() {
     output: terminal,
     size,
     closedLine: t('terminal:closedLine'),
+    reconnectingLine: t('terminal:reconnectingLine'),
+    keepAlive: {
+      channel: t('terminal:keepAlive.channel'),
+      title: t('terminal:keepAlive.title'),
+      text: t('terminal:keepAlive.text', { host: target?.host ?? '' }),
+      disconnect: t('terminal:keepAlive.disconnect'),
+    },
   });
   const state = session.state;
   const theme = scheme === 'dark' ? DARK_THEME : LIGHT_THEME;

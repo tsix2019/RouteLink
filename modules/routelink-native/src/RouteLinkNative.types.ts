@@ -60,6 +60,14 @@ export interface SshOptions {
   rows?: number;
   /** TCP connect, key exchange and login, each; defaults to 10000. */
   timeoutMs?: number;
+  /**
+   * sshOpen on Android: texts of the notification of the foreground service that keeps open shells
+   * connected while the app is in the background. Ignored on iOS.
+   */
+  notifyChannel?: string;
+  notifyTitle?: string;
+  notifyText?: string;
+  notifyDisconnect?: string;
 }
 
 export interface SshHostKey {

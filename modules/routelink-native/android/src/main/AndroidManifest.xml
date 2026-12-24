@@ -18,5 +18,10 @@
       android:name="expo.modules.routelinknative.LiveMonitorService"
       android:exported="false"
       android:foregroundServiceType="connectedDevice" />
+    <!-- Keeps an open terminal's SSH connection alive while the app is in the background. -->
+    <service
+      android:name="expo.modules.routelinknative.SshSessionService"
+      android:exported="false"
+      android:foregroundServiceType="connectedDevice" />
   </application>
 </manifest>
