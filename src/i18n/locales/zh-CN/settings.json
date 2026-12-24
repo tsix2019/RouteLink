@@ -39,7 +39,11 @@
     "onlineTitle": "{{router}} 恢复了",
     "onlineBody": "路由器又能连上了。",
     "newDeviceTitle": "{{router}} 有新设备接入",
-    "newDeviceBody": "{{name}}（{{mac}}）第一次出现在这台路由器上。"
+    "newDeviceBody": "{{name}}（{{mac}}）第一次出现在这台路由器上。",
+    "reportSection": "流量报告",
+    "reportMonthly": "月报",
+    "reportWeekly": "周报",
+    "reportFooter": "每月 1 日（以及每周一）为上面开了通知的路由器推送一条流量摘要。"
   },
   "widgets": {
     "title": "桌面小组件",

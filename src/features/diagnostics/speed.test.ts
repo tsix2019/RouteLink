@@ -1,4 +1,4 @@
-import { compareSpeeds, latencyStats, rateOf, runPhoneSpeedtest, serverOf, urls } from './speed';
+import { compareSpeeds, latencyStats, peakOf, rateOf, runPhoneSpeedtest, serverOf, urls, windowRate } from './speed';
 
 describe('helpers', () => {
   it('picks the server URLs', () => {
@@ -32,6 +32,28 @@ describe('helpers', () => {
       { t: 16_150, bytes: 4_000_000 },
     ];
     expect(rateOf(samples)! / 1e6).toBeCloseTo((4_000_000 * 8) / 16.15 / 1e6, 3);
+  });
+
+  it('rates the last second for the curve, spreading bursts over the time they took', () => {
+    const samples = [
+      { t: 0, bytes: 0 },
+      { t: 500, bytes: 50_000 },
+      { t: 1_000, bytes: 100_000 },
+      { t: 1_500, bytes: 250_000 },
+    ];
+    expect(windowRate(samples)).toBe(((250_000 - 50_000) * 8) / 1);
+    // Nothing for 16 s, then a burst: the point covers the whole 16 s, not the 150 ms of the burst.
+    expect(windowRate([{ t: 0, bytes: 0 }, { t: 16_000, bytes: 1e6 }, { t: 16_150, bytes: 4e6 }])! / 1e6).toBeCloseTo(
+      (4e6 * 8) / 16.15 / 1e6,
+      3,
+    );
+    expect(windowRate([{ t: 0, bytes: 0 }])).toBeNull();
+  });
+
+  it('takes the peak after the warm-up', () => {
+    expect(peakOf([{ t: 250, bps: 900 }, { t: 1_000, bps: 300 }, { t: 1_250, bps: 400 }])).toBe(400);
+    expect(peakOf([{ t: 250, bps: 900 }])).toBe(900);
+    expect(peakOf([])).toBeNull();
   });
 
   it('compares phone and router', () => {
@@ -71,8 +93,15 @@ it('runs latency, download and upload against a fake network and clock', async (
   }) as typeof fetch;
 
   const phases = new Set<string>();
+  const curve = { download: [] as number[], upload: [] as number[] };
   const r = await runPhoneSpeedtest(
-    { server: serverOf(''), streams: 1, durationMs: 2_000, onProgress: (p) => phases.add(p) },
+    {
+      server: serverOf(''),
+      streams: 1,
+      durationMs: 2_000,
+      onProgress: (p) => phases.add(p),
+      onSample: (dir, point) => curve[dir].push(point.bps),
+    },
     { fetch: fakeFetch, now: () => now },
   );
   expect(r.error).toBeUndefined();
@@ -81,6 +110,10 @@ it('runs latency, download and upload against a fake network and clock', async (
   expect(r.downBps! / 1e6).toBeLessThan(110);
   expect(r.upBps).toBeGreaterThan(0);
   expect([...phases]).toEqual(['latency', 'download', 'upload']);
+  expect(curve.download.length).toBeGreaterThan(4);
+  expect(curve.upload.length).toBeGreaterThan(0);
+  expect(r.downPeakBps! / 1e6).toBeCloseTo(100, 0);
+  expect(r.upPeakBps).toBeGreaterThan(0);
   expect(calls.filter((c) => c.startsWith('POST'))[0]).toBe('POST https://speed.cloudflare.com/__up');
 });
 

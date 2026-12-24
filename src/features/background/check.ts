@@ -8,12 +8,15 @@ import { nativeHttpClient } from '@/api/http/native';
 import { pluginPushesNewDevices } from '@/api/services/agent-rules';
 import { getClients } from '@/api/services/clients';
 import { i18n, initI18n, setLanguage } from '@/i18n';
+import { weeklyBackupIfDue } from '@/features/backup-history/auto';
+import { useBackupHistorySettings } from '@/state/backup-history';
 import { activeProfile, useRouters, type RouterProfile } from '@/state/routers';
 import { useSettings } from '@/state/settings';
 import { useSnapshots } from '@/state/snapshots';
 import { readWidgetData } from '@/widgets/read';
 import { hasWidgets, showOnWidget } from '@/widgets/update';
 
+import { sendDueReports } from './report';
 import { compare, type Alert, type WatchMemory, type WatchReading } from './watch';
 
 const MEMORY = 'routelink.watch';
@@ -21,7 +24,8 @@ const MEMORY = 'routelink.watch';
 export interface CheckDeps {
   /** How a watched router is reached: by default over HTTP with its saved password. */
   connect?: (profile: RouterProfile, password: string) => RouterConnection;
-  notify(title: string, body: string): Promise<void>;
+  /** `data.url` is opened when the notification is tapped (see links.ts). */
+  notify(title: string, body: string, data?: Record<string, unknown>): Promise<void>;
   /**
    * Waits before the second try of an unreachable router. JavaScript timers never fire when Android starts
    * the app headless for this task, so by default it waits natively.
@@ -80,6 +84,7 @@ export async function checkRouters(deps: CheckDeps): Promise<{ checked: number; 
     useRouters.persist.rehydrate(),
     useSettings.persist.rehydrate(),
     useSnapshots.persist.rehydrate(),
+    useBackupHistorySettings.persist.rehydrate(),
   ]);
   // A headless start never ran the root layout: alerts still come in the user's language.
   initI18n('system');
@@ -120,6 +125,11 @@ export async function checkRouters(deps: CheckDeps): Promise<{ checked: number; 
       await deps.notify(m.title, m.body);
       sent++;
     }
+    if (reading.reachable) {
+      const { reportMonthly, reportWeekly } = useSettings.getState();
+      const kinds = [...(reportMonthly ? (['month'] as const) : []), ...(reportWeekly ? (['week'] as const) : [])];
+      sent += await sendDueReports(conn, profile, kinds, deps.notify, now()).catch(() => 0);
+    }
     if (profile.id === active?.id && (await hasWidgets())) {
       // The widgets follow the router the app opens on: everything they show, read now.
       const data = reading.reachable
@@ -129,5 +139,12 @@ export async function checkRouters(deps: CheckDeps): Promise<{ checked: number; 
     }
   }
   await Storage.setItem(MEMORY, JSON.stringify(memory));
+  // The weekly backup to the phone, for every router whose password is saved (it is a no-op until one is due).
+  if (useBackupHistorySettings.getState().weekly) {
+    for (const profile of routers) {
+      const password = await getPassword(profile.id);
+      if (password !== null) await weeklyBackupIfDue(connect(profile, password), now);
+    }
+  }
   return { checked, alerts: sent };
 }

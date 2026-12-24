@@ -88,6 +88,11 @@ const config: ExpoConfig = {
     'expo-sqlite',
     'expo-secure-store',
     'expo-sharing',
+    // App lock: NSFaceIDUsageDescription (localized in src/i18n/native/) and Android's biometric permissions.
+    [
+      'expo-local-authentication',
+      { faceIDPermission: 'RouteLink uses Face ID to unlock the app when App Lock is on.' },
+    ],
     '@react-native-community/datetimepicker',
     [
       'expo-build-properties',

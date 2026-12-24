@@ -112,6 +112,8 @@ function NetworkForm({
   const plan = syncing ? syncPlan({ routerId: owner, network, changes }, twins, fields, phoneOn) : [];
   const phoneDrops = syncing ? plan.some((s) => s.mode === 'direct') : onThisNetwork;
   const routerName = (id: string) => groupRadios.find((g) => g.routerId === id)?.name ?? id;
+  // Saved SSID broadcast elsewhere too: its fast-roaming settings have their own page.
+  const hasTwins = ssidTwins(groupRadios, network.ssid, { routerId: owner, section: network.section }).length > 0;
 
   const save = () => {
     if (issues.length) {
@@ -231,6 +233,17 @@ function NetworkForm({
               switchValue={sync}
               onSwitch={setSync}
               testID="wifi-sync"
+            />
+          </ListSection>
+        ) : null}
+        {network.mode === 'ap' && hasTwins ? (
+          <ListSection>
+            <ListRow
+              title={t('roaming:row')}
+              icon="sync"
+              chevron
+              onPress={() => nav.push(`/wireless/roaming/${encodeURIComponent(network.ssid)}`)}
+              testID="wifi-roaming"
             />
           </ListSection>
         ) : null}

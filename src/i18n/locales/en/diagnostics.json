@@ -307,6 +307,31 @@
       "footerNoPlugin": "With the RouteLink plugin you can use your own LibreSpeed server instead.",
       "saved": "Test server saved",
       "saveFailed": "Could not save: {{reason}}"
+    },
+    "kind": {
+      "wan": "Internet",
+      "lan": "Local network"
+    },
+    "peak": "Peak {{value}}",
+    "lan": {
+      "hint": "Phone to router only: what your Wi-Fi (or cable) carries, without the broadband.",
+      "demoNote": "Demo mode: the local test is simulated.",
+      "notWifi": "The phone is not on Wi-Fi: the local test measures whatever path reaches the router.",
+      "noTransport": "The local test cannot run over this connection: the router uses a pinned (self-signed) certificate. Connect over HTTP to use it.",
+      "needsPackages": "The local test needs {{packages}} on the router (LuCI: System → Software).",
+      "unsupported": "This router doesn't offer the local test.",
+      "uploadNeeds": "Without {{packages}} on the router only the download is measured.",
+      "uploadSkipped": "Upload not measured: this login may not write the router's upload file.",
+      "cpuNote": "Measured against the router's own web server: on a slow router its processor, not the Wi-Fi, can set the limit. The router keeps at most a few MB of test data in memory and clears it afterwards.",
+      "history": "Local tests",
+      "compare": {
+        "title": "Wi-Fi or broadband?",
+        "wifi": "Your latest internet test reached {{pct}}% of the local rate: the Wi-Fi is the bottleneck.",
+        "broadband": "Your latest internet test reached only {{pct}}% of the local rate: the broadband is the bottleneck, not the Wi-Fi.",
+        "router": "Your latest internet test was faster than this local test ({{pct}}%): the router's web server held the local test back, and the Wi-Fi is not the bottleneck.",
+        "none": "Run an internet test from the phone too to see whether the Wi-Fi or the broadband is the bottleneck.",
+        "based": "Internet test of {{time}}: ↓ {{down}}; local: ↓ {{lan}}"
+      }
     }
   }
 }

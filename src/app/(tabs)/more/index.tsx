@@ -214,6 +214,14 @@ export default function More() {
             />
           ) : null}
           <ListRow
+            title={t('applock:title')}
+            icon="lock"
+            value={t(settings.appLock ? 'applock:on' : 'applock:off')}
+            chevron
+            onPress={() => nav.push('/more/app-lock')}
+            testID="more-app-lock"
+          />
+          <ListRow
             title={t('assistant:settings')}
             icon="assistant"
             chevron
