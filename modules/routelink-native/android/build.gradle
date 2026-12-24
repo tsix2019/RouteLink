@@ -23,6 +23,7 @@ dependencies {
   // SSH (design §17). sshj brings BouncyCastle; the app swaps it in for Android's cut-down "BC" (SshKeys.kt).
   implementation "com.hierynomus:sshj:0.41.1"
   implementation "org.bouncycastle:bcprov-jdk18on:1.84"
-  // Fold state and hinge bounds (FoldPosture.kt); the version React Native 0.86 itself uses.
-  implementation "androidx.window:window:1.5.1"
+  // Fold state and hinge bounds (FoldPosture.kt). compileOnly: React Native 0.86 already ships
+  // window 1.5.1, and an implementation dependency would pin androidx.core to its 1.8.0 here.
+  compileOnly "androidx.window:window:1.5.1"
 }
