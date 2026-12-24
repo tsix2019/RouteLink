@@ -165,11 +165,18 @@ export default function Overview() {
             />
           )}
           bottom={
-            <Columns minWidth={300}>
-              {status}
-              <TodayTrafficCard />
-              {actions}
-            </Columns>
+            <>
+              <ConnectionBanner
+                error={system.error}
+                onRetry={refresh}
+                updatedAt={system.data ? system.dataUpdatedAt : undefined}
+              />
+              <Columns minWidth={300}>
+                {status}
+                <TodayTrafficCard />
+                {actions}
+              </Columns>
+            </>
           }
         />
         {reboot.element}
