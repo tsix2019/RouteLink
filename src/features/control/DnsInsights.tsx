@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { StyleSheet } from 'react-native';
 
-import { agentDnsSample } from '@/api/services/agent-control';
+import { agentDnsSample, type DnsRecord } from '@/api/services/agent-control';
 import { useDeviceLabels } from '@/features/traffic/labels';
 import { AGENT_KEY } from '@/hooks/agent-queries';
 import { useRouterQuery } from '@/hooks/router-queries';
@@ -31,6 +31,19 @@ export function bucketText(t: number, step: number, span: number, lang: AppLangu
   return `${from}–${formatClock(t + step)}`;
 }
 
+function modelOf(records: DnsRecord[], keyOf: (r: DnsRecord) => ReturnType<typeof dnsKey>, slots: number) {
+  const ranking = rank(records, keyOf, () => 1);
+  return {
+    keyOf,
+    ranking,
+    slots: colorSlots(
+      ranking.map((r) => r.key),
+      slots,
+    ),
+    rows: timeline(records, keyOf, TIMELINE_ROWS),
+  };
+}
+
 /**
  * TR-8 charts over the DNS log of a range: lookups per hour (or finer), a strip per app or device with a
  * tick at the second of each lookup, and the most looked-up apps. Tapping an app or device in either
@@ -53,18 +66,9 @@ export function DnsInsights({ mac, start, end, q }: { mac?: string; start: numbe
   const by: DnsGrouping = mac ? 'app' : grouping;
   const records = sample.data?.records;
 
-  const model = useMemo(() => {
-    if (!records) return undefined;
-    const keyOf = (r: (typeof records)[number]) => dnsKey(r, by, lang, (m) => label(m).name);
-    const ranking = rank(records, keyOf, () => 1);
-    const slots = colorSlots(
-      ranking.map((r) => r.key),
-      colors.chartSeries.length,
-    );
-    return { keyOf, ranking, slots, rows: timeline(records, keyOf, TIMELINE_ROWS) };
-    // label() changes identity every render; the device names it reads come from cached queries.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [records, by, lang, colors.chartSeries.length]);
+  // A few milliseconds for 5000 records; not memoised so device names that load later show up.
+  const model =
+    records && modelOf(records, (r) => dnsKey(r, by, lang, (m) => label(m).name), colors.chartSeries.length);
 
   if (!sample.data || !model) return <Skeleton height={200} radius={24} />;
   const { count, loadedFrom } = sample.data;
@@ -84,11 +88,11 @@ export function DnsInsights({ mac, start, end, q }: { mac?: string; start: numbe
     const what = b.count === null ? t('control:insights.notLoaded') : t('control:insights.lookups', { count: b.count });
     return [when, activeRow?.label, what].filter(Boolean).join(' · ');
   };
-  const icon = (key: string, host?: string) =>
+  const icon = (key: string) =>
     key.startsWith('mac:') ? (
       <ServiceIcon fallback="devices" size={20} />
     ) : (
-      <ServiceIcon service={model.ranking.find((r) => r.key === key)?.service} host={host} size={20} />
+      <ServiceIcon service={model.ranking.find((r) => r.key === key)?.service} size={20} />
     );
 
   return (
