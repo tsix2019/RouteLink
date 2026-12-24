@@ -43,7 +43,7 @@ export class DemoConnection implements RouterConnection {
     this.checkReboot(now);
     tick(this.state, now);
     return calls.map((call) => {
-      const handler = handlers[callKey(call)] ?? hostapdHandler(call.object);
+      const handler = handlers[callKey(call)] ?? hostapdHandler(call.object, call.method);
       if (!handler) return { ok: false, error: new UbusError('METHOD_NOT_FOUND', callKey(call)) };
       try {
         return { ok: true, data: handler(this.state, call.params ?? {}, now) };
@@ -117,7 +117,7 @@ export class DemoApConnection implements RouterConnection {
     const now = this.gateway.now();
     tick(this.state, now);
     return calls.map((call) => {
-      const handler = apHandlers[callKey(call)] ?? wifiHostapd(call.object, 'ap');
+      const handler = apHandlers[callKey(call)] ?? wifiHostapd(call.object, 'ap', call.method);
       if (!handler) return { ok: false, error: new UbusError('METHOD_NOT_FOUND', callKey(call)) };
       try {
         return { ok: true, data: handler(this.state, call.params ?? {}, now) };
