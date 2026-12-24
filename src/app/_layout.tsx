@@ -9,12 +9,18 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { useNotificationLinks } from '@/features/background/links';
+import { LockScreen } from '@/features/app-lock/LockScreen';
+import { useAppLockGate } from '@/features/app-lock/useAppLockGate';
 import { setupNotifications, syncBackgroundCheck } from '@/features/background/task';
+import { installAutoBackup } from '@/features/backup-history/auto';
+import { useWeeklyBackup } from '@/features/backup-history/useWeeklyBackup';
 import { ActiveRouterProvider } from '@/features/routers/ActiveRouterProvider';
 import { useAutoUpdateCheck } from '@/features/update/useAutoUpdateCheck';
 import { createQueryClient, useAppStateFocus } from '@/hooks/query-client';
 import { i18n, initI18n, setLanguage } from '@/i18n';
 import { useLocalPresence } from '@/state/presence';
+import { useBackupHistorySettings } from '@/state/backup-history';
 import { useRouters } from '@/state/routers';
 import { useSettings } from '@/state/settings';
 import { FONT_ASSETS } from '@/ui/fonts';
@@ -25,6 +31,8 @@ export { RouteErrorBoundary as ErrorBoundary } from '@/ui/RouteErrorBoundary';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 initI18n('system');
+// Risky changes are backed up to the phone first.
+installAutoBackup();
 
 export default function RootLayout() {
   const [queryClient] = useState(createQueryClient);
@@ -49,11 +57,12 @@ export default function RootLayout() {
   const presenceReady = useLocalPresence((s) => s.hydrated);
   const watching = useSettings((s) => s.notifyRouters.length > 0);
   const arrivals = useLocalPresence((s) => Object.keys(s.alerts).length > 0);
+  const weeklyBackup = useBackupHistorySettings((s) => s.weekly);
   useEffect(() => {
     if (!settingsReady || !presenceReady) return;
     void setupNotifications().catch(() => undefined);
     void syncBackgroundCheck(watching || arrivals).catch(() => undefined);
-  }, [settingsReady, presenceReady, watching, arrivals]);
+  }, [settingsReady, presenceReady, watching, arrivals, weeklyBackup]);
 
   if (!ready) return null;
 
@@ -92,6 +101,17 @@ const sheetOptions = (detents: number[]) =>
 
 function RootStack() {
   const { scheme, colors } = useTheme();
+  useNotificationLinks();
+  useWeeklyBackup();
+  const lock = useAppLockGate();
+  if (lock.inline) {
+    return (
+      <View style={[styles.flex, { backgroundColor: colors.background }]}>
+        <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+        <LockScreen />
+      </View>
+    );
+  }
   return (
     <View style={[styles.flex, { backgroundColor: colors.background }]}>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
@@ -109,7 +129,12 @@ function RootStack() {
         <Stack.Screen name="maintenance" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
         <Stack.Screen name="terminal" options={{ presentation: 'fullScreenModal', orientation: 'default' }} />
         <Stack.Screen name="assistant" options={{ presentation: 'fullScreenModal' }} />
+        <Stack.Screen
+          name="app-lock"
+          options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }}
+        />
       </Stack>
+      {lock.cover ? <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]} /> : null}
     </View>
   );
 }

@@ -8,6 +8,7 @@ export type Feature =
   | 'clients.wol.router'
   | 'wireless'
   | 'wireless.scan'
+  | 'wireless.roaming'
   | 'system.temperature'
   | 'services'
   | 'logs.system'
@@ -32,9 +33,15 @@ export type Feature =
   | 'system.firmware'
   | 'system.reset'
   | 'system.sshkeys'
+  | 'diagnostics.lanSpeed'
+  | 'diagnostics.lanSpeed.upload'
   | 'proxy.openclash'
   | 'proxy.ssrplus'
-  | 'proxy.passwall';
+  | 'proxy.passwall'
+  | 'storage.disks'
+  | 'storage.samba'
+  | 'remote.tailscale'
+  | 'remote.zerotier';
 
 export type CapabilityState =
   | { status: 'ok' }
@@ -78,6 +85,8 @@ const REQUIREMENTS: Record<Exclude<Feature, 'wireless'>, Requirement> = {
     packages: ['etherwake', 'luci-app-wol'],
   },
   'wireless.scan': { access: [ubus('iwinfo', 'scan')], packages: ['rpcd-mod-iwinfo'] },
+  // Fast roaming (802.11r/k/v) options are wireless uci; hostapd's own support is checked on the page.
+  'wireless.roaming': { access: [uciConfig('wireless', 'write')], packages: ['luci-mod-network'] },
   'system.temperature': { access: [ubus('luci', 'getTempInfo')], packages: [] },
   // 24.10: rc list/init. 23.05: LuCI's own init helpers.
   services: {
@@ -157,12 +166,52 @@ const REQUIREMENTS: Record<Exclude<Feature, 'wireless'>, Requirement> = {
     files: ['/usr/sbin/dropbear'],
     packages: ['dropbear', 'luci-mod-system'],
   },
+  // LAN throughput test: the download repeats one of LuCI's static files; the upload goes to the package
+  // manager's upload file (opkg up to 24.10, apk from 25.12). The transport (`RouterConnection.bulk`) is
+  // checked apart: it depends on the connection, not the router.
+  'diagnostics.lanSpeed': { access: [], files: ['/www/luci-static/resources/ui.js'], packages: ['luci-base'] },
+  'diagnostics.lanSpeed.upload': {
+    access: [{ scope: 'cgi-io', object: 'upload', fn: 'write' }, file('/tmp/upload.ipk', 'write')],
+    orAccess: [[{ scope: 'cgi-io', object: 'upload', fn: 'write' }, file('/tmp/upload.apk', 'write')]],
+    packages: ['luci-app-package-manager'],
+  },
   // Third-party proxy plugins: present when their uci config and init script are, and the login may write
   // the config and run commands (init actions and scripts are started through /bin/sh, detached).
   // Not in any feed, so nothing to suggest installing: a missing plugin is just "unsupported".
   'proxy.openclash': proxyPlugin('openclash', 'openclash'),
   'proxy.ssrplus': proxyPlugin('shadowsocksr', 'shadowsocksr'),
   'proxy.passwall': proxyPlugin('passwall', 'passwall'),
+  // Disks: LuCI's mount points ACL (luci-mod-system) is there without block-mount, so its binary is checked too.
+  'storage.disks': {
+    access: [
+      ubus('luci', 'getBlockDevices'),
+      ubus('luci', 'getMountPoints'),
+      uciConfig('fstab', 'write'),
+      file('/sbin/block'),
+      file('/bin/umount'),
+    ],
+    files: ['/sbin/block'],
+    packages: ['block-mount'],
+  },
+  // SMB shares: ksmbd (smaller, preferred) or Samba 4, each configured through its LuCI app's ACL.
+  'storage.samba': {
+    access: [uciConfig('ksmbd', 'write')],
+    orAccess: [[uciConfig('samba4', 'write')]],
+    packages: ['ksmbd-server', 'luci-app-ksmbd'],
+  },
+  // Remote access: the CLIs run through `file exec` (argv, no shell), the service through rc / LuCI's init
+  // helpers. ZeroTier's networks are in uci. A login without exec rights on the CLI gets the same
+  // "missing package" answer as a router without the package (the screen says either may be the cause).
+  'remote.tailscale': {
+    access: [file('/usr/sbin/tailscale')],
+    files: ['/usr/sbin/tailscale', '/etc/init.d/tailscale'],
+    packages: ['tailscale'],
+  },
+  'remote.zerotier': {
+    access: [file('/usr/bin/zerotier-cli'), uciConfig('zerotier', 'write')],
+    files: ['/usr/bin/zerotier-cli', '/etc/init.d/zerotier'],
+    packages: ['zerotier'],
+  },
 };
 
 function proxyPlugin(config: string, init: string): Requirement {
@@ -220,8 +269,11 @@ export async function detectCapabilities(conn: RouterConnection): Promise<Capabi
         ? { status: 'missing-package', packages: req.packages }
         : { status: 'unsupported' };
   }
-  // Scanning needs radios too.
-  if (caps.wireless.status !== 'ok') caps['wireless.scan'] = { status: 'unsupported' };
+  // Scanning and roaming need radios too.
+  if (caps.wireless.status !== 'ok') {
+    caps['wireless.scan'] = { status: 'unsupported' };
+    caps['wireless.roaming'] = { status: 'unsupported' };
+  }
   return caps;
 }
 

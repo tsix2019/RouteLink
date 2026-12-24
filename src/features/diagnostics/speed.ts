@@ -65,6 +65,35 @@ export function rateOf(samples: { t: number; bytes: number }[], warmupMs = 1_000
   return dt > 0 ? ((to.bytes - from.bytes) * 8) / dt : null;
 }
 
+/** One point of the live curve: the rate over the last `WINDOW_MS`, at `t` ms into the phase. */
+export interface SpeedPoint {
+  t: number;
+  bps: number;
+}
+
+/** How often the shared byte count is sampled, and the span each curve point averages over. */
+export const SAMPLE_MS = 250;
+export const WINDOW_MS = 1_000;
+
+/**
+ * The rate over the last `windowMs`, counted from the last sample at or before the window's start (as in
+ * rateOf): uploads that complete in bursts then spread over the time they took, not over the burst.
+ */
+export function windowRate(samples: { t: number; bytes: number }[], windowMs = WINDOW_MS): number | null {
+  if (samples.length < 2) return null;
+  const to = samples[samples.length - 1];
+  const from = samples.findLast((s) => s.t <= to.t - windowMs) ?? samples[0];
+  const dt = (to.t - from.t) / 1000;
+  return dt > 0 ? ((to.bytes - from.bytes) * 8) / dt : null;
+}
+
+/** Highest point after the warm-up; a run too short for that falls back to all of its points. */
+export function peakOf(points: readonly SpeedPoint[], warmupMs = 1_000): number | null {
+  const settled = points.filter((p) => p.t >= warmupMs);
+  const pool = settled.length ? settled : points;
+  return pool.length ? Math.max(...pool.map((p) => p.bps)) : null;
+}
+
 export interface SpeedResult {
   ts: number;
   server: string;
@@ -73,6 +102,9 @@ export interface SpeedResult {
   /** bits per second */
   downBps: number | null;
   upBps: number | null;
+  /** Highest one-second rate; absent in results saved before it was measured. */
+  downPeakBps?: number | null;
+  upPeakBps?: number | null;
   error?: string;
 }
 
@@ -84,13 +116,18 @@ export interface SpeedDeps {
   sleep?: (ms: number) => Promise<void>;
 }
 
-export interface SpeedOptions {
+/** What a running measurement reports: progress with the average so far, and the points of the curve. */
+export interface MeasureHooks {
+  onProgress?: (phase: SpeedPhase, progress: number, bps?: number) => void;
+  onSample?: (phase: 'download' | 'upload', point: SpeedPoint) => void;
+  signal?: AbortSignal;
+}
+
+export interface SpeedOptions extends MeasureHooks {
   server: SpeedServer;
   streams?: number;
   /** Per direction */
   durationMs?: number;
-  onProgress?: (phase: SpeedPhase, progress: number, bps?: number) => void;
-  signal?: AbortSignal;
 }
 
 const UPLOAD_CHUNK = 1 << 20;
@@ -133,7 +170,7 @@ export async function runPhoneSpeedtest(o: SpeedOptions, deps: SpeedDeps): Promi
     result.latencyMs = stats?.latencyMs ?? null;
     result.jitterMs = stats?.jitterMs ?? null;
 
-    result.downBps = await measure(
+    const down = await measure(
       deps,
       duration,
       o,
@@ -159,10 +196,12 @@ export async function runPhoneSpeedtest(o: SpeedOptions, deps: SpeedDeps): Promi
       },
       streams,
     );
+    result.downBps = down.bps;
+    result.downPeakBps = down.peakBps;
 
     const body = new Uint8Array(UPLOAD_CHUNK);
     for (let i = 0; i < body.length; i += 4096) body[i] = (i * 31) & 0xff;
-    result.upBps = await measure(
+    const up = await measure(
       deps,
       duration,
       o,
@@ -183,21 +222,32 @@ export async function runPhoneSpeedtest(o: SpeedOptions, deps: SpeedDeps): Promi
       },
       streams,
     );
+    result.upBps = up.bps;
+    result.upPeakBps = up.peakBps;
   } catch (error) {
     result.error = error instanceof Error ? error.message : String(error);
   }
   return result;
 }
 
-/** Runs `streams` workers until the deadline, sampling the shared byte count every 250 ms. */
-async function measure(
-  deps: SpeedDeps,
+export interface Measured {
+  /** Average after the warm-up, bits per second */
+  bps: number | null;
+  peakBps: number | null;
+}
+
+/**
+ * Runs `streams` workers until the deadline, sampling the shared byte count at most every SAMPLE_MS; each
+ * sample also becomes a point of the live curve. Shared by the internet and the LAN test.
+ */
+export async function measure(
+  deps: Pick<SpeedDeps, 'now'>,
   duration: number,
-  o: SpeedOptions,
-  phase: SpeedPhase,
+  o: MeasureHooks,
+  phase: 'download' | 'upload',
   worker: (until: number, add: (n: number) => void, signal: AbortSignal) => Promise<void>,
   streams: number,
-): Promise<number | null> {
+): Promise<Measured> {
   const controller = new AbortController();
   // A signal aborted in an earlier phase fires no more events.
   if (o.signal?.aborted) controller.abort();
@@ -206,11 +256,21 @@ async function measure(
   const until = start + duration;
   let bytes = 0;
   const samples = [{ t: start, bytes: 0 }];
+  const points: SpeedPoint[] = [];
+  const sample = (t: number) => {
+    samples.push({ t, bytes });
+    const bps = windowRate(samples);
+    if (bps !== null) {
+      const point = { t: t - start, bps };
+      points.push(point);
+      o.onSample?.(phase, point);
+    }
+  };
   const add = (n: number) => {
     bytes += n;
     const t = deps.now();
-    if (t - samples[samples.length - 1].t >= 250) {
-      samples.push({ t, bytes });
+    if (t - samples[samples.length - 1].t >= SAMPLE_MS) {
+      sample(t);
       o.onProgress?.(phase, Math.min(1, (t - start) / duration), rateOf(samples) ?? undefined);
     }
   };
@@ -223,8 +283,10 @@ async function measure(
   await Promise.all(runs);
   // One stream failing midway still leaves a measurement; none getting through is the phase's error.
   if (!bytes && failure !== undefined && !controller.signal.aborted) throw failure;
-  samples.push({ t: deps.now(), bytes });
-  return rateOf(samples);
+  const end = deps.now();
+  if (end > samples[samples.length - 1].t) sample(end);
+  else samples.push({ t: end, bytes });
+  return { bps: rateOf(samples), peakBps: bytes ? peakOf(points) : null };
 }
 
 export type Comparison = 'wifi-bottleneck' | 'broadband' | 'ok';

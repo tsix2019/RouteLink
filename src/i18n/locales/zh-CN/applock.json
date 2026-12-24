@@ -1,0 +1,37 @@
+{
+  "title": "App 锁",
+  "on": "开",
+  "off": "关",
+  "settings": {
+    "toggle": "需要解锁",
+    "footer": "打开 RouteLink 或从后台回到 RouteLink 时，需要用面容 ID、触控 ID 或指纹解锁，也可以用设备密码。",
+    "footerAndroid": "打开 RouteLink 或从后台回到 RouteLink 时，需要用指纹或人脸解锁，也可以用锁屏密码。开启后，最近任务里会隐藏 App 内容，也无法截屏。",
+    "delay": "多久后需要解锁",
+    "delayFooter": "RouteLink 在后台停留多久后再次要求解锁。App 被关闭后再打开，总是需要解锁。",
+    "delays": {
+      "immediately": "立即",
+      "one": "1 分钟后",
+      "five": "5 分钟后"
+    }
+  },
+  "enable": {
+    "prompt": "开启 App 锁",
+    "noHardware": "这台设备没有面容 ID、触控 ID 或指纹传感器。",
+    "notEnrolled": "请先在系统设置里设置面容 ID、触控 ID 或录入指纹。",
+    "failed": "验证未通过，App 锁仍为关闭。"
+  },
+  "disable": {
+    "prompt": "关闭 App 锁",
+    "failed": "验证未通过，App 锁仍为开启。"
+  },
+  "screen": {
+    "title": "RouteLink 已锁定",
+    "subtitle": "解锁后即可管理路由器。",
+    "unlock": "解锁",
+    "prompt": "解锁 RouteLink",
+    "cancel": "取消",
+    "failed": "验证未通过，请重试。",
+    "lockout": "尝试次数过多。请稍等片刻，或使用设备密码。",
+    "noSecurity": "这台设备已不再设置锁屏，App 锁已自动关闭。"
+  }
+}

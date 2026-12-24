@@ -82,7 +82,11 @@ function Editor({ filter }: { filter: MacFilter }) {
 
   const apply = useRouterMutation(
     (conn) =>
-      stageAndApply(conn, macFilterChanges(filter, mode, macs), { mode: onThisNetwork ? 'direct' : 'rollback' }),
+      stageAndApply(conn, macFilterChanges(filter, mode, macs), {
+        mode: onThisNetwork ? 'direct' : 'rollback',
+        // Direct only because a rollback could not be confirmed from the filtered network: still risky.
+        backup: true,
+      }),
     [['macfilter'], ['radios']],
   );
   const report = (outcome: ApplyOutcome) => {

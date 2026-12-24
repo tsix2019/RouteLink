@@ -6,8 +6,10 @@ import { createDemoControl, demoRuleSections, type DemoControl } from './control
 import { createDemoDiag, type DemoDiag } from './diag';
 import { createDemoPackages, type DemoPackages } from './packages';
 import { createDemoProxy, createProxyUci, PROXY_SERVICES, type DemoProxy } from './proxy';
+import { createDemoRemote, createRemoteUci, REMOTE_SERVICES, type DemoRemote } from './remote';
 import { createRandom, type Random } from './random';
 import { createDemoResources, tickDemoResources, type DemoResources } from './resources';
+import { createDemoStorage, createStorageUci, STORAGE_SERVICES, type DemoStorage } from './storage';
 import { ON_AP } from './wifi';
 
 export interface DemoDevice {
@@ -69,6 +71,10 @@ export interface DemoState {
   control: DemoControl;
   /** OpenClash / SSR Plus / Passwall runtime: Clash selections and the plugins' logs. */
   proxy: DemoProxy;
+  /** Which demo disks are mounted where. */
+  storage: DemoStorage;
+  /** Tailscale backend state and routes; the networks zerotier-one has joined. */
+  remote: DemoRemote;
 }
 
 /** An imported OpenVPN client profile (NW-8). */
@@ -138,6 +144,7 @@ const SERVICES: [string, boolean, boolean, number?][] = [
   ['gpio_switch', true, false, 98],
   ['led', true, true, 96],
   ['log', true, true, 12],
+  ['miniupnpd', true, true, 94],
   ['network', true, true, 20],
   ['odhcpd', true, true, 35],
   ['openvpn', true, true, 90],
@@ -232,6 +239,8 @@ export function createDemoState(seed = 2026, now = Date.now()): DemoState {
   const uci: DemoState['uci'] = {
     ...createAddonUci(),
     ...createProxyUci(),
+    ...createStorageUci(),
+    ...createRemoteUci(),
     system: {
       cfg01e48a: section(
         'cfg01e48a',
@@ -342,6 +351,10 @@ export function createDemoState(seed = 2026, now = Date.now()): DemoState {
         ssid: 'RouteLink',
         encryption: 'sae-mixed',
         key: 'routelink-demo',
+        ieee80211r: '1',
+        mobility_domain: 'a1b2',
+        ieee80211k: '1',
+        bss_transition: '1',
       }),
       default_radio1: section('default_radio1', 'wifi-iface', {
         device: 'radio1',
@@ -350,7 +363,24 @@ export function createDemoState(seed = 2026, now = Date.now()): DemoState {
         ssid: 'RouteLink-5G',
         encryption: 'sae-mixed',
         key: 'routelink-demo',
+        ieee80211r: '1',
+        mobility_domain: 'a1b2',
+        ieee80211k: '1',
+        bss_transition: '1',
       }),
+      // 802.11s backhaul to the demo AP (status only in the app).
+      mesh_radio1: section('mesh_radio1', 'wifi-iface', {
+        device: 'radio1',
+        network: 'lan',
+        mode: 'mesh',
+        mesh_id: 'RouteLink-Mesh',
+        encryption: 'sae',
+        key: 'routelink-mesh-demo',
+      }),
+    },
+    // Band steering between the gateway and the AP.
+    usteer: {
+      usteer: section('usteer', 'usteer', { network: 'lan', syslog: '1', local_mode: '0' }),
     },
     // The plugin's settings; `device` sections are the trust list shared with LuCI (WF-3).
     routelink: {
@@ -476,6 +506,8 @@ export function createDemoState(seed = 2026, now = Date.now()): DemoState {
   const services: DemoState['services'] = {};
   for (const [name, enabled, running, start] of SERVICES) services[name] = { enabled, running, start };
   for (const [name, svc] of Object.entries(PROXY_SERVICES)) services[name] = { ...svc };
+  for (const [name, svc] of Object.entries(STORAGE_SERVICES)) services[name] = { ...svc };
+  for (const [name, svc] of Object.entries(REMOTE_SERVICES)) services[name] = { ...svc };
 
   return {
     rng,
@@ -510,12 +542,15 @@ export function createDemoState(seed = 2026, now = Date.now()): DemoState {
     diag: createDemoDiag(),
     control: createDemoControl(),
     proxy: createDemoProxy(),
+    storage: createDemoStorage(),
+    remote: createDemoRemote(),
   };
 }
 
 /**
- * The AP repeats the gateway's SSIDs, but its 2.4 GHz network was set up long ago (WPA2, WPS on) and its
- * 5 GHz radio sits on the gateway's channel: material for the security check and channel advice.
+ * The AP repeats the gateway's SSIDs, but its 2.4 GHz network was set up long ago (WPA2, WPS on, no fast
+ * roaming), its 5 GHz radio sits on the gateway's channel with another 802.11r mobility domain: material for
+ * the security check, channel advice and the roaming check. Both run usteer and an 802.11s backhaul.
  */
 function createDemoAp(now: number): DemoApState {
   return {
@@ -553,6 +588,7 @@ function createDemoAp(now: number): DemoApState {
           key: 'routelink-demo',
           wps_pushbutton: '1',
         }),
+        // Fast roaming set up by hand at some point: another mobility domain, no 802.11v.
         default_radio1: section('default_radio1', 'wifi-iface', {
           device: 'radio1',
           network: 'lan',
@@ -560,7 +596,21 @@ function createDemoAp(now: number): DemoApState {
           ssid: 'RouteLink-5G',
           encryption: 'sae-mixed',
           key: 'routelink-demo',
+          ieee80211r: '1',
+          mobility_domain: 'c3d4',
+          ieee80211k: '1',
         }),
+        mesh_radio1: section('mesh_radio1', 'wifi-iface', {
+          device: 'radio1',
+          network: 'lan',
+          mode: 'mesh',
+          mesh_id: 'RouteLink-Mesh',
+          encryption: 'sae',
+          key: 'routelink-mesh-demo',
+        }),
+      },
+      usteer: {
+        usteer: section('usteer', 'usteer', { network: 'lan', syslog: '1', local_mode: '0' }),
       },
     },
   };

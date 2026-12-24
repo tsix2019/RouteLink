@@ -71,6 +71,14 @@ export default function More() {
             testID="more-packages"
           />
           <ListRow
+            title={t('storage:entry')}
+            icon="storage"
+            chevron
+            disabled={!hasRouter}
+            onPress={() => nav.push('/more/storage')}
+            testID="more-storage"
+          />
+          <ListRow
             title={t('more:cron')}
             icon="schedule"
             chevron
@@ -205,6 +213,14 @@ export default function More() {
               testID="more-widgets"
             />
           ) : null}
+          <ListRow
+            title={t('applock:title')}
+            icon="lock"
+            value={t(settings.appLock ? 'applock:on' : 'applock:off')}
+            chevron
+            onPress={() => nav.push('/more/app-lock')}
+            testID="more-app-lock"
+          />
           <ListRow
             title={t('assistant:settings')}
             icon="assistant"

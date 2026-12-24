@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
+import type { AppLockDelay } from '@/features/app-lock/policy';
 import type { AppRelease } from '@/features/update/releases';
 import type { LanguagePreference } from '@/i18n';
 import { normalizeMac } from '@/utils/mac';
@@ -36,11 +37,18 @@ interface SettingsData {
   terminalFontSize: number;
   /** Routers the background check watches (offline, back online, new devices). */
   notifyRouters: string[];
+  /** Traffic report notifications for the watched routers: on the 1st of the month, and on Mondays. */
+  reportMonthly: boolean;
+  reportWeekly: boolean;
   /** Look for a new app version at most once a day (off: only when asked). */
   updateAutoCheck: boolean;
   /** Last successful look for a new version (ms), 0 for never. */
   updateCheckedAt: number;
   updateLatest: StoredRelease | null;
+  /** Ask for Face ID / Touch ID / fingerprint (or the device passcode) when the app opens. */
+  appLock: boolean;
+  /** Minutes in the background before the app locks again (0: every time). */
+  appLockDelayMin: AppLockDelay;
 }
 
 interface SettingsState extends SettingsData {
@@ -65,9 +73,13 @@ export const DEFAULT_SETTINGS: SettingsData = {
   // OpenWrt's 53-column banner fits a phone at 12.
   terminalFontSize: 12,
   notifyRouters: [],
+  reportMonthly: true,
+  reportWeekly: false,
   updateAutoCheck: false,
   updateCheckedAt: 0,
   updateLatest: null,
+  appLock: false,
+  appLockDelayMin: 0,
 };
 
 export const useSettings = create<SettingsState>()(
@@ -109,9 +121,13 @@ export const useSettings = create<SettingsState>()(
         dismissedAgentCard,
         terminalFontSize,
         notifyRouters,
+        reportMonthly,
+        reportWeekly,
         updateAutoCheck,
         updateCheckedAt,
         updateLatest,
+        appLock,
+        appLockDelayMin,
       }) => ({
         language,
         theme,
@@ -124,9 +140,13 @@ export const useSettings = create<SettingsState>()(
         dismissedAgentCard,
         terminalFontSize,
         notifyRouters,
+        reportMonthly,
+        reportWeekly,
         updateAutoCheck,
         updateCheckedAt,
         updateLatest,
+        appLock,
+        appLockDelayMin,
       }),
       onRehydrateStorage: () => () => useSettings.setState({ hydrated: true }),
     },

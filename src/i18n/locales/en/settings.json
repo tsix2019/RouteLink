@@ -43,7 +43,11 @@
     "arriveTitle": "{{name}} arrived home",
     "arriveBody": "Back on {{router}}. Checked by the app in the background, so this may be late.",
     "leaveTitle": "{{name}} left home",
-    "leaveBody": "Not seen on {{router}} for a while. Checked by the app in the background, so this may be late."
+    "leaveBody": "Not seen on {{router}} for a while. Checked by the app in the background, so this may be late.",
+    "reportSection": "Traffic reports",
+    "reportMonthly": "Monthly report",
+    "reportWeekly": "Weekly report",
+    "reportFooter": "A summary on the 1st of the month (and on Mondays) for the routers above whose notifications are on."
   },
   "widgets": {
     "title": "Home Screen Widgets",

@@ -2,7 +2,8 @@ import { NativeError } from '../../http/errors';
 import { UbusError } from '../../ubus/errors';
 import type { CallOptions } from '../../ubus/session';
 import { callKey, type UbusCall, type UbusResult } from '../../ubus/types';
-import type { RouterConnection } from '../types';
+import type { BulkTransfer, RouterConnection } from '../types';
+import { demoBulk } from './bulk';
 import { demoBackup } from './maintenance';
 import { demoPackageHelper } from './packages';
 import { apHandlers } from './ap';
@@ -19,6 +20,7 @@ export class DemoConnection implements RouterConnection {
   readonly kind = 'demo' as const;
   readonly routerId = DEMO_ROUTER_ID;
   readonly state: DemoState;
+  readonly bulk: BulkTransfer;
 
   constructor(
     seed = 2026,
@@ -27,6 +29,7 @@ export class DemoConnection implements RouterConnection {
     private readonly cgiLatencyMs = 700,
   ) {
     this.state = createDemoState(seed, clock());
+    this.bulk = demoBulk({ now: clock });
   }
 
   async call<T>(object: string, method: string, params?: Record<string, unknown>, options?: CallOptions): Promise<T> {
@@ -40,7 +43,7 @@ export class DemoConnection implements RouterConnection {
     this.checkReboot(now);
     tick(this.state, now);
     return calls.map((call) => {
-      const handler = handlers[callKey(call)] ?? hostapdHandler(call.object);
+      const handler = handlers[callKey(call)] ?? hostapdHandler(call.object, call.method);
       if (!handler) return { ok: false, error: new UbusError('METHOD_NOT_FOUND', callKey(call)) };
       try {
         return { ok: true, data: handler(this.state, call.params ?? {}, now) };
@@ -62,7 +65,7 @@ export class DemoConnection implements RouterConnection {
 
   async downloadBackup(): Promise<Uint8Array> {
     this.checkReboot(this.clock());
-    return demoBackup();
+    return demoBackup(this.state, this.clock());
   }
 
   async ping(): Promise<boolean> {
@@ -95,6 +98,11 @@ export class DemoApConnection implements RouterConnection {
 
   constructor(private readonly gateway: DemoConnection) {}
 
+  /** The phone reaches the AP over the same simulated LAN. */
+  get bulk(): BulkTransfer {
+    return this.gateway.bulk;
+  }
+
   get state(): DemoState {
     return this.gateway.state;
   }
@@ -109,7 +117,7 @@ export class DemoApConnection implements RouterConnection {
     const now = this.gateway.now();
     tick(this.state, now);
     return calls.map((call) => {
-      const handler = apHandlers[callKey(call)] ?? wifiHostapd(call.object, 'ap');
+      const handler = apHandlers[callKey(call)] ?? wifiHostapd(call.object, 'ap', call.method);
       if (!handler) return { ok: false, error: new UbusError('METHOD_NOT_FOUND', callKey(call)) };
       try {
         return { ok: true, data: handler(this.state, call.params ?? {}, now) };

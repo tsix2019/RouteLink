@@ -10,6 +10,7 @@ import {
   SIGNAL_RETENTION,
   isStationOf,
   signalAt,
+  usteerHandlers,
   wifiAgentHandlers,
   wifiEvents,
   wirelessHandlers,
@@ -77,6 +78,7 @@ export const apHandlers: Record<string, Handler> = {
   },
   ...uciHandlers((s) => s.ap.uci),
   ...wifiAgentHandlers('ap'),
+  ...usteerHandlers('ap'),
   'routelink.info': (s, _p, nowMs) => {
     requireInstalled(s);
     const now = Math.floor(nowMs / 1000);

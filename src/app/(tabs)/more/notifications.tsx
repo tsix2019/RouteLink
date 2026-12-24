@@ -16,6 +16,8 @@ export default function NotificationSettings() {
   const toast = useToast();
   const routers = useRouters((s) => s.routers);
   const watched = useSettings((s) => s.notifyRouters);
+  const reportMonthly = useSettings((s) => s.reportMonthly);
+  const reportWeekly = useSettings((s) => s.reportWeekly);
   const set = useSettings((s) => s.set);
   const nav = useRouter();
 
@@ -54,6 +56,22 @@ export default function NotificationSettings() {
           />
         ))}
         <ListRow title={t('settings:notify.test')} icon="bell" onPress={() => void test()} testID="notify-test" />
+      </ListSection>
+      <ListSection title={t('settings:notify.reportSection')} footer={t('settings:notify.reportFooter')}>
+        <ListRow
+          title={t('settings:notify.reportMonthly')}
+          icon="calendar"
+          switchValue={reportMonthly}
+          onSwitch={(on) => set({ reportMonthly: on })}
+          testID="notify-report-monthly"
+        />
+        <ListRow
+          title={t('settings:notify.reportWeekly')}
+          icon="chart"
+          switchValue={reportWeekly}
+          onSwitch={(on) => set({ reportWeekly: on })}
+          testID="notify-report-weekly"
+        />
       </ListSection>
       <ListSection
         title={t('settings:notify.widgetSection')}

@@ -1,0 +1,37 @@
+{
+  "title": "App Lock",
+  "on": "On",
+  "off": "Off",
+  "settings": {
+    "toggle": "Require Unlock",
+    "footer": "RouteLink asks for Face ID, Touch ID or your fingerprint when it opens or comes back from the background. Your device passcode works too.",
+    "footerAndroid": "RouteLink asks for your fingerprint or face when it opens or comes back from the background. Your screen lock PIN works too. While App Lock is on, the app is hidden in Recents and screenshots are blocked.",
+    "delay": "Require After",
+    "delayFooter": "How long RouteLink can stay in the background before it asks again. It always asks after it was closed.",
+    "delays": {
+      "immediately": "Immediately",
+      "one": "After 1 minute",
+      "five": "After 5 minutes"
+    }
+  },
+  "enable": {
+    "prompt": "Turn on App Lock",
+    "noHardware": "This device has no Face ID, Touch ID or fingerprint sensor.",
+    "notEnrolled": "Set up Face ID, Touch ID or a fingerprint in the system settings first.",
+    "failed": "Not verified. App Lock is still off."
+  },
+  "disable": {
+    "prompt": "Turn off App Lock",
+    "failed": "Not verified. App Lock is still on."
+  },
+  "screen": {
+    "title": "RouteLink Is Locked",
+    "subtitle": "Unlock to manage your routers.",
+    "unlock": "Unlock",
+    "prompt": "Unlock RouteLink",
+    "cancel": "Cancel",
+    "failed": "Not verified. Try again.",
+    "lockout": "Too many attempts. Wait a moment, or use your device passcode.",
+    "noSecurity": "This device no longer has a screen lock, so App Lock was turned off."
+  }
+}

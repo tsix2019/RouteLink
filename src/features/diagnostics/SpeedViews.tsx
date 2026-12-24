@@ -3,6 +3,8 @@ import { StyleSheet, View } from 'react-native';
 import type { AppT } from '@/i18n';
 import { useT } from '@/i18n';
 import { AppText } from '@/ui/AppText';
+import { LiveAreaChart } from '@/ui/charts/AreaChart';
+import { niceMax } from '@/ui/charts/area-path';
 import { useTheme } from '@/ui/theme/ThemeProvider';
 import { spacing } from '@/ui/theme/tokens';
 import { formatBitRate } from '@/utils/format';
@@ -15,7 +17,22 @@ export interface SpeedFiguresData {
   upBps: number | null;
   latencyMs: number | null;
   jitterMs: number | null;
+  /** Highest one-second rates, where measured */
+  downPeakBps?: number | null;
+  upPeakBps?: number | null;
 }
+
+/** The live curves of one run, bits per second per point (one point every SAMPLE_MS). */
+export interface SpeedCurve {
+  down: number[];
+  up: number[];
+}
+
+export const EMPTY_CURVE: SpeedCurve = { down: [], up: [] };
+
+/** Appends a point to the direction it belongs to. */
+export const addPoint = (c: SpeedCurve, dir: 'download' | 'upload', bps: number): SpeedCurve =>
+  dir === 'download' ? { ...c, down: [...c.down, bps] } : { ...c, up: [...c.up, bps] };
 
 export type LivePhase = 'starting' | 'latency' | 'download' | 'upload' | 'done' | 'failed';
 
@@ -72,6 +89,46 @@ export function SpeedMeter({
   );
 }
 
+/**
+ * Download and upload over time, each on its own scale (its top value at the right), filling from the left
+ * as the run goes: `capacity` points span the whole width.
+ */
+export function SpeedCurves({ curve, capacity, testID }: { curve: SpeedCurve; capacity: number; testID?: string }) {
+  const t = useT();
+  const { colors } = useTheme();
+  const rows = [
+    { key: 'down', label: t('diagnostics:speed.down'), values: curve.down, color: colors.chartDown },
+    { key: 'up', label: t('diagnostics:speed.up'), values: curve.up, color: colors.chartUp },
+  ];
+  return (
+    <View style={styles.curves} testID={testID}>
+      {rows.map((r) => {
+        const max = niceMax(Math.max(1e6, ...r.values));
+        return (
+          <View key={r.key} style={styles.curve} testID={`${testID ?? 'speed-curve'}-${r.key}`}>
+            <View style={styles.curveHead}>
+              <AppText variant="caption" tone="secondary">
+                {r.label}
+              </AppText>
+              <AppText variant="caption" tone="tertiary">
+                {formatBitRate(max)}
+              </AppText>
+            </View>
+            <LiveAreaChart
+              values={r.values}
+              align="left"
+              max={max}
+              color={r.color}
+              height={56}
+              capacity={capacity}
+            />
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
 /** Download, upload, latency and jitter of one result; the share of the plan under the rates when set. */
 export function SpeedFigures({
   result,
@@ -86,17 +143,19 @@ export function SpeedFigures({
   const { colors } = useTheme();
   const share = (bps: number | null, mbps?: number) =>
     bps !== null && mbps ? t('diagnostics:speed.contractShare', { pct: Math.round((bps / 1e6 / mbps) * 100) }) : null;
+  const peak = (bps?: number | null) => (bps ? t('diagnostics:speed.peak', { value: rate(bps) }) : null);
+  const notes = (...n: (string | null)[]) => n.filter(Boolean).join(' · ') || null;
   const items = [
     {
       label: t('diagnostics:speed.down'),
       value: rate(result.downBps),
-      note: share(result.downBps, contract?.downMbps),
+      note: notes(peak(result.downPeakBps), share(result.downBps, contract?.downMbps)),
       color: colors.chartDown,
     },
     {
       label: t('diagnostics:speed.up'),
       value: rate(result.upBps),
-      note: share(result.upBps, contract?.upMbps),
+      note: notes(peak(result.upPeakBps), share(result.upBps, contract?.upMbps)),
       color: colors.chartUp,
     },
     {
@@ -137,4 +196,7 @@ const styles = StyleSheet.create({
   bar: { height: 6, borderRadius: 3 },
   figures: { flexDirection: 'row', flexWrap: 'wrap', rowGap: spacing.m },
   figure: { width: '50%', gap: 2, paddingRight: spacing.s },
+  curves: { gap: spacing.m },
+  curve: { gap: spacing.xs },
+  curveHead: { flexDirection: 'row', justifyContent: 'space-between' },
 });

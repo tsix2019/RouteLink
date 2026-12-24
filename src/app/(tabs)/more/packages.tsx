@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -44,8 +45,10 @@ export default function Packages() {
     enabled: !!ready,
     staleTime: 10 * 60_000,
   });
-  const [tab, setTab] = useState<Tab>('installed');
-  const [query, setQuery] = useState('');
+  // `?q=`: opened from a page that needs a package (searched among the available ones).
+  const search = useLocalSearchParams<{ q?: string }>().q;
+  const [tab, setTab] = useState<Tab>(search ? 'available' : 'installed');
+  const [query, setQuery] = useState(search ?? '');
   const [userOnly, setUserOnly] = useState(false);
   const [selected, setSelected] = useState<PackageInfo | null>(null);
   const [pending, setPending] = useState<{ kind: 'install' | 'remove'; pkg: PackageInfo } | null>(null);

@@ -309,7 +309,49 @@
       "settings": "不保留配置时，所有设置都会丢失。",
       "power": "刷写期间不要断电，也不要关闭 App。"
     },
-    "confirm": "刷入"
+    "confirm": "刷入",
+    "asu": {
+      "title": "在线升级（保留软件包）",
+      "hint": "由 OpenWrt 官方的 Attended Sysupgrade 服务器（sysupgrade.openwrt.org）为新版本构建带上你已装软件包的固件。镜像由手机下载，路由器不需要能上网。",
+      "check": "查找可构建的版本",
+      "checking": "正在询问 Attended Sysupgrade 服务器…",
+      "reading": "正在读取已安装的软件包…",
+      "buildFor": "构建 {{version}}（保留我的软件包）",
+      "build": "开始构建固件",
+      "stop": "停止等待",
+      "retry": "重试",
+      "packagesTitle": "保留的软件包（{{count}} 个）",
+      "packagesHint": "这些是你主动安装的软件包；新版本会自带默认软件包和本机驱动，并自动处理依赖。",
+      "packagesUnknown": "无法读取软件包列表，镜像里只会有该版本的默认软件包。",
+      "renamed": "已按新版本改名：{{names}}",
+      "defaultsOnly": "没有额外的软件包，只用该版本的默认软件包",
+      "packagesKept": "你安装的 {{count}} 个软件包已构建进这个镜像，升级后仍然保留。",
+      "queue": "正在构建队列中等待（第 {{position}} 位）",
+      "noImage": "构建结果里没有适合这台路由器的 sysupgrade 镜像。",
+      "failed": "服务器无法构建固件",
+      "serverSaid": "服务器返回（HTTP {{status}}）。可以移除它提到的软件包，或改用官方镜像升级。",
+      "timeout": "构建时间太长。请稍后重试；已完成的构建会保留在服务器上。",
+      "unsupported": {
+        "distribution": "Attended Sysupgrade 服务器只能重新构建官方 OpenWrt；ImmortalWrt、iStoreOS、Kwrt 等第三方固件不支持。",
+        "version": "服务器只构建它已知的 OpenWrt 正式版；快照版和候选版（rc）不能在线重建。",
+        "target": "Attended Sysupgrade 服务器不为这台路由器的平台（target）构建镜像。",
+        "custom-build": "当前固件不是该版本的官方构建（revision 不一致），不能在线重建。"
+      },
+      "steps": {
+        "init": "已提交构建请求",
+        "queued": "正在构建队列中等待",
+        "started": "开始构建",
+        "container_setup": "正在准备 ImageBuilder",
+        "download_imagebuilder": "正在下载 ImageBuilder",
+        "validate_revision": "正在校验版本号",
+        "validate_manifest": "正在检查软件包组合",
+        "unpack_imagebuilder": "正在准备 ImageBuilder",
+        "calculate_packages_hash": "正在计算软件包",
+        "building_image": "正在生成固件镜像",
+        "signing_images": "正在签名镜像",
+        "other": "正在构建…"
+      }
+    }
   },
   "resetScreen": {
     "confirmTitle": "恢复出厂设置？",
@@ -320,6 +362,45 @@
       "power": "恢复期间不要断电。"
     },
     "confirm": "恢复出厂"
+  },
+  "backupHistory": {
+    "title": "备份历史",
+    "linkFooter": "有风险的改动之前和每周自动备份，保存在这台手机上。",
+    "auto": "自动备份",
+    "autoFooter": "应用可能断开连接的改动（网络、Wi-Fi、防火墙等）之前，先保存一份配置；同一路由器 10 分钟内最多一份。每周备份在打开 app 时和后台检查时进行（需已保存密码的路由器）。",
+    "beforeChanges": "有风险的改动之前",
+    "weekly": "每周一次",
+    "keep": "保留",
+    "keepValue": "最近 {{count}} 份",
+    "saved": "已加入备份历史",
+    "list": "备份（{{count}}）",
+    "empty": "还没有备份",
+    "local": "只保存在这台手机上，删除 app 会一并删除。需要另存时请分享备份。",
+    "pickOther": "选择要与 {{when}} 的备份对比的另一份",
+    "reasons": {
+      "before-change": "改动之前",
+      "weekly": "每周",
+      "manual": "手动备份"
+    },
+    "compareCurrent": "与当前配置对比",
+    "compareOther": "与另一份备份对比…",
+    "compareTitle": "对比备份",
+    "compareSummary": "从 {{before}} 到 {{after}}：{{count}} 个文件有变化",
+    "current": "当前",
+    "missing": "这份备份已不在手机上。",
+    "showSecrets": "显示密码和密钥",
+    "noChanges": "两份配置相同",
+    "unchanged": "未变化的文件（{{count}}）",
+    "listUnchanged": "显示文件名",
+    "hideUnchanged": "隐藏文件名",
+    "status": {
+      "added": "新文件",
+      "removed": "已删除",
+      "changed": "有改动",
+      "same": "未变化"
+    },
+    "skipped": "… {{count}} 行未变化",
+    "showAll": "再显示 {{count}} 行"
   },
   "backupFirst": {
     "title": "先备份当前配置？",
@@ -356,7 +437,7 @@
     "summaryOk": "没发现需要处理的问题。",
     "summaryIssues": "发现 {{n}} 个需要处理的问题。",
     "allClear": "常见的安全隐患都没有发现",
-    "footer": "只读取路由器的配置，不会修改任何设置。点一项可以跳到对应的设置页面去处理。",
+    "footer": "体检只读取路由器的配置。点“修复”会先列出要改的设置，确认后才改动；点一项可以跳到对应的设置页面。",
     "level": {
       "danger": "高危",
       "warn": "注意",
@@ -385,6 +466,31 @@
       "port-forward": "{{list}}。确认这些都是你需要的。",
       "release-eol": "OpenWrt {{release}} 不再有安全补丁，建议升级到新版本。",
       "clock": "和手机相差大约 {{minutes}} 分钟。时间不准会导致 HTTPS 下载（包括安装插件和更新软件包）失败。"
-    }
+    },
+    "fix": "修复",
+    "fixAll": "全部修复（{{n}}）",
+    "installKey": "装密钥",
+    "needsKey": "改为仅密钥登录前，要先把 app 的 SSH 密钥装到路由器上，免得把自己锁在外面。装好后再回来修复。",
+    "confirmTitle": "修复这个问题？",
+    "confirmAllTitle": "修复 {{n}} 个问题？",
+    "confirmLabel": "修复",
+    "change": {
+      "upnp": "关闭 UPnP（upnpd enabled = 0），并停止 miniupnpd",
+      "wps": "关闭“{{ssid}}”的 WPS",
+      "clock": "把路由器时间设为手机的时间",
+      "ntp": "开启 NTP 自动校时",
+      "wanInput": "防火墙区域 {{zone}} 的入站：接受 → 拒绝",
+      "ruleOff": "停用防火墙规则“{{name}}”（{{services}}）；规则会保留，可以再打开",
+      "sshKeyOnly": "SSH 只允许密钥登录（关闭密码登录和 root 密码登录）"
+    },
+    "consequence": {
+      "firewall": "防火墙会重新加载。",
+      "wireless": "Wi-Fi 会重启，已连接的设备会断开几秒。",
+      "ssh": "SSH 会重启，之后只接受密钥登录；app 的终端会改用密钥。",
+      "upnp": "通过 UPnP 开的端口（例如游戏机）会失效。",
+      "rollback": "如果 90 秒内 app 连不回路由器，路由器会自动撤销这些改动。"
+    },
+    "fixed": "已修复，分数 {{before}} → {{after}}",
+    "rolledBack": "改动后 app 连不回路由器，改动已自动撤销。"
   }
 }
