@@ -113,6 +113,7 @@ export const handlers: Record<string, Handler> = {
       '/usr/bin/etherwake': 10512,
       '/usr/libexec/package-manager-call': 2391,
       '/usr/sbin/dropbear': 223_648,
+      '/www/luci-static/resources/ui.js': 85_343,
       ...PROXY_FILES,
       ...(s.agent.installed ? { '/usr/sbin/routelinkd': 92_416 } : {}),
     };

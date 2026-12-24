@@ -58,7 +58,8 @@ export function TrafficChart({
 
 /**
  * One live series on a fixed scale (0..max), e.g. CPU or memory percent. Like Sparkline, each sample takes
- * one of `capacity` slots and the newest sits at the right edge, so a fresh chart grows in from the right.
+ * one of `capacity` slots and the newest sits at the right edge, so a fresh chart grows in from the right;
+ * `align="left"` anchors the first sample at the left instead (a run of known length, like a speed test).
  */
 export function LiveAreaChart({
   values,
@@ -66,6 +67,7 @@ export function LiveAreaChart({
   color,
   height = 44,
   capacity = 60,
+  align = 'right',
   testID,
 }: {
   values: readonly number[];
@@ -73,6 +75,7 @@ export function LiveAreaChart({
   color: string;
   height?: number;
   capacity?: number;
+  align?: 'left' | 'right';
   testID?: string;
 }) {
   const { colors } = useTheme();
@@ -97,7 +100,7 @@ export function LiveAreaChart({
               <Stop offset="1" stopColor={color} stopOpacity={0.02} />
             </LinearGradient>
           </Defs>
-          <G translateX={width - span} translateY={1}>
+          <G translateX={align === 'left' ? 0 : width - span} translateY={1}>
             <Path d={area} fill={`url(#${gradient})`} />
             <Path d={line} stroke={color} strokeWidth={1.75} fill="none" strokeLinejoin="round" />
           </G>

@@ -27,6 +27,8 @@ export function connect(o: { password?: string; authMode?: AuthMode; url?: strin
     authMode: o.authMode,
     http: nodeHttpClient,
     onLogin: (s) => sessions.push(s),
+    // Node's fetch streams like expo/fetch in the app (the LAN speed test's transport).
+    fetch: globalThis.fetch,
   });
   return { conn, sessions };
 }

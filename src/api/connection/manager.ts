@@ -49,6 +49,8 @@ export function getLiveConnection(
     tlsSha256: profile.tlsSha256,
     http,
     onLogin,
+    // expo/fetch (streaming) in the app; the LAN speed test needs it.
+    fetch: globalThis.fetch,
   });
   live.set(profile.id, { connection, key });
   return connection;
