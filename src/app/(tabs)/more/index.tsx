@@ -71,6 +71,14 @@ export default function More() {
             testID="more-packages"
           />
           <ListRow
+            title={t('storage:entry')}
+            icon="storage"
+            chevron
+            disabled={!hasRouter}
+            onPress={() => nav.push('/more/storage')}
+            testID="more-storage"
+          />
+          <ListRow
             title={t('more:cron')}
             icon="schedule"
             chevron

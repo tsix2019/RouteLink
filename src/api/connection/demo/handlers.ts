@@ -12,6 +12,7 @@ import { DEMO_MEM_TOTAL, demoProcStat } from './resources';
 import { DEMO_MOUNTS, demoMaintenanceWrite, demoValidateFirmware, maintenanceCommands } from './maintenance';
 import { demoIpRoute, demoKey, demoPublicKey, demoWireGuard } from './routing';
 import type { DemoState } from './state';
+import { STORAGE_FILES, storageCommands, storageHandlers } from './storage';
 import { hostapdHandler as wifiHostapd, wifiAgentHandlers, wirelessHandlers } from './wifi';
 
 type Params = Record<string, unknown>;
@@ -89,6 +90,7 @@ const files: Record<
   ...diagCommands('gateway'),
   ...maintenanceCommands,
   ...proxyCommands,
+  ...storageCommands,
   '/etc/init.d/cron': (_s, args) => (args[0] === 'reload' ? { code: 0 } : { code: 1, stderr: 'unsupported' }),
   '/etc/init.d/sqm': (s, args) => {
     if (!s.services.sqm || !['enable', 'start'].includes(args[0])) return { code: 1, stderr: 'unsupported' };
@@ -114,6 +116,7 @@ export const handlers: Record<string, Handler> = {
       '/usr/libexec/package-manager-call': 2391,
       '/usr/sbin/dropbear': 223_648,
       ...PROXY_FILES,
+      ...STORAGE_FILES,
       ...(s.agent.installed ? { '/usr/sbin/routelinkd': 92_416 } : {}),
     };
     const size = files[String(p.path)];
@@ -355,6 +358,7 @@ export const handlers: Record<string, Handler> = {
     return { result: [...list.result, ...demoProxyProcesses(s)] };
   },
   ...addonHandlers,
+  ...storageHandlers,
   'luci.getConntrackList': (s, _p, now) => demoConntrack(s, now),
   'network.rrdns.lookup': (s, p) => demoReverseDns(s, p.addrs),
   'luci.wireguard.getWgInstances': (s, _p, now) => demoWireGuard(s, now),

@@ -34,7 +34,9 @@ export type Feature =
   | 'system.sshkeys'
   | 'proxy.openclash'
   | 'proxy.ssrplus'
-  | 'proxy.passwall';
+  | 'proxy.passwall'
+  | 'storage.disks'
+  | 'storage.samba';
 
 export type CapabilityState =
   | { status: 'ok' }
@@ -163,6 +165,24 @@ const REQUIREMENTS: Record<Exclude<Feature, 'wireless'>, Requirement> = {
   'proxy.openclash': proxyPlugin('openclash', 'openclash'),
   'proxy.ssrplus': proxyPlugin('shadowsocksr', 'shadowsocksr'),
   'proxy.passwall': proxyPlugin('passwall', 'passwall'),
+  // Disks: LuCI's mount points ACL (luci-mod-system) is there without block-mount, so its binary is checked too.
+  'storage.disks': {
+    access: [
+      ubus('luci', 'getBlockDevices'),
+      ubus('luci', 'getMountPoints'),
+      uciConfig('fstab', 'write'),
+      file('/sbin/block'),
+      file('/bin/umount'),
+    ],
+    files: ['/sbin/block'],
+    packages: ['block-mount'],
+  },
+  // SMB shares: ksmbd (smaller, preferred) or Samba 4, each configured through its LuCI app's ACL.
+  'storage.samba': {
+    access: [uciConfig('ksmbd', 'write')],
+    orAccess: [[uciConfig('samba4', 'write')]],
+    packages: ['ksmbd-server', 'luci-app-ksmbd'],
+  },
 };
 
 function proxyPlugin(config: string, init: string): Requirement {
