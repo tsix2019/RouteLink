@@ -88,7 +88,7 @@
     },
     "widgets": {
       "title": "Widgets & alerts",
-      "body": "Router status, speed and devices online on your home screen; a notification when it goes down, comes back or sees a new device.",
+      "body": "Router status, speed and devices online on your home screen; a notification when it goes down, comes back, sees a new device or a watched device arrives home — plus a monthly traffic report.",
       "toastTitle": "New device",
       "toastBody": "iPhone-16-Pro joined Home",
       "now": "now"
@@ -126,17 +126,17 @@
     "s3": {
       "tag": "Traffic",
       "title": "Where the data went, device by device",
-      "body": "The plugin adds up connection tracking per device MAC — accurate even with software offloading. Charts and rankings for any period, WAN usage per day and month, CSV export."
+      "body": "The plugin adds up connection tracking per device MAC — accurate even with software offloading. Charts and rankings for any period, WAN usage per day and month, CSV export, and a monthly or weekly report."
     },
     "s4": {
       "tag": "Wi-Fi",
       "title": "Better Wi-Fi",
-      "body": "Radios, channels and transmit power at hand. A guest network in one step, shared by QR code; a channel scan that picks the least crowded channel; a security check that fixes what it finds."
+      "body": "Radios, channels and transmit power at hand. A guest network in one step, shared by QR code; a channel scan that picks the least crowded channel; fast roaming kept the same on every access point."
     },
     "s5": {
       "tag": "Network",
       "title": "When something breaks, trace it end to end",
-      "body": "One-tap diagnosis checks the phone's Wi-Fi, the access point uplink, WAN and DNS in turn. Firewall, port forwards, WireGuard, VLANs, DDNS and SQM — all editable on the phone."
+      "body": "One-tap diagnosis checks the phone's Wi-Fi, the access point uplink, WAN and DNS in turn. Speed tests to the router and the internet; firewall, WireGuard, Tailscale, ZeroTier, VLANs and SQM — all on the phone."
     },
     "s6": {
       "tag": "Terminal & AI",
@@ -202,7 +202,9 @@
       "5": "Traffic chart and online history of one device",
       "6": "Parental control by schedule, even across midnight",
       "7": "Find unknown devices and block them in one tap",
-      "8": "Rate limits and data quotas, blocked or slowed when used up"
+      "8": "Rate limits and data quotas, blocked or slowed when used up",
+      "9": "Arrival and leave notices for the devices you watch",
+      "10": "The access point and band each device is on"
     },
     "w": {
       "1": "Radios: on/off, channel, width, transmit power, country",
@@ -212,27 +214,35 @@
       "5": "Network groups: manage access points as one network",
       "6": "Signal monitor: SNR, link rate, roaming log",
       "7": "Channel scan with the least crowded channel",
-      "8": "Wi-Fi security check with one-tap fixes"
+      "8": "Wi-Fi security check with one-tap fixes",
+      "9": "Fast roaming (802.11r/k/v), aligned on every access point",
+      "10": "Multi-AP status and advice; 802.11s mesh, usteer, DAWN"
     },
     "n": {
       "1": "Interfaces, WAN and LAN settings",
-      "2": "Traffic stats and WAN usage per day and month",
+      "2": "Traffic stats, WAN usage, monthly and weekly reports",
       "3": "One-tap diagnosis from the phone to the internet",
       "4": "ping, traceroute and nslookup",
       "5": "Outage and latency records, with the cause",
-      "6": "Speed tests on the phone and the router, compared",
+      "6": "Speed tests on the phone, the router and the LAN, with live curves",
       "7": "Firewall, port forwards, routes, live connections",
-      "8": "VLANs, WireGuard, OpenVPN, DDNS, SQM, ad blocking"
+      "8": "VLANs, WireGuard, OpenVPN, DDNS, SQM, ad blocking",
+      "9": "Remote access: Tailscale and ZeroTier on the router",
+      "10": "Traffic report notifications, tap to open the report"
     },
     "m": {
       "1": "Services, processes, packages, scheduled tasks, LEDs",
       "2": "System and kernel logs — filter and share",
-      "3": "Backup and restore, online firmware upgrade, factory reset",
-      "4": "SSH terminal: key login, key bar, landscape",
+      "3": "Backup and restore, online upgrade keeping packages, factory reset",
+      "4": "SSH terminal: key login, key bar, stays connected in the background",
       "5": "AI assistant: several conversations, searchable",
       "6": "Home-screen widgets — six kinds on Android",
       "7": "Router push: Bark, Telegram, WeCom, DingTalk, Feishu and more",
-      "8": "Android live monitor: speed in a status bar chip"
+      "8": "Android live monitor: speed in a status bar chip",
+      "9": "Security checkup with one-tap fixes",
+      "10": "Storage & Sharing: mount disks, safe removal, SMB shares",
+      "11": "App Lock with Face ID, Touch ID or a fingerprint",
+      "12": "Automatic backups before risky changes and weekly; compare and restore"
     }
   },
   "plugin": {
@@ -441,8 +451,13 @@
       "l2": "Yesterday ✓",
       "add": "Add channel",
       "watched": "Watched devices",
-      "watch": "Online / offline",
-      "trust": "Trusted"
+      "watch": "Watch",
+      "trust": "Trusted",
+      "arrive": "Arrival",
+      "leave": "Leave",
+      "leaveAfter": "Gone after",
+      "min10": "10 min",
+      "min20": "20 min"
     },
     "st": {
       "title": "RouteLink settings",

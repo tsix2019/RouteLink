@@ -22,7 +22,8 @@ RouteLink is a phone app for managing OpenWrt routers, for iOS and Android, in E
 - **Safe changes**: every change goes through OpenWrt's own apply-and-confirm mechanism — if the app can't reach the router afterwards, the router undoes the change after 90 seconds. Anything that can cut connections asks first, with graded risk warnings.
 - **SSH terminal**: the router's command line inside the app; you confirm the host key on first connection and the app stops if it ever changes; installs the app's own key on the router in one tap.
 - **AI assistant**: ask about your router with your own API key (Claude, OpenAI, DeepSeek, Qwen, or a local Ollama); it asks you before changing anything.
-- **Home-screen widgets and alerts**: the current router's state, speed and devices online on your home screen (Android adds five more: speed, devices online, system, WAN and shortcuts, with ↻ to refresh on the spot); a notification when a router can't be reached, comes back, or sees a new device.
+- **Home-screen widgets and alerts**: the current router's state, speed and devices online on your home screen (Android adds five more: speed, devices online, system, WAN and shortcuts, with ↻ to refresh on the spot); a notification when a router can't be reached, comes back, sees a new device, or when a watched device arrives home or leaves, plus a monthly (optionally weekly) traffic summary.
+- **App Lock**: lock the app with Face ID, Touch ID or a fingerprint, with the device passcode always available as a fallback.
 - **Demo mode**: try everything without a router, against a built-in simulated OpenWrt.
 - **Private**: no data collection; the app talks only to the routers you add, to GitHub only when you check for updates, turn on automatic checks or install the plugin, and to the AI provider you choose once you turn the assistant on.
 
@@ -109,6 +110,7 @@ More screenshots in [docs/screenshots/en](docs/screenshots/en).
 - ✅ Parental control: block a device's internet by schedule (periods across midnight too); when a period starts, its open connections are cut as well
 - ✅ Find unknown devices: scans the whole network group, flags devices you have not trusted yet, block or trust them in one tap; the trusted list lives in the plugin (on the phone without it)
 - ✅ In a network group, devices show the access point and band they are on; kicking a device goes to its access point
+- ✅ Arrival and leave notices: turned on per device in its details, with how long a device must be gone to count as left (5–60 min) so a dozing phone's Wi-Fi causes no false alarms; with the plugin the router pushes them, without it the app checks in the background
 
 **Wi-Fi**
 
@@ -122,18 +124,21 @@ More screenshots in [docs/screenshots/en](docs/screenshots/en).
 - ✅ Signal monitor: signal, SNR, link rate and retries of every wireless device, live and history charts (history needs the plugin), roaming log, advice
 - ✅ Channel scan and advice: channel usage chart and table of nearby Wi-Fi, the least crowded channel (staggered across the access points of a group), switch in one tap
 - ✅ Wi-Fi security check: encryption rating, password strength, WPS, management frame protection, client isolation and more; fix in one tap and apply to the Wi-Fi with the same name
+- ✅ Roaming & mesh: fast roaming (802.11r/k/v) per Wi-Fi, a consistency check across the access points of the group and one tap to align them all; multi-AP status (channel, width, clients, average signal) with advice (overlapping channels, weak clients, unbalanced load and more); shows 802.11s mesh, usteer and DAWN
 
 **Network**
 
 - ✅ Interfaces with details, reconnect
-- ✅ Traffic (needs the plugin): totals and curve for any period (optionally only some hours of each day), ranking by device (internet or LAN), live rates, CSV export
+- ✅ Traffic (needs the plugin): totals and curve for any period (optionally only some hours of each day), ranking by device (internet or LAN), live rates, CSV export; rows glide into place when the sort changes or live rates update
+- ✅ Monthly and weekly traffic reports: totals and the change from the previous period, top 5 devices, a per-day chart, new devices; with the plugin also the most looked-up domains and the devices online longest. Without the plugin, nlbwmon and vnstat data are used. Step back through earlier periods and share as text
 - ✅ WAN usage (needs the plugin): per day and per month, and this billing period from a monthly reset day
 - ✅ WAN settings (DHCP, static, PPPoE, DNS, MTU) and LAN settings (address, DHCP pool; a new address is confirmed there, and undone if the app can't reach it)
 - ✅ Routing tables and static routes, live connections (names from the router's reverse DNS), firewall (port forwards, traffic rules, zones), WireGuard status
 - ✅ One-tap diagnosis: checks the phone's Wi-Fi, the access point uplink, WAN, upstream, DNS and the internet in turn, then recent stability and Wi-Fi security; a verdict and advice for each, shareable
 - ✅ Diagnostic tools: ping, traceroute, nslookup on any router of the group, IPv4 or IPv6, with a summary and the raw output
 - ✅ Outage and latency records (plugin): the router keeps probing the next hop and internet targets; latency and loss charts, availability, outages with their cause (redial, WAN down, upstream), CSV export
-- ✅ Speed test: on the phone and on the router (plugin), compared to tell Wi-Fi from the line; history, and your contracted speed to compare against
+- ✅ Speed test: on the phone and on the router (plugin), compared to tell Wi-Fi from the line; a local network test between the phone and the router (no plugin needed); live download and upload curves with average and peak; history, and your contracted speed to compare against
+- ✅ Remote access: manage Tailscale on the router (log in, start and stop, start at boot, advertise the LAN subnet, offer an exit node, see peers) and ZeroTier (join and leave networks, on/off); a warning first if the app is reaching the router through that VPN
 - ✅ VLANs: a ports × VLANs matrix for DSA bridges and swconfig switches; high-risk, and the router rolls a bad change back by itself
 - ✅ VPN: WireGuard tunnels and peers with config files and QR codes to export; OpenVPN `.ovpn` import, start and stop
 - ✅ DDNS, SQM shaping, ad blocking (adblock-fast or adblock)
@@ -148,16 +153,21 @@ More screenshots in [docs/screenshots/en](docs/screenshots/en).
 - ✅ App updates: Android downloads, verifies and installs a new version in the app, iOS opens the release page; an optional daily check (off by default)
 - ✅ Processes (stop, reload), packages (search, install, remove), scheduled tasks, LEDs, system (time zone, set the router clock, admin password)
 - ✅ Backup and restore, firmware upgrade (online for official OpenWrt and ImmortalWrt releases, or from a file), factory reset. All high-risk: a backup is offered first, a checkbox and the router's name confirm, and a full-screen page asks to keep the power on
-- ✅ SSH terminal: password or key login, host key confirmed and pinned, a key bar (Esc, Tab, Ctrl, arrows), adjustable font size, finger scrolling, landscape; installs the app's public key on the router in one tap
+- ✅ Online upgrade keeping installed packages: for official OpenWrt, the Attended Sysupgrade server builds the new firmware with your packages, with queue and build progress; the phone downloads and verifies the image before flashing
+- ✅ Automatic backups: the configuration is saved to the phone before risky changes, and optionally once a week; the history can be compared (two backups, or one against the current configuration, passwords masked by default), restored and shared
+- ✅ Security checkup: WAN input, exposed services, SSH password login, Wi-Fi encryption, WPS, UPnP, end-of-life releases, the router clock and more, scored and ranked by risk; findings that can be fixed safely have a Fix button and a Fix all, applied with apply-and-confirm
+- ✅ Storage & Sharing: mount, unmount, mount at boot and safely remove USB and other disks; SMB sharing (ksmbd or Samba 4) with on/off, workgroup and shared folders (read-only, guest access, allowed accounts), with addresses to copy
+- ✅ App Lock: unlock with Face ID, Touch ID or a fingerprint, re-locking after a delay you choose; the device passcode is always a fallback; while on, iOS blurs the app switcher and Android hides the Recents thumbnail and blocks screenshots
+- ✅ SSH terminal: password or key login, host key confirmed and pinned, a key bar (Esc, Tab, Ctrl, arrows), adjustable font size, finger scrolling, landscape; installs the app's public key on the router in one tap; stays connected in the background (Android shows an "SSH session open" notification) and reconnects once if the connection dropped while away
 - ✅ AI assistant: Claude, OpenAI, DeepSeek, Qwen, Ollama or any OpenAI-compatible service, with your own API key; looks up status, devices and logs, and asks you in the chat before changing anything (kick or block a device, change Wi-Fi, add a port forward, restart a service or the router); you choose what is sent and whether it is masked; keeps several conversations per router, which you can search, rename and delete
 - ✅ Home-screen widget (iOS, Android): the current router's state, speed and devices online; tap to open the app
   - Six on Android: router status, speed, devices online, system, WAN and shortcuts. ↻ on a widget reads the router in the background (with a saved password), and the system updates them about every half hour. Preview and add them in More → Home Screen Widgets
   - Nothing happens when adding one from the app: Xiaomi, vivo, OPPO, Huawei, Honor and similar phones do not let apps add to the home screen until "Home screen shortcuts" is allowed in RouteLink's app permissions; the app says so and opens the settings page. Adding one from the launcher's widget picker always works
-- ✅ Background alerts: a router can't be reached, comes back, or sees a new device (per router, needs a saved password)
+- ✅ Background alerts: a router can't be reached, comes back, or sees a new device (per router, needs a saved password); monthly (on by default) and weekly (off by default) traffic report summaries that open the report when tapped
 - ✅ Rate limits (plugin): per-device download and upload limits, optionally on some days at some hours only; work with software flow offloading on
 - ✅ Data quotas (plugin): daily, weekly or monthly caps per device (monthly with a reset day), a warning at 80%, blocked or slowed down when used up, a temporary pass
 - ✅ Destinations and DNS log (plugin, off by default): which addresses and domains a device talks to, searchable DNS queries; a privacy note before switching it on
-- ✅ Router push notifications (plugin): new devices, watched devices going online or offline, quota warnings, outages and recoveries, sent by the router itself to a Webhook, Bark, ServerChan, PushPlus, Telegram, WeCom, DingTalk or Feishu; the app need not be running
+- ✅ Router push notifications (plugin): new devices, watched devices arriving home or leaving, quota warnings, outages and recoveries, sent by the router itself to a Webhook, Bark, ServerChan, PushPlus, Telegram, WeCom, DingTalk or Feishu; the app need not be running
 - ✅ Android live monitor: the router's speed and online devices live in the notification shade, an alert when the router goes away; a status bar chip from Android 16 on, for a duration you choose
 
 ## Install
@@ -181,6 +191,11 @@ More screenshots in [docs/screenshots/en](docs/screenshots/en).
   | DDNS | `ddns-scripts`, `luci-app-ddns`; some providers need their own script, e.g. `ddns-scripts-cloudflare` |
   | SQM shaping | `sqm-scripts`, `luci-app-sqm` |
   | Ad blocking | `adblock-fast` and `luci-app-adblock-fast`, or `adblock` and `luci-app-adblock` |
+  | Remote access | `tailscale`, `zerotier` |
+  | Storage (mounting disks) | `block-mount`, plus `kmod-usb-storage` and a filesystem driver (e.g. `kmod-fs-exfat`) |
+  | SMB sharing | `ksmbd-server` and `luci-app-ksmbd`, or `samba4-server` and `luci-app-samba4` |
+  | Fast roaming (802.11r) | full `wpad` or `wpad-basic-mbedtls`; optionally `usteer` or DAWN for client steering |
+  | Traffic reports without the plugin | `luci-app-nlbwmon` (per device), `luci-app-vnstat2` (WAN per day) |
 
 - **Self-signed HTTPS certificates**: on first connection the app shows the certificate's fingerprint for you to confirm, then trusts only that certificate. If it ever changes, the app stops and tells you (a reset router — or someone impersonating it).
 - **HTTP** works, but the password crosses your network unencrypted; the app marks such routers as "Not encrypted". Turning on HTTPS is recommended.
@@ -246,10 +261,11 @@ The RouteLink plugin runs on the router. It records what the app needs while it 
 ## Security and privacy
 
 - Router passwords live only in the system keychain (iOS Keychain / Android Keystore) and are never logged. You can also choose not to save a password and enter it when the app starts.
+- You can turn on App Lock (Face ID, Touch ID, fingerprint); automatic backups are kept on the phone only.
 - Discovery probes never carry credentials.
 - The SSH private key the app creates lives in the keychain and never leaves the phone; only the public key goes on the router.
 - The AI assistant is off until you enter your own API key, read what it sends and agree. Then your question and the router data needed to answer it (status, device list, wireless and firewall settings, system log) go to the provider you chose. MAC addresses and public IPs are masked by default, each kind of data can be turned off, and passwords and keys are never sent. Conversations stay on the phone.
-- No analytics, no ads; the app contacts no server of its own. Speed tests reach a speed test server (Cloudflare by default); the one-tap diagnosis fetches common connectivity check addresses; GitHub is reached only when you check for updates, turn on automatic checks or install the plugin.
+- No analytics, no ads; the app contacts no server of its own. Speed tests reach a speed test server (Cloudflare by default); the one-tap diagnosis fetches common connectivity check addresses; an online upgrade that keeps packages sends the router's model, version and installed package list to OpenWrt's official sysupgrade.openwrt.org; GitHub is reached only when you check for updates, turn on automatic checks or install the plugin.
 - Test data in this repository comes only from demo mode and throw-away virtual routers (Docker / QEMU), never from real routers.
 
 ## Build from source
