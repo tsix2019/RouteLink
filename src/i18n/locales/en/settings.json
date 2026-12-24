@@ -39,7 +39,11 @@
     "onlineTitle": "{{router}} is back",
     "onlineBody": "The router can be reached again.",
     "newDeviceTitle": "New device on {{router}}",
-    "newDeviceBody": "{{name}} ({{mac}}) appeared on this router for the first time."
+    "newDeviceBody": "{{name}} ({{mac}}) appeared on this router for the first time.",
+    "reportSection": "Traffic reports",
+    "reportMonthly": "Monthly report",
+    "reportWeekly": "Weekly report",
+    "reportFooter": "A summary on the 1st of the month (and on Mondays) for the routers above whose notifications are on."
   },
   "widgets": {
     "title": "Home Screen Widgets",

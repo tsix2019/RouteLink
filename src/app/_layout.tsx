@@ -9,6 +9,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { useNotificationLinks } from '@/features/background/links';
 import { LockScreen } from '@/features/app-lock/LockScreen';
 import { useAppLockGate } from '@/features/app-lock/useAppLockGate';
 import { setupNotifications, syncBackgroundCheck } from '@/features/background/task';
@@ -96,6 +97,7 @@ const sheetOptions = (detents: number[]) =>
 
 function RootStack() {
   const { scheme, colors } = useTheme();
+  useNotificationLinks();
   useWeeklyBackup();
   const lock = useAppLockGate();
   if (lock.inline) {

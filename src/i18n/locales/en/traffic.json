@@ -105,5 +105,66 @@
     "install": "Install the RouteLink plugin to see each device's traffic.",
     "installAction": "Install",
     "dismiss": "Hide"
+  },
+  "report": {
+    "entry": "Monthly report",
+    "entryHint": "Totals, busiest devices and days, month by month",
+    "title": "Traffic report",
+    "month": "Month",
+    "week": "Week",
+    "partial": "So far: this period is not over yet.",
+    "down": "Download",
+    "up": "Upload",
+    "vsPrevious": "{{change}} on {{period}}",
+    "noPrevious": "No data for {{period}} to compare with",
+    "daily": "Per day",
+    "topDevices": "Busiest devices",
+    "newDevices": "New devices",
+    "newDevicesNone": "No device joined the network.",
+    "newDevicesNlbw": "Not seen in the previous nlbwmon period.",
+    "deviceCount_one": "{{count}} device used the network",
+    "deviceCount_other": "{{count}} devices used the network",
+    "longestOnline": "Online the longest",
+    "topDomains": "Most looked-up domains",
+    "dnsSample": "From the last {{count}} DNS lookups, since {{time}}.",
+    "dnsSampleAll": "From {{count}} DNS lookups since {{time}}.",
+    "dnsOff": "Turn on DNS logging in the plugin to see the domains.",
+    "dataSince": "No data before {{time}}.",
+    "sources": {
+      "label": "Data: {{sources}}",
+      "plugin": "RouteLink plugin",
+      "nlbwmon": "nlbwmon",
+      "vnstat": "vnstat"
+    },
+    "limited": "Without the RouteLink plugin some parts are missing (daily bars need vnstat, devices need nlbwmon; domains and online time need the plugin).",
+    "pluginCta": "Get the plugin",
+    "none": {
+      "title": "No traffic data",
+      "message": "Reports need the RouteLink router plugin (or nlbwmon / vnstat on the router).",
+      "action": "Install the plugin"
+    },
+    "empty": "No data for this period.",
+    "previousPeriod": "Earlier",
+    "nextPeriod": "Later",
+    "share": {
+      "action": "Share report",
+      "monthTitle": "{{router}} · traffic in {{period}}",
+      "weekTitle": "{{router}} · traffic {{period}}",
+      "total": "Total {{sum}} (↓ {{down}} · ↑ {{up}})",
+      "previous": "{{period}}: {{sum}} ({{change}})",
+      "busiestDay": "Busiest day: {{day}}, {{bytes}}",
+      "newDevices_one": "{{count}} new device",
+      "newDevices_other": "{{count}} new devices",
+      "footer": "— RouteLink"
+    },
+    "notify": {
+      "monthTitle": "{{router}}: {{period}} report",
+      "weekTitle": "{{router}}: weekly report {{period}}",
+      "total": "↓ {{down}} · ↑ {{up}}",
+      "totalChange": "↓ {{down}} · ↑ {{up}} ({{change}})",
+      "top": "Most: {{name}} ({{bytes}})",
+      "newDevices_one": "{{count}} new device",
+      "newDevices_other": "{{count}} new devices"
+    }
   }
 }

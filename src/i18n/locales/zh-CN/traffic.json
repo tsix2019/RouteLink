@@ -105,5 +105,66 @@
     "install": "安装 RouteLink 插件，查看每台设备的流量。",
     "installAction": "安装",
     "dismiss": "不再显示"
+  },
+  "report": {
+    "entry": "流量月报",
+    "entryHint": "按月查看总量、用得最多的设备和每天的流量",
+    "title": "流量报告",
+    "month": "月报",
+    "week": "周报",
+    "partial": "本期还没结束，以下为截至目前的数据。",
+    "down": "下载",
+    "up": "上传",
+    "vsPrevious": "比{{period}} {{change}}",
+    "noPrevious": "{{period}}没有数据，无法对比",
+    "daily": "每天流量",
+    "topDevices": "用得最多的设备",
+    "newDevices": "新设备",
+    "newDevicesNone": "没有新设备加入网络。",
+    "newDevicesNlbw": "上一个 nlbwmon 统计周期里没有出现过的设备。",
+    "deviceCount_one": "共 {{count}} 台设备用过网络",
+    "deviceCount_other": "共 {{count}} 台设备用过网络",
+    "longestOnline": "在线时间最长",
+    "topDomains": "最常访问的域名",
+    "dnsSample": "根据最近 {{count}} 条 DNS 查询（{{time}} 起）统计。",
+    "dnsSampleAll": "根据 {{time}} 以来的 {{count}} 条 DNS 查询统计。",
+    "dnsOff": "在插件里打开 DNS 记录后可以看到域名。",
+    "dataSince": "{{time}} 之前没有数据。",
+    "sources": {
+      "label": "数据来源：{{sources}}",
+      "plugin": "RouteLink 插件",
+      "nlbwmon": "nlbwmon",
+      "vnstat": "vnstat"
+    },
+    "limited": "没有 RouteLink 插件时部分内容缺失（每天的柱状图需要 vnstat，设备排行需要 nlbwmon；域名和在线时长需要插件）。",
+    "pluginCta": "安装插件",
+    "none": {
+      "title": "没有流量数据",
+      "message": "流量报告需要 RouteLink 路由器插件（或路由器上的 nlbwmon / vnstat）。",
+      "action": "安装插件"
+    },
+    "empty": "这个周期没有数据。",
+    "previousPeriod": "上一期",
+    "nextPeriod": "下一期",
+    "share": {
+      "action": "分享报告",
+      "monthTitle": "{{router}} · {{period}}流量",
+      "weekTitle": "{{router}} · {{period}} 流量",
+      "total": "总计 {{sum}}（↓ {{down}} · ↑ {{up}}）",
+      "previous": "{{period}}：{{sum}}（{{change}}）",
+      "busiestDay": "流量最多的一天：{{day}}，{{bytes}}",
+      "newDevices_one": "新设备 {{count}} 台",
+      "newDevices_other": "新设备 {{count}} 台",
+      "footer": "—— RouteLink"
+    },
+    "notify": {
+      "monthTitle": "{{router}}：{{period}}流量月报",
+      "weekTitle": "{{router}}：流量周报 {{period}}",
+      "total": "↓ {{down}} · ↑ {{up}}",
+      "totalChange": "↓ {{down}} · ↑ {{up}}（{{change}}）",
+      "top": "最多：{{name}}（{{bytes}}）",
+      "newDevices_one": "新设备 {{count}} 台",
+      "newDevices_other": "新设备 {{count}} 台"
+    }
   }
 }

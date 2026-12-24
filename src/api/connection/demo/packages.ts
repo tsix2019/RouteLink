@@ -87,6 +87,7 @@ const AVAILABLE: Row[] = [
   ['etherwake', '1.09-r6', 8_192, 'WoL client for magic packets via ethernet frames.'],
   ['luci-app-nlbwmon', '24.10.8', 28_672, 'LuCI support for the netlink bandwidth monitor.'],
   ['nlbwmon', '2023.02.02~c7616bcf-r2', 40_960, 'Netlink-based bandwidth monitor.'],
+  ['vnstat2', '2.12-r1', 61_440, 'Console-based network traffic monitor.'],
   ['tcpdump-mini', '4.99.5-r1', 186_368, 'Network monitoring and data acquisition tool (minimal version).'],
   ['iperf3', '3.17.1-r3', 25_600, 'Internet Protocol bandwidth measuring tool.'],
   ['htop', '3.3.0-r1', 133_120, 'Interactive process viewer.'],

@@ -8,6 +8,7 @@ import { diagAgentHandlers, diagCommands } from './diag';
 import { demoConntrack, demoReverseDns } from './connections';
 import { addonHandlers, demoAddonFile, demoAddonList, demoSqmDevices } from './addons';
 import { demoProxyList, demoProxyProcesses, PROXY_FILES, proxyCommands } from './proxy';
+import { reportCommands } from './report';
 import { demoZerotierRestart, REMOTE_FILES, remoteCommands } from './remote';
 import { DEMO_MEM_TOTAL, demoProcStat } from './resources';
 import { DEMO_MOUNTS, demoMaintenanceWrite, demoValidateFirmware, maintenanceCommands } from './maintenance';
@@ -90,6 +91,7 @@ const files: Record<
   ...diagCommands('gateway'),
   ...maintenanceCommands,
   ...proxyCommands,
+  ...reportCommands,
   ...remoteCommands,
   '/etc/init.d/cron': (_s, args) => (args[0] === 'reload' ? { code: 0 } : { code: 1, stderr: 'unsupported' }),
   '/etc/init.d/sqm': (s, args) => {
