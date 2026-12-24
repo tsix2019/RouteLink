@@ -32,7 +32,7 @@ export const AGENT_DATA_DAYS = 120;
 const WAN_OVERHEAD = 1.03;
 const RETENTION = { minute_hours: 48, hour_days: 90, day_days: 730, event_days: 90 };
 /** Modules of this plugin build (P2): `info.capabilities`. */
-export const DEMO_CAPABILITIES = ['traffic', 'wifi', 'latency', 'speedtest', 'limits', 'quotas', 'dns', 'notify'];
+export const DEMO_CAPABILITIES = ['traffic', 'wifi', 'latency', 'speedtest', 'limits', 'quotas', 'dns', 'notify', 'mqtt'];
 
 interface DemoMark {
   trusted: boolean;

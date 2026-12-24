@@ -5,7 +5,7 @@ import { AGENT_KEY, useAgentStatus } from '@/hooks/agent-queries';
 import { useRouterMutation, useRouterQuery } from '@/hooks/router-queries';
 
 /** P4 module of the running plugin build (`info.capabilities`). */
-export function usePluginModule(module: 'limits' | 'quotas' | 'dns' | 'notify') {
+export function usePluginModule(module: 'limits' | 'quotas' | 'dns' | 'notify' | 'mqtt') {
   const status = useAgentStatus();
   const info = status.data?.state === 'ok' ? status.data.info : undefined;
   return { info, supported: !!info?.capabilities.includes(module), loading: status.isLoading };

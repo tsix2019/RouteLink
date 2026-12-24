@@ -199,6 +199,15 @@ function AgentContent({ status }: { status: AgentStatus }) {
             onPress={() => nav.push('/more/agent/notify')}
             testID="agent-notify"
           />
+          {info.capabilities.includes('mqtt') ? (
+            <ListRow
+              icon="link"
+              title={t('control:hass.row')}
+              chevron
+              onPress={() => nav.push('/more/agent/homeassistant')}
+              testID="agent-hass"
+            />
+          ) : null}
           {info.capabilities.includes('limits') ? (
             <ListRow
               icon="speed"

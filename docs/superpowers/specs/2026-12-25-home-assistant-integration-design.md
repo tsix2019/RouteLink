@@ -1,6 +1,6 @@
-# 软路由接入 Home Assistant：方案（草案，待用户确认）
+# 软路由接入 Home Assistant：方案
 
-日期：2026-12-25。状态：只有方案，没有实现。目标：让已由 RouteLink 管理的 OpenWrt 软路由（装有 `routelinkd` 插件）把在家状态、流量、外网质量等数据送进 Home Assistant（下称 HA），并在用户愿意时由 HA 控制部分功能。
+日期：2026-12-25。状态：用户确认 HAOS + Mosquitto，按方案 A 做；第一版（只读）已实现，见 §6。目标：让已由 RouteLink 管理的 OpenWrt 软路由（装有 `routelinkd` 插件）把在家状态、流量、外网质量等数据送进 Home Assistant（下称 HA），并在用户愿意时由 HA 控制部分功能。
 
 ## 1. 现有基础
 
@@ -160,3 +160,24 @@ routelinkd 作为 MQTT 客户端连到 HA 的 broker（通常是 HA 的 Mosquitt
 9. 能否接受 routelinkd 增加 libmosquitto 依赖，还是希望做成单独的可选包？
 10. 实体名称用中文还是英文（默认跟随插件推送语言设置）？
 11. 想先要 P0 的 webhook 事件，还是直接做 MQTT？
+
+## 6. 第一版实现（方案 A，只读）
+
+与 §2 的差异和定下来的细节：
+
+- **不依赖 libmosquitto**：routelinkd 自带精简的 MQTT 3.1.1 客户端（`core/mqtt.c` 编解码，`sys/mqtt.c` 在 uloop 里收发；只用 QoS 0，保活 60 秒，断线按 5/10/30/60 秒重连，发送缓冲上限 1 MB）。明文 TCP，没有 TLS，只用于局域网 broker。broker 地址是主机名时用系统解析器（阻塞，dnsmasq 本地很快）。
+- **发现与状态**（`core/ha.c` 纯函数，`sys/hass.c` 取数据并发送）：
+  - 节点 `routelink_<id>`，id 默认取 LAN 接口 MAC（`option node_id` 可覆盖）。
+  - 遗嘱 `<base>/<id>/status` = `offline`；连上后为 `online`。
+  - 路由器：外网连通（探测开启时）、WAN 上下行速率（Mbit/s）、今日上下行（MB）、在线设备数、每个探测目标的延迟和丢包（最近 1 分钟 6 次探测）、`event` 实体。
+  - 设备：`device_tracker`（`source_type: router`，沿用离家延迟，默认 10 分钟，关注设备用各自的 `leave_after`）、上下行速率、今日用量、本机做 AP 时的信号；属性含 IP、主机名、接口、最后出现时间。HA 设备带 `connections: [["mac", …]]`，`via_device` 指向路由器。
+  - 状态每次采样后发送，最多每 10 秒一次；只发变化的内容；全部 retained。
+  - 每轮把"应有的 retained 消息"与已发的对比，不再需要的发空消息清除。订阅 `<prefix>/+/<node>/+/config`，把以前运行留下、现在不需要的发现配置也清掉。订阅 `<prefix>/status`，HA 重启（birth `online`）后全部重发。
+  - 事件：新设备、关注设备到家/离家、配额预警/超限、断网恢复，立即发到 `<base>/<id>/event`（`event_type` + 详情），不经过推送的一分钟合并。
+- **设备范围**：`option devices` = `marked`（受信任或关注，默认）| `watched` | `all`（最多 128 台）| `selected`；`config device` 的 `option ha '1'/'0'` 单独覆盖。
+- **接口**：ubus `routelink.mqtt_status`（ACL 读权限），`info.capabilities` 含 `mqtt`，`modules` 在开启时含 `mqtt`。API 版本不变。
+- **App**：更多 → 路由器插件 → Home Assistant（开关、服务器、端口、账号、设备范围、高级：主题前缀/发现前缀/路由器 ID、连接状态）；演示模式有模拟实现。单台设备的显示/隐藏暂时只在 LuCI 里设置。
+- **LuCI**：服务 → RouteLink → Home Assistant，含单台设备的显示/隐藏。
+- **测试**：`tests/test_mqtt.c`、`tests/test_ha.c`（ASan/UBSan）；用 Docker 测试路由器 + Mosquitto 端到端验证了连接、发现、状态、事件、重启时的离线/在线和遗留实体清理；App 有服务和界面测试。
+
+没做的（下一步）：HA 端的控制（禁止上网、限速开关、配额放行、测速按钮），要先定"禁止上网"统一用哪种机制（§2 方案 A 最后一点）；TLS；App 设备详情页里的单台设备显示/隐藏。
