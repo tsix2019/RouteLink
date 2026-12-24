@@ -437,7 +437,7 @@
     "summaryOk": "Nothing needs your attention.",
     "summaryIssues": "{{n}} issue(s) need your attention.",
     "allClear": "None of the common security problems were found",
-    "footer": "Only reads the router’s configuration; nothing is changed. Tap an item to open the screen that fixes it.",
+    "footer": "The checkup only reads the router's settings. Fix lists what it will change and asks first; tap an item to open its settings page.",
     "level": {
       "danger": "High risk",
       "warn": "Attention",
@@ -466,6 +466,31 @@
       "port-forward": "{{list}}. Make sure you still need them.",
       "release-eol": "OpenWrt {{release}} is end of life; upgrade to a newer release.",
       "clock": "It is about {{minutes}} min off from your phone. A wrong clock breaks HTTPS downloads, including plugin installs and package updates."
-    }
+    },
+    "fix": "Fix",
+    "fixAll": "Fix all ({{n}})",
+    "installKey": "Install key",
+    "needsKey": "Key-only login needs the app's SSH key on the router first, so you don't lock yourself out. Install it, then come back.",
+    "confirmTitle": "Fix this issue?",
+    "confirmAllTitle": "Fix {{n}} issues?",
+    "confirmLabel": "Fix",
+    "change": {
+      "upnp": "Turn off UPnP (upnpd enabled = 0) and stop miniupnpd",
+      "wps": "Turn off WPS on “{{ssid}}”",
+      "clock": "Set the router's clock to the phone's time",
+      "ntp": "Turn on NTP time sync",
+      "wanInput": "Firewall zone {{zone}}, input: accept → reject",
+      "ruleOff": "Turn off firewall rule “{{name}}” ({{services}}); it is kept and can be turned back on",
+      "sshKeyOnly": "SSH: key login only (password and root password login off)"
+    },
+    "consequence": {
+      "firewall": "The firewall reloads.",
+      "wireless": "Wi-Fi restarts; connected devices drop for a few seconds.",
+      "ssh": "SSH restarts and then only accepts keys; the app's terminal switches to its key.",
+      "upnp": "Devices that opened ports through UPnP (game consoles, for example) lose them.",
+      "rollback": "If the app can't reach the router within 90 seconds, the router undoes these changes."
+    },
+    "fixed": "Fixed. Score {{before}} → {{after}}",
+    "rolledBack": "The app couldn't reach the router afterwards, so the changes were undone."
   }
 }

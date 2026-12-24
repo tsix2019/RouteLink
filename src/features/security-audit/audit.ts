@@ -1,5 +1,6 @@
 import type { AuditSnapshot } from '@/api/services/security-audit';
-import { parsePortRange } from '@/api/services/firewall';
+import { parsePortRange, type Firewall, type FirewallZone, type TrafficRule } from '@/api/services/firewall';
+import type { UciSection } from '@/api/uci';
 import { rateEncryption } from '@/features/wifi-tools/security';
 
 /** Router security checkup: what a home router is most often left open to, from read-only config. */
@@ -63,6 +64,43 @@ function sensitivePorts(destPort: string | undefined): number[] {
   return [...hits];
 }
 
+/** Zones that face the internet: masquerading ones, and the one named wan. */
+export const wanZoneNames = (fw: Firewall) =>
+  new Set(fw.zones.filter((z) => z.masq || z.name === 'wan').map((z) => z.name));
+
+/** Internet-facing zones whose input policy lets everything in to the router. */
+export const openWanZones = (fw: Firewall): FirewallZone[] => {
+  const wan = wanZoneNames(fw);
+  return fw.zones.filter((z) => wan.has(z.name) && z.input.toUpperCase() === 'ACCEPT');
+};
+
+/** Enabled rules that let the internet reach a sensitive service on the router, with the ports each opens. */
+export function exposingRules(fw: Firewall): { rule: TrafficRule; ports: number[] }[] {
+  const wan = wanZoneNames(fw);
+  const hits: { rule: TrafficRule; ports: number[] }[] = [];
+  for (const r of fw.rules) {
+    const fromWan = r.src === '*' || (r.src !== undefined && wan.has(r.src));
+    // No dest: traffic to the router itself, where these services run.
+    if (!r.enabled || !fromWan || r.dest !== undefined || r.target.toUpperCase() !== 'ACCEPT') continue;
+    const ports = sensitivePorts(r.destPort);
+    if (ports.length) hits.push({ rule: r, ports: ports.sort((a, b) => a - b) });
+  }
+  return hits;
+}
+
+export const serviceLabel = (port: number) => `${SENSITIVE[port]} (${port})`;
+
+/** dropbear instances that are on and accept passwords (its defaults: PasswordAuth and RootPasswordAuth on). */
+export const passwordSshServers = (dropbear: UciSection[]) =>
+  dropbear.filter(
+    (d) =>
+      d['.type'] === 'dropbear' &&
+      d.enable !== '0' &&
+      d.PasswordAuth !== 'off' &&
+      d.PasswordAuth !== '0' &&
+      d.RootPasswordAuth !== 'off',
+  );
+
 const LEVEL_COST: Record<FindingLevel, number> = { danger: 30, warn: 10, info: 0 };
 const LEVEL_ORDER: Record<FindingLevel, number> = { danger: 0, warn: 1, info: 2 };
 
@@ -74,8 +112,8 @@ export function auditRouter(s: AuditSnapshot): AuditResult {
   if (s.firewall) {
     checked += 3;
     const fw = s.firewall;
-    const wan = new Set(fw.zones.filter((z) => z.masq || z.name === 'wan').map((z) => z.name));
-    const openZones = fw.zones.filter((z) => wan.has(z.name) && z.input.toUpperCase() === 'ACCEPT');
+    const wan = wanZoneNames(fw);
+    const openZones = openWanZones(fw);
     if (openZones.length) {
       sshExposed = true;
       findings.push({
@@ -86,20 +124,14 @@ export function auditRouter(s: AuditSnapshot): AuditResult {
       });
     }
 
-    const exposed = new Set<number>();
-    for (const r of fw.rules) {
-      const fromWan = r.src === '*' || (r.src !== undefined && wan.has(r.src));
-      // No dest: traffic to the router itself, where these services run.
-      if (!r.enabled || !fromWan || r.dest !== undefined || r.target.toUpperCase() !== 'ACCEPT') continue;
-      for (const port of sensitivePorts(r.destPort)) exposed.add(port);
-    }
+    const exposed = new Set(exposingRules(fw).flatMap((h) => h.ports));
     if (exposed.has(22)) sshExposed = true;
     if (exposed.size) {
       const ports = [...exposed].sort((a, b) => a - b);
       findings.push({
         id: 'wan-service',
         level: 'danger',
-        params: { services: ports.map((p) => `${SENSITIVE[p]} (${p})`).join(', ') },
+        params: { services: ports.map(serviceLabel).join(', ') },
         fix: '/network/firewall',
       });
     }
@@ -120,9 +152,7 @@ export function auditRouter(s: AuditSnapshot): AuditResult {
 
   if (s.dropbear && sshExposed) {
     checked += 1;
-    const servers = s.dropbear.filter((d) => d['.type'] === 'dropbear' && d.enable !== '0');
-    // dropbear's defaults: PasswordAuth and RootPasswordAuth on.
-    if (servers.some((d) => d.PasswordAuth !== 'off' && d.PasswordAuth !== '0' && d.RootPasswordAuth !== 'off')) {
+    if (passwordSshServers(s.dropbear).length) {
       findings.push({ id: 'ssh-password', level: 'danger', params: {} });
     }
   }

@@ -437,7 +437,7 @@
     "summaryOk": "没发现需要处理的问题。",
     "summaryIssues": "发现 {{n}} 个需要处理的问题。",
     "allClear": "常见的安全隐患都没有发现",
-    "footer": "只读取路由器的配置，不会修改任何设置。点一项可以跳到对应的设置页面去处理。",
+    "footer": "体检只读取路由器的配置。点“修复”会先列出要改的设置，确认后才改动；点一项可以跳到对应的设置页面。",
     "level": {
       "danger": "高危",
       "warn": "注意",
@@ -466,6 +466,31 @@
       "port-forward": "{{list}}。确认这些都是你需要的。",
       "release-eol": "OpenWrt {{release}} 不再有安全补丁，建议升级到新版本。",
       "clock": "和手机相差大约 {{minutes}} 分钟。时间不准会导致 HTTPS 下载（包括安装插件和更新软件包）失败。"
-    }
+    },
+    "fix": "修复",
+    "fixAll": "全部修复（{{n}}）",
+    "installKey": "装密钥",
+    "needsKey": "改为仅密钥登录前，要先把 app 的 SSH 密钥装到路由器上，免得把自己锁在外面。装好后再回来修复。",
+    "confirmTitle": "修复这个问题？",
+    "confirmAllTitle": "修复 {{n}} 个问题？",
+    "confirmLabel": "修复",
+    "change": {
+      "upnp": "关闭 UPnP（upnpd enabled = 0），并停止 miniupnpd",
+      "wps": "关闭“{{ssid}}”的 WPS",
+      "clock": "把路由器时间设为手机的时间",
+      "ntp": "开启 NTP 自动校时",
+      "wanInput": "防火墙区域 {{zone}} 的入站：接受 → 拒绝",
+      "ruleOff": "停用防火墙规则“{{name}}”（{{services}}）；规则会保留，可以再打开",
+      "sshKeyOnly": "SSH 只允许密钥登录（关闭密码登录和 root 密码登录）"
+    },
+    "consequence": {
+      "firewall": "防火墙会重新加载。",
+      "wireless": "Wi-Fi 会重启，已连接的设备会断开几秒。",
+      "ssh": "SSH 会重启，之后只接受密钥登录；app 的终端会改用密钥。",
+      "upnp": "通过 UPnP 开的端口（例如游戏机）会失效。",
+      "rollback": "如果 90 秒内 app 连不回路由器，路由器会自动撤销这些改动。"
+    },
+    "fixed": "已修复，分数 {{before}} → {{after}}",
+    "rolledBack": "改动后 app 连不回路由器，改动已自动撤销。"
   }
 }

@@ -31,6 +31,8 @@ export interface TimeSettings {
   /** Router minus phone, seconds. */
   offsetSec: number;
   ntp: boolean;
+  /** The uci `timeserver` section (OpenWrt names it `ntp`); null when there is none. */
+  ntpSection: string | null;
 }
 
 /**
@@ -59,6 +61,7 @@ export async function getTimeSettings(
     localTime: local,
     offsetSec: routerTime - phoneNowSec,
     ntp: ntp?.enabled !== '0',
+    ntpSection: ntp?.['.name'] ?? null,
   };
 }
 
