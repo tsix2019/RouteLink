@@ -73,6 +73,17 @@ export default function Traffic() {
         setNow(new Date());
         return status.refetch();
       }}>
+      {/* Outside the gate: without the plugin the report may still come from nlbwmon or vnstat. */}
+      <ListSection>
+        <ListRow
+          title={t('traffic:report.entry')}
+          subtitle={t('traffic:report.entryHint')}
+          icon="calendar"
+          chevron
+          onPress={() => nav.push('/network/traffic/report')}
+          testID="traffic-report"
+        />
+      </ListSection>
       <AgentGate>
         {(info) => (
           <TrafficContent

@@ -11,9 +11,9 @@ import { checkRouters } from './check';
 export const CHECK_TASK = 'routelink-router-check';
 export const CHANNEL = 'router-alerts';
 
-export async function notify(title: string, body: string): Promise<void> {
+export async function notify(title: string, body: string, data?: Record<string, unknown>): Promise<void> {
   await Notifications.scheduleNotificationAsync({
-    content: { title, body },
+    content: { title, body, ...(data ? { data } : {}) },
     // Immediate; on Android through the alerts channel.
     trigger: Platform.OS === 'android' ? { channelId: CHANNEL } : null,
   });

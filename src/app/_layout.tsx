@@ -9,6 +9,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { useNotificationLinks } from '@/features/background/links';
 import { setupNotifications, syncBackgroundCheck } from '@/features/background/task';
 import { ActiveRouterProvider } from '@/features/routers/ActiveRouterProvider';
 import { useAutoUpdateCheck } from '@/features/update/useAutoUpdateCheck';
@@ -88,6 +89,7 @@ const sheetOptions = (detents: number[]) =>
 
 function RootStack() {
   const { scheme, colors } = useTheme();
+  useNotificationLinks();
   return (
     <View style={[styles.flex, { backgroundColor: colors.background }]}>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />

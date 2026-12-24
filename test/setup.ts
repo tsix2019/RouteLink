@@ -4,7 +4,6 @@
 jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
 // eslint-disable-next-line @typescript-eslint/no-require-imports -- jest.mock factories cannot use import
 jest.mock('react-native-worklets', () => require('react-native-worklets/src/mock'));
-// eslint-disable-next-line @typescript-eslint/no-require-imports -- jest.mock factories cannot use import
 jest.mock('react-native-reanimated', () => ({
   // eslint-disable-next-line @typescript-eslint/no-require-imports -- jest.mock factories cannot use import
   ...require('react-native-reanimated/mock'),

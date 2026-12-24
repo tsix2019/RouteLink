@@ -36,6 +36,9 @@ interface SettingsData {
   terminalFontSize: number;
   /** Routers the background check watches (offline, back online, new devices). */
   notifyRouters: string[];
+  /** Traffic report notifications for the watched routers: on the 1st of the month, and on Mondays. */
+  reportMonthly: boolean;
+  reportWeekly: boolean;
   /** Look for a new app version at most once a day (off: only when asked). */
   updateAutoCheck: boolean;
   /** Last successful look for a new version (ms), 0 for never. */
@@ -65,6 +68,8 @@ export const DEFAULT_SETTINGS: SettingsData = {
   // OpenWrt's 53-column banner fits a phone at 12.
   terminalFontSize: 12,
   notifyRouters: [],
+  reportMonthly: true,
+  reportWeekly: false,
   updateAutoCheck: false,
   updateCheckedAt: 0,
   updateLatest: null,
@@ -109,6 +114,8 @@ export const useSettings = create<SettingsState>()(
         dismissedAgentCard,
         terminalFontSize,
         notifyRouters,
+        reportMonthly,
+        reportWeekly,
         updateAutoCheck,
         updateCheckedAt,
         updateLatest,
@@ -124,6 +131,8 @@ export const useSettings = create<SettingsState>()(
         dismissedAgentCard,
         terminalFontSize,
         notifyRouters,
+        reportMonthly,
+        reportWeekly,
         updateAutoCheck,
         updateCheckedAt,
         updateLatest,
