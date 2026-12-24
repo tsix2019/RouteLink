@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 
 import { fail, ok } from '../../../test/fixture-connection';
 import { OPKG_CALL, packageRouter, type RouterSetup } from '../../../test/package-router';
-import { installAgent, type InstallDeps, type InstallStep } from './install';
+import { diagnoseFeedFailure, installAgent, type InstallDeps, type InstallStep } from './install';
 import { MANIFEST_URL } from './manifest';
 
 const PACKAGES = ['routelinkd', 'luci-app-routelink', 'luci-i18n-routelink-zh-cn'];
@@ -32,7 +32,7 @@ const helperOut = (code: number, stdout = '', stderr = '') => JSON.stringify({ c
 
 interface Setup extends RouterSetup {
   /** Helper result for `install`; default success. */
-  install?: (argv: string[]) => string;
+  install?: (argv: string[], ctx: { updated: boolean }) => string;
   update?: string;
   /** How many status checks fail before the plugin answers. */
   slowStart?: number;
@@ -48,6 +48,7 @@ function harness(o: Setup = {}) {
   const apk = o.apk ?? false;
   const conn = packageRouter(o);
   let installed = false;
+  let updated = false;
   let checks = 0;
   conn.override('file.write', o.writeFails ? fail('PERMISSION_DENIED') : ok({}));
   conn.override('routelink.info', () => {
@@ -58,8 +59,11 @@ function harness(o: Setup = {}) {
   });
   conn.override('file.stat.usr-sbin-routelinkd', () => (installed ? ok({ type: 'file' }) : fail('NOT_FOUND')));
   conn.onCgiExec((argv) => {
-    if (argv[1] === 'update') return o.update ?? helperOut(0);
-    const out = o.install ? o.install(argv) : helperOut(0, 'Installing');
+    if (argv[1] === 'update') {
+      updated = true;
+      return o.update ?? helperOut(0);
+    }
+    const out = o.install ? o.install(argv, { updated }) : helperOut(0, 'Installing');
     if (JSON.parse(out).code === 0) installed = true;
     return out;
   });
@@ -125,17 +129,57 @@ describe('installAgent', () => {
     });
   });
 
-  it('updates the package lists first when there are none', async () => {
+  it('does not touch the package lists when the dependencies are already installed', async () => {
     const h = harness({ lists: false });
-    await installAgent(h.deps);
-    expect(names(h.steps).slice(0, 6)).toEqual(['detect', 'manifest', 'download0', 'download1', 'download2', 'lists']);
-    expect(h.conn.execs[0].slice(1)).toEqual(['update']);
+    await expect(installAgent(h.deps)).resolves.toMatchObject({ step: 'done' });
+    expect(names(h.steps)).not.toContain('lists');
+    expect(h.conn.execs.some((a) => a[1] === 'update')).toBe(false);
+  });
+
+  const needsDeps = (argv: string[], ctx: { updated: boolean }) =>
+    ctx.updated
+      ? helperOut(0, 'Installing')
+      : helperOut(
+          255,
+          '',
+          ' * satisfy_dependencies_for: Cannot satisfy the following dependencies for routelinkd:\n * \tkmod-ifb\n * opkg_install_cmd: Cannot install package routelinkd.',
+        );
+
+  it('updates the lists when a dependency is missing, then uploads and installs again', async () => {
+    const h = harness({ lists: false, install: needsDeps });
+    await expect(installAgent(h.deps)).resolves.toMatchObject({ step: 'done' });
+    expect(names(h.steps).slice(5, 10)).toEqual(['upload0', 'install0', 'lists', 'upload0', 'install0']);
+    expect(h.conn.execs.map((a) => a[1])).toEqual(['install', 'update', 'install', 'install', 'install']);
+  });
+
+  it('updates stale lists when a dependency fails to download', async () => {
+    const h = harness({
+      install: (argv, ctx) =>
+        ctx.updated
+          ? helperOut(0, 'Installing')
+          : helperOut(
+              255,
+              '',
+              'Downloading https://downloads.openwrt.org/x/kmod-ifb_6.6.86-r1.ipk\nwget returned 8.\nFailed to download kmod-ifb',
+            ),
+    });
+    await expect(installAgent(h.deps)).resolves.toMatchObject({ step: 'done' });
+    expect(names(h.steps)).toContain('lists');
+  });
+
+  it('carries on when one feed fails but the others had what was needed', async () => {
+    const h = harness({
+      lists: false,
+      install: needsDeps,
+      update: helperOut(255, '', 'Failed to download the package list from https://dl.openwrt.ai/kmods'),
+    });
+    await expect(installAgent(h.deps)).resolves.toMatchObject({ step: 'done' });
   });
 
   it('passes the dummy argument 23.05 needs for update', async () => {
-    const h = harness({ release: '23.05.6', helper: OPKG_CALL, lists: false });
+    const h = harness({ release: '23.05.6', helper: OPKG_CALL, lists: false, install: needsDeps });
     await installAgent(h.deps);
-    expect(h.conn.execs[0]).toEqual([OPKG_CALL, 'update', '-q']);
+    expect(h.conn.execs[1]).toEqual([OPKG_CALL, 'update', '-q']);
   });
 
   it('trusts the signing key before installing apk packages, and only then', async () => {
@@ -219,9 +263,39 @@ describe('installAgent', () => {
       expect((await failure({ writeFails: true })).result).toMatchObject({ reason: 'upload' });
     });
 
-    it('lists', async () => {
-      const { result } = await failure({ lists: false, update: helperOut(255, '', 'Failed to download') });
-      expect(result).toMatchObject({ reason: 'lists', detail: 'Failed to download' });
+    it('lists, with the update output and what is missing', async () => {
+      const { result } = await failure({
+        lists: false,
+        update: helperOut(
+          255,
+          '',
+          'Failed to download the package list from https://dl.openwrt.ai/releases/24.10/Packages',
+        ),
+        install: () =>
+          helperOut(
+            255,
+            '',
+            ' * satisfy_dependencies_for: Cannot satisfy the following dependencies for routelinkd:\n * \tkmod-ifb\n * opkg_install_cmd: Cannot install package routelinkd.',
+          ),
+      });
+      expect(result).toMatchObject({
+        reason: 'lists',
+        detail: 'Failed to download the package list from https://dl.openwrt.ai/releases/24.10/Packages',
+        missing: ['kmod-ifb'],
+      });
+    });
+
+    it('dependencies when the lists updated but still lack a package', async () => {
+      const { result } = await failure({
+        lists: false,
+        install: () =>
+          helperOut(
+            255,
+            '',
+            ' * satisfy_dependencies_for: Cannot satisfy the following dependencies for routelinkd:\n * \tkmod-ifb\n * opkg_install_cmd: Cannot install package routelinkd.',
+          ),
+      });
+      expect(result).toMatchObject({ reason: 'dependencies', detail: 'kmod-ifb', missing: ['kmod-ifb'] });
     });
 
     it('dependencies, naming what is missing (opkg and apk wording)', async () => {
@@ -259,5 +333,24 @@ describe('installAgent', () => {
     it('verify', async () => {
       expect((await failure({ neverStarts: true })).result).toMatchObject({ reason: 'verify' });
     });
+  });
+});
+
+describe('diagnoseFeedFailure', () => {
+  const url = 'Downloading https://dl.openwrt.ai/releases/24.10/packages/mipsel_24kc/packages/Packages.gz\n';
+  it.each([
+    ['Failed to resolve hostname', 'dns'],
+    ["wget: bad address 'dl.openwrt.ai'", 'dns'],
+    ['Connection error: Invalid SSL certificate', 'tls'],
+    ['Failed to establish connection', 'unreachable'],
+    ['Connection timed out', 'unreachable'],
+    ['HTTP error 404', 'http'],
+    ['*** Failed to download the package list from https://dl.openwrt.ai/x', 'unknown'],
+  ])('%s → %s', (line, problem) => {
+    expect(diagnoseFeedFailure(url + line)).toMatchObject({ problem, host: 'dl.openwrt.ai' });
+  });
+
+  it('keeps the HTTP status', () => {
+    expect(diagnoseFeedFailure('HTTP error 404')).toEqual({ problem: 'http', status: '404' });
   });
 });

@@ -104,7 +104,7 @@
     "title": "Install the plugin on {{name}}?",
     "consequences": {
       "packages": "Three packages are installed on the router: the service, its LuCI pages and their Chinese translation.",
-      "dependencies": "The router downloads missing dependencies from the official OpenWrt servers.",
+      "dependencies": "Missing dependencies are installed from the router’s own package feeds, which needs the router to be online.",
       "rpcd": "rpcd reloads while installing; an open LuCI page may need a refresh."
     },
     "confirm": "Install",
@@ -123,7 +123,7 @@
     "doneMessage": "Traffic statistics start now; history builds up from here.",
     "finish": "Done",
     "retry": "Try Again",
-    "manual": "Manual Installation",
+    "manual": "Manual install",
     "failed": {
       "router": "Couldn't reach the router.",
       "not-root": "Installing needs the root account. Sign in as root and try again.",
@@ -134,10 +134,21 @@
       "download": "The download failed. Check the phone's internet connection, or set a download mirror.",
       "checksum": "A downloaded file was damaged. Try again, or use another mirror.",
       "upload": "Couldn't copy the packages to the router.",
-      "lists": "The router couldn't update its package lists. It needs internet access.",
+      "lists": "The router couldn’t download the package lists, so the plugin’s dependencies can’t be installed.",
       "dependencies": "The router couldn't install what the plugin needs: {{detail}}. It needs internet access.",
       "install": "The package manager reported an error.",
       "verify": "The packages are installed, but the plugin didn't start."
-    }
+    },
+    "missing": "Missing: {{list}}",
+    "viewLog": "View full log",
+    "log": "Install log",
+    "feed": {
+      "dns": "The router can’t resolve {{host}}. Check its DNS settings and internet connection.",
+      "tls": "The HTTPS connection to {{host}} failed. Usually the router’s clock is wrong, or the certificate bundle (ca-bundle) is missing.",
+      "unreachable": "The router can’t reach {{host}}. Make sure it is online; feeds of third-party firmware can be slow or blocked in some regions, so switching the router to a mirror may help.",
+      "http": "The feed returned an error (HTTP {{status}}); the firmware’s feed address may be outdated. Try a mirror.",
+      "unknown": "Make sure the router is online, then try again."
+    },
+    "feedHost": "the package feed"
   }
 }

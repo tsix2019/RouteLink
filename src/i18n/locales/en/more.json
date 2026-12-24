@@ -350,5 +350,41 @@
     "failed": "Did not start: {{message}}",
     "elapsed": "Elapsed {{time}}",
     "close": "Close"
+  },
+  "security": {
+    "title": "Security checkup",
+    "summaryOk": "Nothing needs your attention.",
+    "summaryIssues": "{{n}} issue(s) need your attention.",
+    "allClear": "None of the common security problems were found",
+    "footer": "Only reads the router’s configuration; nothing is changed. Tap an item to open the screen that fixes it.",
+    "level": {
+      "danger": "High risk",
+      "warn": "Attention",
+      "info": "Note"
+    },
+    "findingTitle": {
+      "wan-input-open": "The router is open to the internet",
+      "wan-service": "Management services are open to the internet",
+      "ssh-password": "SSH is reachable from the internet with password login",
+      "wifi-open": "A Wi-Fi network is unencrypted or uses broken encryption",
+      "wifi-weak": "A Wi-Fi network uses weak encryption",
+      "wps": "WPS is on",
+      "upnp": "UPnP is on",
+      "port-forward": "{{n}} port forward(s)",
+      "release-eol": "This firmware no longer gets security updates",
+      "clock": "The router’s clock is wrong"
+    },
+    "findingDetail": {
+      "wan-input-open": "Firewall zone {{zones}} accepts input, so every service on the router is reachable from the internet. Set it back to reject.",
+      "wan-service": "Firewall rules allow from the internet: {{services}}. Turn these rules off unless you need remote access.",
+      "ssh-password": "Anyone on the internet can try passwords for root. Use key login only, or don’t expose SSH.",
+      "wifi-open": "{{ssids}}: anyone can join or easily crack it.",
+      "wifi-weak": "{{ssids}}: WPA/TKIP-era encryption; switch to WPA2 or WPA3.",
+      "wps": "{{ssids}}: WPS has known attacks; turn it off if you don’t use it.",
+      "upnp": "Devices on your network can open ports on the router by themselves. Turn it off unless something needs it (e.g. game consoles).",
+      "port-forward": "{{list}}. Make sure you still need them.",
+      "release-eol": "OpenWrt {{release}} is end of life; upgrade to a newer release.",
+      "clock": "It is about {{minutes}} min off from your phone. A wrong clock breaks HTTPS downloads, including plugin installs and package updates."
+    }
   }
 }
