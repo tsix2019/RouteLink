@@ -201,7 +201,8 @@ export function DevicesCard({ clients }: { clients?: Client[] }) {
 const styles = StyleSheet.create({
   skeleton: { gap: spacing.s },
   status: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  legend: { flexDirection: 'row', gap: spacing.xl },
+  // Wraps instead of clipping the upload rate in a narrow column (a foldable held like a book).
+  legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.xl, rowGap: spacing.s },
   legendItem: { gap: 2 },
   legendLabel: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   devices: { flexDirection: 'row', alignItems: 'center', gap: spacing.xl },
