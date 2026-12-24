@@ -1,8 +1,11 @@
+import { useEffect } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { AppText } from '@/ui/AppText';
 import { Sparkline } from '@/ui/charts/Sparkline';
 import { Icon } from '@/ui/Icon';
+import { valueTiming } from '@/ui/motion';
 import { useTheme } from '@/ui/theme/ThemeProvider';
 import { spacing } from '@/ui/theme/tokens';
 import { formatBitRate, formatBytes } from '@/utils/format';
@@ -55,16 +58,24 @@ export function DeviceTrafficRow({
           </AppText>
           <AppText variant="footnote" style={{ color: colors.chartUp }}>{`↑ ${formatBytes(tx)}`}</AppText>
         </View>
-        <View style={[styles.track, { backgroundColor: colors.fill }]}>
-          <View
-            style={[
-              styles.bar,
-              { width: `${Math.max(1, Math.min(100, share * 100))}%`, backgroundColor: colors.chartDown },
-            ]}
-          />
-        </View>
+        <ShareBar share={share} color={colors.chartDown} track={colors.fill} />
       </View>
     </Pressable>
+  );
+}
+
+/** The share bar grows or shrinks to a new value (another sort, more data) instead of jumping. */
+function ShareBar({ share, color, track }: { share: number; color: string; track: string }) {
+  const pct = Math.max(1, Math.min(100, share * 100));
+  const width = useSharedValue(pct);
+  useEffect(() => {
+    width.set(withTiming(pct, valueTiming));
+  }, [pct, width]);
+  const bar = useAnimatedStyle(() => ({ width: `${width.get()}%` }));
+  return (
+    <View style={[styles.track, { backgroundColor: track }]}>
+      <Animated.View style={[styles.bar, { backgroundColor: color }, bar]} />
+    </View>
   );
 }
 

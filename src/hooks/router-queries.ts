@@ -1,4 +1,4 @@
-import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueries, useQuery, useQueryClient, type UseQueryOptions } from '@tanstack/react-query';
 import { useIsFocused } from 'expo-router';
 
 import { detectCapabilities } from '@/api/capabilities';
@@ -25,6 +25,12 @@ export interface RouterQueryOptions<T = unknown, S = T> {
   select?: (data: T) => S;
   /** How long an unused result stays cached; 0 for one-off data such as keys made for one form. */
   gcTime?: number;
+  /**
+   * What to show while the data for a changed key loads: given the result for the previous key (of the
+   * same router; `key` without the router id), return it, or something derived from it, to keep it on
+   * screen, or undefined for the usual loading state.
+   */
+  placeholderData?: (previous: T, previousKey: readonly unknown[]) => T | undefined;
 }
 
 /** Query scoped to the active router: the key starts with its id, so routers never share data. */
@@ -57,6 +63,12 @@ export function useMemberQuery<T, S = T>(
     staleTime: o.staleTime,
     select: o.select,
     gcTime: o.gcTime,
+    placeholderData: (o.placeholderData
+      ? (previous: T | undefined, previousQuery?: { queryKey: readonly unknown[] }) =>
+          previous !== undefined && previousQuery && previousQuery.queryKey[0] === (routerId ?? 'none')
+            ? o.placeholderData!(previous, previousQuery.queryKey.slice(1))
+            : undefined
+      : undefined) as UseQueryOptions<T, Error, S, readonly unknown[]>['placeholderData'],
   });
 }
 

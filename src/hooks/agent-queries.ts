@@ -30,7 +30,25 @@ export const useAgentLive = (enabled: boolean) =>
   useRouterQuery([AGENT_KEY, 'live'], agentLive, { refetchInterval: 2_000, enabled, staleTime: 0 });
 
 export const useTrafficSummary = (q: SummaryQuery | null) =>
-  useRouterQuery([AGENT_KEY, 'summary', q], (c) => agentSummary(c, q!), { enabled: !!q, staleTime: 30_000 });
+  useRouterQuery([AGENT_KEY, 'summary', q], (c) => agentSummary(c, q!), {
+    enabled: !!q,
+    staleTime: 30_000,
+    // Another sort or another page of the same range keeps the list on screen (re-sorted by the caller)
+    // while the router answers, so rows can move instead of the list blinking through a skeleton.
+    placeholderData: (previous, [, kind, prev]) =>
+      kind === 'summary' && q && sameSummaryScope(prev as SummaryQuery | null, q) ? previous : undefined,
+  });
+
+function sameSummaryScope(a: SummaryQuery | null, b: SummaryQuery): boolean {
+  return (
+    !!a &&
+    a.start === b.start &&
+    a.end === b.end &&
+    a.cls === b.cls &&
+    a.hoursMask === b.hoursMask &&
+    a.offset === b.offset
+  );
+}
 
 export const useTrafficHistory = (q: HistoryQuery | null) =>
   useRouterQuery([AGENT_KEY, 'history', q], (c) => agentHistory(c, q!), { enabled: !!q, staleTime: 30_000 });
