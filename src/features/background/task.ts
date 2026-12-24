@@ -4,6 +4,7 @@ import * as TaskManager from 'expo-task-manager';
 import { Platform } from 'react-native';
 
 import { i18n } from '@/i18n';
+import { useBackupHistorySettings } from '@/state/backup-history';
 
 import { checkRouters } from './check';
 
@@ -28,8 +29,12 @@ TaskManager.defineTask(CHECK_TASK, async () => {
   }
 });
 
-/** Registered while at least one router is watched. Every 15 minutes is the shortest the systems allow. */
-export async function syncBackgroundCheck(enabled: boolean): Promise<void> {
+/**
+ * Registered while at least one router is watched or the weekly backup is on. Every 15 minutes is the shortest
+ * the systems allow.
+ */
+export async function syncBackgroundCheck(watching: boolean): Promise<void> {
+  const enabled = watching || useBackupHistorySettings.getState().weekly;
   const registered = await TaskManager.isTaskRegisteredAsync(CHECK_TASK);
   if (enabled && !registered) await BackgroundTask.registerTaskAsync(CHECK_TASK, { minimumInterval: 15 });
   else if (!enabled && registered) await BackgroundTask.unregisterTaskAsync(CHECK_TASK);

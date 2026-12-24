@@ -1,4 +1,4 @@
-import { base64ToBytes } from '@/utils/base64';
+import { makeBackup, serializeUci } from '../../backup-archive';
 
 import type { DemoState } from './state';
 
@@ -7,11 +7,19 @@ import type { DemoState } from './state';
  * animation — the router "reboots" and comes back with the same settings.
  */
 
-/** A real tar.gz of a few config files, so the restore check has something to list. */
-const BACKUP =
-  'H4sIAAAAAAACA+2YsU7DMBCGs8JTeIuE1NZ24gRGBCyICdiRmzj01MQOtksFT4+h0EKBgaEu0PuqypGTqX+/u4uVr0bJhqGBUoiXNbC+vlwzwQsqspLx5/1ChIWIJAIz56UlJNlRVMi/MrqB29Evyr8sC4H5R86/nlT9xvIv8vz7/MO9D/kzWvA8IRTz3ziL7EmtXSfd3f6e6T0YTWrTSdAkbaVO9xNkF/xvwKq5bNst+F+u+c8EK9D/mP6rRs5a75YFAHQ/8yS9PDs/O7nGErAL/mvl58ZO4/d/TrN1/7MS+39M/0F7ZRtZqdeWv5wD1D08b47t4MN+b403JA2/nYdqtQ29rGtLUnbEh6w4HB4O2epm+H+FGWNKUi7E8O1Lsbb8Fv/dg/Oq28L8zzhb959z7P8x/V9kv1R1YpzXsgviX5qZVxegp4NT1ZmVzI9Gq8UTxw7k6Goi9e1EAtr8d/2fh/m/Vc7Fn//L/NP8n6P/Mf2fQwMDWAwAr+8CN1bWYN71b+egflcQUPV/47812sux29QJ8I/PfxnNsgzPf6Pnb43xW5j/6BfzX8ax/seAkpwchA8jVo1D/FjUEQRBEARBEOT/8gR+4vNPACgAAA==';
+/**
+ * A real tar.gz of the demo's configuration as it is now: every uci config under etc/config, plus the
+ * crontab and sysupgrade.conf, so the phone's backup history and its comparisons show the demo's changes.
+ */
+export function demoBackup(s: DemoState, now = Date.now()): Uint8Array {
+  const files: Record<string, string> = { 'etc/crontabs/root': s.admin.crontab, 'etc/sysupgrade.conf': SYSUPGRADE_CONF };
+  for (const [name, sections] of Object.entries(s.uci).sort(([a], [b]) => a.localeCompare(b))) {
+    files[`etc/config/${name}`] = serializeUci(sections);
+  }
+  return makeBackup(files, Math.floor(now / 1000));
+}
 
-export const demoBackup = (): Uint8Array => base64ToBytes(BACKUP);
+const SYSUPGRADE_CONF = '## This file contains files and directories that should\n## be preserved during an upgrade.\n';
 
 const BACKUP_FILES = [
   'etc/config/dhcp',

@@ -95,9 +95,17 @@ export function demoRadio(device: unknown): RadioName {
   throw new UbusError('NOT_FOUND', 'iwinfo');
 }
 
+/** Access-point sections of a radio (the 802.11s mesh backhaul is listed by radioStatus only). */
 function ifaceSections(state: DemoState, side: Side, radio: RadioName) {
+  return allIfaceSections(state, side, radio).filter((s) => s.mode !== 'mesh');
+}
+
+function allIfaceSections(state: DemoState, side: Side, radio: RadioName) {
   return Object.values(wirelessUci(state, side)).filter((s) => s['.type'] === 'wifi-iface' && s.device === radio);
 }
+
+/** The mesh interface of a radio ("phy1-mesh0"). */
+export const meshIfname = (radio: RadioName) => IFNAMES[radio].replace('-ap0', '-mesh0');
 
 const radioUp = (state: DemoState, side: Side, radio: RadioName) => wirelessUci(state, side)[radio]?.disabled !== '1';
 
@@ -118,9 +126,9 @@ export function radioStatus(state: DemoState, side: Side, radio: RadioName) {
       country: dev.country,
       txpower: dev.txpower,
     },
-    interfaces: ifaceSections(state, side, radio).map((i) => ({
+    interfaces: allIfaceSections(state, side, radio).map((i) => ({
       section: i['.name'],
-      ifname: disabled || i.disabled === '1' ? undefined : IFNAMES[radio],
+      ifname: disabled || i.disabled === '1' ? undefined : i.mode === 'mesh' ? meshIfname(radio) : IFNAMES[radio],
       config: { mode: i.mode, ssid: i.ssid, encryption: i.encryption, network: [i.network] },
       vlans: [],
       stations: [],
@@ -441,6 +449,8 @@ export function wirelessHandlers(side: Side): Record<string, Handler> {
       radio1: radioStatus(s, side, 'radio1'),
     }),
     'iwinfo.assoclist': (s, p, now) => {
+      const mesh = (Object.keys(IFNAMES) as RadioName[]).find((r) => meshIfname(r) === p.device);
+      if (mesh) return { results: meshPeers(s, side, mesh, now) };
       const radio = (Object.keys(IFNAMES) as RadioName[]).find((r) => IFNAMES[r] === p.device);
       return {
         results: s.devices
@@ -519,14 +529,101 @@ export function wifiAgentHandlers(side: Side): Record<string, Handler> {
   };
 }
 
-/** hostapd objects are per interface ("hostapd.phy1-ap0"): a kick keeps the station away for a while. */
-export function hostapdHandler(object: string, side: Side): Handler | undefined {
+/**
+ * hostapd objects are per interface ("hostapd.phy1-ap0"): a kick keeps the station away for a while;
+ * `get_features` and `get_status` answer like a full wpad build.
+ */
+export function hostapdHandler(object: string, side: Side, method = 'del_client'): Handler | undefined {
   if (!object.startsWith('hostapd.')) return undefined;
   const ifname = object.slice('hostapd.'.length);
   return (s, p, now) => {
-    if (!Object.values(IFNAMES).includes(ifname)) throw new UbusError('NOT_FOUND', `${object}.del_client`);
-    const d = s.devices.find((x) => x.mac.toLowerCase() === String(p.addr).toLowerCase());
-    if (d && isStationOf(s, d, side, now)) d.bannedUntil = now + Math.max(15_000, Number(p.ban_time ?? 0));
-    return {};
+    const radio = (Object.keys(IFNAMES) as RadioName[]).find((r) => IFNAMES[r] === ifname);
+    if (!radio) throw new UbusError('NOT_FOUND', `${object}.${method}`);
+    switch (method) {
+      case 'get_features':
+        return { ht_supported: true, vht_supported: radio === 'radio1' };
+      case 'get_status': {
+        const channel = radioChannel(s, side, radio);
+        return { status: 'ENABLED', bssid: BSSIDS[side][radio].toLowerCase(), freq: channelFreq(channel), channel };
+      }
+      case 'del_client': {
+        const d = s.devices.find((x) => x.mac.toLowerCase() === String(p.addr).toLowerCase());
+        if (d && isStationOf(s, d, side, now)) d.bannedUntil = now + Math.max(15_000, Number(p.ban_time ?? 0));
+        return {};
+      }
+      default:
+        throw new UbusError('METHOD_NOT_FOUND', `${object}.${method}`);
+    }
+  };
+}
+
+/** BSSID of each side's mesh interface: the other router is its only mesh peer. */
+export const MESH_BSSIDS: Record<Side, string> = { gateway: '94:83:C4:00:00:12', ap: '94:83:C4:00:01:12' };
+
+/** The other router's mesh interface, when both have one up on this radio. */
+function meshPeers(state: DemoState, side: Side, radio: RadioName, nowMs: number) {
+  const other: Side = side === 'ap' ? 'gateway' : 'ap';
+  const up = (x: Side) =>
+    radioUp(state, x, radio) && allIfaceSections(state, x, radio).some((i) => i.mode === 'mesh' && i.disabled !== '1');
+  if (!up(side) || !up(other)) return [];
+  const t = Math.floor(nowMs / 1000);
+  return [
+    {
+      mac: MESH_BSSIDS[other],
+      signal: Math.round(-58 + 2 * Math.sin((2 * Math.PI * t) / 600)),
+      noise: NOISE[radio],
+      inactive: 10 + (t % 7) * 30,
+      connected_time: Math.floor((nowMs - state.ap.bootTime) / 1000),
+      rx: { rate: 1_200_900 },
+      tx: { rate: 1_134_200 },
+    },
+  ];
+}
+
+/** usteer on one side: its own access-point interfaces, and the other router as its only peer. */
+export function usteerHandlers(side: Side): Record<string, Handler> {
+  const other: Side = side === 'ap' ? 'gateway' : 'ap';
+  const running = (s: DemoState, x: Side) => !!(x === 'ap' ? s.ap.uci : s.uci).usteer;
+  const nodes = (s: DemoState, x: Side, nowMs: number) =>
+    Object.fromEntries(
+      (Object.keys(IFNAMES) as RadioName[])
+        .filter((r) => radioUp(s, x, r) && ifaceSections(s, x, r).some((i) => i.disabled !== '1'))
+        .map((r) => [
+          `hostapd.${IFNAMES[r]}`,
+          {
+            bssid: BSSIDS[x][r].toLowerCase(),
+            freq: channelFreq(radioChannel(s, x, r)),
+            n_assoc: s.devices.filter((d) => d.radio === r && isStationOf(s, d, x, nowMs)).length,
+            noise: NOISE[r],
+            load: r === 'radio0' ? 22 : 9,
+          },
+        ]),
+    );
+  const guard = (fn: Handler): Handler => (s, p, now) => {
+    if (!running(s, side)) throw new UbusError('NOT_FOUND', 'usteer');
+    return fn(s, p, now);
+  };
+  const peerIp = side === 'ap' ? '192.168.8.1' : '192.168.8.2';
+  return {
+    'usteer.local_info': guard((s, _p, now) => nodes(s, side, now)),
+    'usteer.remote_info': guard((s, _p, now) =>
+      running(s, other)
+        ? Object.fromEntries(Object.entries(nodes(s, other, now)).map(([k, v]) => [`${peerIp}#${k}`, v]))
+        : {},
+    ),
+    'usteer.remote_hosts': guard((s) => (running(s, other) ? { [peerIp]: { id: other === 'ap' ? 2 : 1 } } : {})),
+    'usteer.connected_clients': guard((s, _p, now) =>
+      Object.fromEntries(
+        (Object.keys(IFNAMES) as RadioName[]).map((r) => [
+          `hostapd.${IFNAMES[r]}`,
+          Object.fromEntries(
+            s.devices
+              .map((d, i) => ({ d, i }))
+              .filter(({ d }) => d.radio === r && isStationOf(s, d, side, now))
+              .map(({ d, i }) => [d.mac.toLowerCase(), { signal: signalAt(s, i, Math.floor(now / 1000)) }]),
+          ),
+        ]),
+      ),
+    ),
   };
 }

@@ -41,7 +41,11 @@
     "proxy-command": "The proxy plugin command failed: {{message}}",
     "proxy-no-node": "There is no node to switch on; add one in the plugin's LuCI page first",
     "proxy-controller": "OpenClash's controller did not answer: {{message}}",
-    "proxy-mode": "This mode isn't available here"
+    "proxy-mode": "This mode isn't available here",
+    "remote-command": "The command failed on the router: {{message}}",
+    "remote-route": "{{message}} is not a valid subnet route",
+    "remote-network-id": "A ZeroTier network ID is 16 hexadecimal characters",
+    "remote-no-lan": "The LAN interface has no IPv4 address to advertise"
   },
   "offlineNamed": "Can't reach {{name}}",
   "relogin": {

@@ -55,6 +55,40 @@ export interface ApplyOptions {
   now?: () => number;
   /** The change moves the router to this address: confirm there, with the same session. */
   confirmAt?: string;
+  /**
+   * Whether the configuration is backed up to the phone first (see `setBeforeApply`). Defaults to rollback mode:
+   * those are the changes that can cut the app off. Pass true for direct changes that are just as risky.
+   */
+  backup?: boolean;
+}
+
+/** What `stageAndApply` tells the listener; `appliedAt` is set the moment the change set is applied. */
+export interface ApplyContext {
+  appliedAt?: number;
+}
+
+/** Called before a risky change set; the returned promise is waited for, briefly, before applying. */
+export type BeforeApply = (conn: RouterConnection, ctx: ApplyContext) => Promise<unknown> | undefined;
+
+let beforeApply: BeforeApply | null = null;
+
+/** Longest a pending backup may hold up an apply; staging runs meanwhile, so usually nothing is waited for. */
+export const BEFORE_APPLY_WAIT_MS = 3_000;
+
+/** Registered by the app (automatic backups); the protocol layer knows nothing about what it does. */
+export function setBeforeApply(listener: BeforeApply | null): void {
+  beforeApply = listener;
+}
+
+async function settle(pending: Promise<unknown>, ms: number): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([
+    pending.catch(() => undefined),
+    new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, ms);
+    }),
+  ]);
+  clearTimeout(timer);
 }
 
 /**
@@ -75,10 +109,15 @@ export async function stageAndApply(
   const sleep = o.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
   const now = o.now ?? Date.now;
   const work = conn.fork?.() ?? conn;
+  // The backup is fetched while the changes are staged: staging does not touch /etc/config, applying does.
+  const ctx: ApplyContext = {};
+  const pending = (o.backup ?? o.mode === 'rollback') && beforeApply ? beforeApply(conn, ctx) : undefined;
 
   const staged = await work.batch(changes);
   const failed = staged.find((r) => !r.ok);
   if (failed && !failed.ok) throw failed.error;
+  if (pending) await settle(pending, BEFORE_APPLY_WAIT_MS);
+  ctx.appliedAt = now();
 
   if (o.mode === 'direct') {
     await work.call('uci', 'apply', { rollback: false });

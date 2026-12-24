@@ -59,7 +59,7 @@ export { sha256Hex };
 // ---- demo ----
 
 const DEMO_IMAGE_SIZE = 6 * 1024 * 1024;
-const demoImage = () => new Uint8Array(DEMO_IMAGE_SIZE).map((_, i) => (i * 7) & 0xff);
+export const demoImage = () => new Uint8Array(DEMO_IMAGE_SIZE).map((_, i) => (i * 7) & 0xff);
 
 /** OpenWrt One on 24.10.8, with 25.12.5 available. */
 export async function demoFetchJson(url: string): Promise<unknown> {

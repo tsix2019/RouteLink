@@ -8,6 +8,8 @@ import { nativeHttpClient } from '@/api/http/native';
 import { pluginPushesNewDevices } from '@/api/services/agent-rules';
 import { getClients } from '@/api/services/clients';
 import { i18n, initI18n, setLanguage } from '@/i18n';
+import { weeklyBackupIfDue } from '@/features/backup-history/auto';
+import { useBackupHistorySettings } from '@/state/backup-history';
 import { activeProfile, useRouters, type RouterProfile } from '@/state/routers';
 import { useSettings } from '@/state/settings';
 import { useSnapshots } from '@/state/snapshots';
@@ -82,6 +84,7 @@ export async function checkRouters(deps: CheckDeps): Promise<{ checked: number; 
     useRouters.persist.rehydrate(),
     useSettings.persist.rehydrate(),
     useSnapshots.persist.rehydrate(),
+    useBackupHistorySettings.persist.rehydrate(),
   ]);
   // A headless start never ran the root layout: alerts still come in the user's language.
   initI18n('system');
@@ -136,5 +139,12 @@ export async function checkRouters(deps: CheckDeps): Promise<{ checked: number; 
     }
   }
   await Storage.setItem(MEMORY, JSON.stringify(memory));
+  // The weekly backup to the phone, for every router whose password is saved (it is a no-op until one is due).
+  if (useBackupHistorySettings.getState().weekly) {
+    for (const profile of routers) {
+      const password = await getPassword(profile.id);
+      if (password !== null) await weeklyBackupIfDue(connect(profile, password), now);
+    }
+  }
   return { checked, alerts: sent };
 }
