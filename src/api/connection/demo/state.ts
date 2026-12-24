@@ -9,6 +9,7 @@ import { createDemoProxy, createProxyUci, PROXY_SERVICES, type DemoProxy } from 
 import { createDemoRemote, createRemoteUci, REMOTE_SERVICES, type DemoRemote } from './remote';
 import { createRandom, type Random } from './random';
 import { createDemoResources, tickDemoResources, type DemoResources } from './resources';
+import { createDemoStorage, createStorageUci, STORAGE_SERVICES, type DemoStorage } from './storage';
 import { ON_AP } from './wifi';
 
 export interface DemoDevice {
@@ -70,6 +71,8 @@ export interface DemoState {
   control: DemoControl;
   /** OpenClash / SSR Plus / Passwall runtime: Clash selections and the plugins' logs. */
   proxy: DemoProxy;
+  /** Which demo disks are mounted where. */
+  storage: DemoStorage;
   /** Tailscale backend state and routes; the networks zerotier-one has joined. */
   remote: DemoRemote;
 }
@@ -232,6 +235,7 @@ export function createDemoState(seed = 2026, now = Date.now()): DemoState {
   const uci: DemoState['uci'] = {
     ...createAddonUci(),
     ...createProxyUci(),
+    ...createStorageUci(),
     ...createRemoteUci(),
     system: {
       cfg01e48a: section(
@@ -498,6 +502,7 @@ export function createDemoState(seed = 2026, now = Date.now()): DemoState {
   const services: DemoState['services'] = {};
   for (const [name, enabled, running, start] of SERVICES) services[name] = { enabled, running, start };
   for (const [name, svc] of Object.entries(PROXY_SERVICES)) services[name] = { ...svc };
+  for (const [name, svc] of Object.entries(STORAGE_SERVICES)) services[name] = { ...svc };
   for (const [name, svc] of Object.entries(REMOTE_SERVICES)) services[name] = { ...svc };
 
   return {
@@ -533,6 +538,7 @@ export function createDemoState(seed = 2026, now = Date.now()): DemoState {
     diag: createDemoDiag(),
     control: createDemoControl(),
     proxy: createDemoProxy(),
+    storage: createDemoStorage(),
     remote: createDemoRemote(),
   };
 }

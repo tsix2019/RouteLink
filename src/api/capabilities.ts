@@ -38,6 +38,8 @@ export type Feature =
   | 'proxy.openclash'
   | 'proxy.ssrplus'
   | 'proxy.passwall'
+  | 'storage.disks'
+  | 'storage.samba'
   | 'remote.tailscale'
   | 'remote.zerotier';
 
@@ -179,6 +181,24 @@ const REQUIREMENTS: Record<Exclude<Feature, 'wireless'>, Requirement> = {
   'proxy.openclash': proxyPlugin('openclash', 'openclash'),
   'proxy.ssrplus': proxyPlugin('shadowsocksr', 'shadowsocksr'),
   'proxy.passwall': proxyPlugin('passwall', 'passwall'),
+  // Disks: LuCI's mount points ACL (luci-mod-system) is there without block-mount, so its binary is checked too.
+  'storage.disks': {
+    access: [
+      ubus('luci', 'getBlockDevices'),
+      ubus('luci', 'getMountPoints'),
+      uciConfig('fstab', 'write'),
+      file('/sbin/block'),
+      file('/bin/umount'),
+    ],
+    files: ['/sbin/block'],
+    packages: ['block-mount'],
+  },
+  // SMB shares: ksmbd (smaller, preferred) or Samba 4, each configured through its LuCI app's ACL.
+  'storage.samba': {
+    access: [uciConfig('ksmbd', 'write')],
+    orAccess: [[uciConfig('samba4', 'write')]],
+    packages: ['ksmbd-server', 'luci-app-ksmbd'],
+  },
   // Remote access: the CLIs run through `file exec` (argv, no shell), the service through rc / LuCI's init
   // helpers. ZeroTier's networks are in uci. A login without exec rights on the CLI gets the same
   // "missing package" answer as a router without the package (the screen says either may be the cause).
