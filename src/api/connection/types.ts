@@ -32,6 +32,20 @@ export interface RouterConnection {
   cgiRead?(path: string, options?: { timeoutMs?: number }): Promise<string>;
   /** A configuration backup (tar.gz) from LuCI's /cgi-bin/cgi-backup. */
   downloadBackup?(): Promise<Uint8Array>;
+  /**
+   * Bulk HTTP to the router for the LAN throughput test. The native client buffers whole bodies, so this
+   * goes through the streaming fetch; absent where that cannot reach the router (a pinned certificate).
+   */
+  readonly bulk?: BulkTransfer;
+}
+
+export interface BulkTransfer {
+  /** A small GET of `path` under the web root (no login), for round trips; resolves when it is read. */
+  probe(path: string, signal?: AbortSignal): Promise<void>;
+  /** GETs `path` under the web root (no login), reporting bytes as they arrive. */
+  download(path: string, onBytes: (n: number) => void, signal?: AbortSignal): Promise<void>;
+  /** Writes `data` to `target` through /cgi-bin/cgi-upload with this session (needs its `file write` ACL). */
+  upload(target: string, data: Uint8Array, signal?: AbortSignal): Promise<void>;
 }
 
 export type ConnectionFailure =

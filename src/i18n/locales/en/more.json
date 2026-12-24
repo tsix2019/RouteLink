@@ -309,7 +309,49 @@
       "settings": "Without “Keep settings” every setting is lost.",
       "power": "Keep the router powered and the app open while it flashes."
     },
-    "confirm": "Flash"
+    "confirm": "Flash",
+    "asu": {
+      "title": "Online upgrade, keeping packages",
+      "hint": "The official Attended Sysupgrade server (sysupgrade.openwrt.org) builds the new release with the packages you installed. The phone downloads the image; the router needs no internet.",
+      "check": "Find Releases to Build",
+      "checking": "Asking the Attended Sysupgrade server…",
+      "reading": "Reading the installed packages…",
+      "buildFor": "Build {{version}} with my packages",
+      "build": "Build the Firmware",
+      "stop": "Stop Waiting",
+      "retry": "Try Again",
+      "packagesTitle": "Packages kept ({{count}})",
+      "packagesHint": "Installed on purpose; the new release adds its own defaults and this board's drivers, and resolves dependencies.",
+      "packagesUnknown": "The package list couldn't be read, so the image will only have the release's default packages.",
+      "renamed": "Renamed for the new release: {{names}}",
+      "defaultsOnly": "No extra packages: the release's defaults only",
+      "packagesKept": "The {{count}} packages you installed are built into this image and stay installed.",
+      "queue": "Waiting in the build queue (position {{position}})",
+      "noImage": "The build has no sysupgrade image for this router.",
+      "failed": "The server could not build the firmware",
+      "serverSaid": "Server answer (HTTP {{status}}). Remove the package it names, or upgrade with the official image.",
+      "timeout": "The build took too long. Try again later; finished builds are kept on the server.",
+      "unsupported": {
+        "distribution": "Only official OpenWrt can be rebuilt by the Attended Sysupgrade server; forks such as ImmortalWrt, iStoreOS or Kwrt can't.",
+        "version": "The server builds only final OpenWrt releases it knows; snapshots and release candidates can't be rebuilt.",
+        "target": "The Attended Sysupgrade server builds no images for this router's target.",
+        "custom-build": "This firmware isn't the official build of its version (the revision differs), so it can't be rebuilt online."
+      },
+      "steps": {
+        "init": "Build requested",
+        "queued": "Waiting in the build queue",
+        "started": "Build started",
+        "container_setup": "Setting up the ImageBuilder",
+        "download_imagebuilder": "Downloading the ImageBuilder",
+        "validate_revision": "Checking the revision",
+        "validate_manifest": "Checking the package selection",
+        "unpack_imagebuilder": "Setting up the ImageBuilder",
+        "calculate_packages_hash": "Working out the packages",
+        "building_image": "Building the firmware image",
+        "signing_images": "Signing the image",
+        "other": "Building…"
+      }
+    }
   },
   "resetScreen": {
     "confirmTitle": "Reset to factory settings?",
@@ -320,6 +362,45 @@
       "power": "Keep the router powered while it resets."
     },
     "confirm": "Reset"
+  },
+  "backupHistory": {
+    "title": "Backup History",
+    "linkFooter": "Automatic backups before risky changes and once a week, kept on this phone.",
+    "auto": "Automatic backups",
+    "autoFooter": "Before a change that could cut the connection (network, Wi-Fi, firewall and so on), the configuration is saved first — at most once every 10 minutes per router. The weekly backup is checked when the app opens and in the background check (routers with a saved password).",
+    "beforeChanges": "Before risky changes",
+    "weekly": "Every week",
+    "keep": "Keep",
+    "keepValue": "Latest {{count}}",
+    "saved": "Backup added to the history",
+    "list": "Backups ({{count}})",
+    "empty": "No backups yet",
+    "local": "Only kept on this phone; deleting the app deletes them. Share a backup to keep a copy elsewhere.",
+    "pickOther": "Choose the backup to compare with the one from {{when}}",
+    "reasons": {
+      "before-change": "Before a change",
+      "weekly": "Weekly",
+      "manual": "Backed up by hand"
+    },
+    "compareCurrent": "Compare with the Current Configuration",
+    "compareOther": "Compare with Another Backup…",
+    "compareTitle": "Compare Backups",
+    "compareSummary": "From {{before}} to {{after}}: {{count}} files changed",
+    "current": "now",
+    "missing": "This backup is no longer on the phone.",
+    "showSecrets": "Show passwords and keys",
+    "noChanges": "The configurations are the same",
+    "unchanged": "Unchanged files ({{count}})",
+    "listUnchanged": "Show their names",
+    "hideUnchanged": "Hide their names",
+    "status": {
+      "added": "New file",
+      "removed": "Removed",
+      "changed": "Changed",
+      "same": "Unchanged"
+    },
+    "skipped": "… {{count}} unchanged lines",
+    "showAll": "Show {{count}} more lines"
   },
   "backupFirst": {
     "title": "Back up the current settings first?",

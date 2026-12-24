@@ -13,6 +13,7 @@ import {
   type OnlineCheck,
 } from '@/api/services/firmware';
 import { FeatureGate } from '@/features/capabilities/FeatureGate';
+import { AsuUpgrade } from '@/features/maintenance/AsuUpgrade';
 import { BackupFirst } from '@/features/maintenance/BackupFirst';
 import { firmwareSource, sha256Hex } from '@/features/maintenance/download';
 import { pickFile } from '@/features/maintenance/files';
@@ -32,9 +33,12 @@ import { spacing } from '@/ui/theme/tokens';
 import { useToast } from '@/ui/Toast';
 import { formatBytes } from '@/utils/format';
 
-/** Where the image comes from; read() yields its bytes (downloaded and verified, or picked). */
-type Source = { name: string; read(onProgress: (text: string) => void): Promise<Uint8Array> };
-type Checked = { name: string; size: number; check: FirmwareCheck };
+/**
+ * Where the image comes from; read() yields its bytes (downloaded and verified, or picked). `packages`: an
+ * Attended Sysupgrade build that carries these installed packages over.
+ */
+type Source = { name: string; packages?: string[]; read(onProgress: (text: string) => void): Promise<Uint8Array> };
+type Checked = { name: string; size: number; check: FirmwareCheck; packages?: string[] };
 
 const percent = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : formatBytes(a));
 
@@ -71,8 +75,9 @@ export default function Firmware() {
     }
   };
 
-  const official = (image: OfficialImage): Source => ({
+  const official = (image: Pick<OfficialImage, 'name' | 'url' | 'sha256'>, packages?: string[]): Source => ({
     name: image.name,
+    ...(packages ? { packages } : {}),
     read: async (progress) => {
       const bytes = await files.download(image.url, (got, total) =>
         progress(t('more:firmwareScreen.downloading', { progress: percent(got, total) })),
@@ -105,7 +110,7 @@ export default function Firmware() {
       const result = await validateFirmware(connection);
       setKeep(result.allowBackup);
       setForce(false);
-      setChecked({ name: s.name, size: bytes.length, check: result });
+      setChecked({ name: s.name, size: bytes.length, check: result, ...(s.packages ? { packages: s.packages } : {}) });
     } catch (e) {
       fail(e);
     } finally {
@@ -189,6 +194,11 @@ export default function Firmware() {
                       </>
                     )}
                   </ListSection>
+                  <AsuUpgrade
+                    info={data}
+                    connection={connection}
+                    onImage={(image) => setSource(official(image, image.packages))}
+                  />
                   <ListSection title={t('more:firmwareScreen.local')}>
                     <ListRow
                       title={t('more:firmwareScreen.pickFile')}
@@ -231,7 +241,7 @@ export default function Firmware() {
           t('more:firmwareScreen.risks.brick'),
           t('more:firmwareScreen.risks.time'),
           ...(keep ? [] : [t('more:firmwareScreen.risks.settings')]),
-          t('more:firmwareScreen.packages'),
+          packagesNote(t, checked),
           t('more:firmwareScreen.risks.power'),
         ]}
         confirmPhrase={router?.name}
@@ -302,7 +312,7 @@ function FlashCard({
         ) : null}
       </ListSection>
       <AppText variant="footnote" tone="secondary" style={styles.note}>
-        {t('more:firmwareScreen.packages')}
+        {packagesNote(t, checked)}
       </AppText>
       <GlassButton
         label={t('more:firmwareScreen.flash')}
@@ -315,6 +325,12 @@ function FlashCard({
     </>
   );
 }
+
+/** What happens to the installed packages: an ASU build keeps them, any other image drops them. */
+const packagesNote = (t: ReturnType<typeof useT>, checked: Checked | null) =>
+  checked?.packages
+    ? t('more:firmwareScreen.asu.packagesKept', { count: checked.packages.length })
+    : t('more:firmwareScreen.packages');
 
 const styles = StyleSheet.create({
   loading: { gap: spacing.s },

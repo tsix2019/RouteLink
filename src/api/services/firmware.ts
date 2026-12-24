@@ -29,13 +29,15 @@ export interface FirmwareInfo {
   rootfs: string;
   /** x86: booted through UEFI (the boot partition is the vfat ESP). */
   efi: boolean;
+  /** release.description ("OpenWrt 24.10.8 r29233-443ec4032a"); forks often rename themselves only here. */
+  description?: string;
 }
 
 interface Board {
   model?: string;
   board_name?: string;
   rootfs_type?: string;
-  release?: { distribution?: string; version?: string; revision?: string; target?: string };
+  release?: { distribution?: string; version?: string; revision?: string; target?: string; description?: string };
 }
 
 export function firmwareInfoOf(board: Board, mounts: string): FirmwareInfo {
@@ -48,6 +50,7 @@ export function firmwareInfoOf(board: Board, mounts: string): FirmwareInfo {
     model: board.model ?? '',
     rootfs: board.rootfs_type ?? '',
     efi: /\s\/boot\svfat\s/.test(mounts),
+    ...(board.release?.description ? { description: board.release.description } : {}),
   };
 }
 
