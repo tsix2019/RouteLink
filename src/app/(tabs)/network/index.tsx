@@ -129,6 +129,13 @@ export default function Network() {
           onPress={() => nav.push('/network/adblock')}
           testID="network-adblock"
         />
+        <ListRow
+          title={t('remote:title')}
+          icon="link"
+          chevron
+          onPress={() => nav.push('/network/remote')}
+          testID="network-remote"
+        />
         {detectedPlugins(caps.data).length ? (
           <ListRow
             title={t('proxy:title')}

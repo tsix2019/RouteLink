@@ -37,7 +37,9 @@ export type Feature =
   | 'diagnostics.lanSpeed.upload'
   | 'proxy.openclash'
   | 'proxy.ssrplus'
-  | 'proxy.passwall';
+  | 'proxy.passwall'
+  | 'remote.tailscale'
+  | 'remote.zerotier';
 
 export type CapabilityState =
   | { status: 'ok' }
@@ -177,6 +179,19 @@ const REQUIREMENTS: Record<Exclude<Feature, 'wireless'>, Requirement> = {
   'proxy.openclash': proxyPlugin('openclash', 'openclash'),
   'proxy.ssrplus': proxyPlugin('shadowsocksr', 'shadowsocksr'),
   'proxy.passwall': proxyPlugin('passwall', 'passwall'),
+  // Remote access: the CLIs run through `file exec` (argv, no shell), the service through rc / LuCI's init
+  // helpers. ZeroTier's networks are in uci. A login without exec rights on the CLI gets the same
+  // "missing package" answer as a router without the package (the screen says either may be the cause).
+  'remote.tailscale': {
+    access: [file('/usr/sbin/tailscale')],
+    files: ['/usr/sbin/tailscale', '/etc/init.d/tailscale'],
+    packages: ['tailscale'],
+  },
+  'remote.zerotier': {
+    access: [file('/usr/bin/zerotier-cli'), uciConfig('zerotier', 'write')],
+    files: ['/usr/bin/zerotier-cli', '/etc/init.d/zerotier'],
+    packages: ['zerotier'],
+  },
 };
 
 function proxyPlugin(config: string, init: string): Requirement {
