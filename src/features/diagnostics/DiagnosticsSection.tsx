@@ -45,9 +45,7 @@ export function DiagnosticsSection() {
         subtitle={latencyHint}
         icon="timer"
         chevron
-        onPress={() =>
-          latencyHint ? nav.push(AGENT_PAGE) : nav.push('/network/diagnostics/latency')
-        }
+        onPress={() => (latencyHint ? nav.push(AGENT_PAGE) : nav.push('/network/diagnostics/latency'))}
         testID="network-latency"
       />
       <ListRow

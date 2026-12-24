@@ -1,329 +1,225 @@
-import { useRouter } from 'expo-router';
+import { Stack, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Platform } from 'react-native';
 
-import { getLeds } from '@/api/services/leds';
+import { isAvailable } from '@/api/capabilities';
+import { useFactoryReset } from '@/features/maintenance/useFactoryReset';
+import { searchDestinations } from '@/features/navigation/catalog';
 import { useActiveRouter } from '@/features/routers/ActiveRouterProvider';
 import { RouterSwitcherCapsule } from '@/features/routers/RouterSwitcherCapsule';
 import { useRebootConfirm } from '@/features/routers/useRebootConfirm';
-import { isAvailable } from '@/api/capabilities';
-import { useFactoryReset } from '@/features/maintenance/useFactoryReset';
 import { hasUpdate } from '@/features/update/check';
-import { useCapabilities, useRouterQuery } from '@/hooks/router-queries';
-import { useT, type LanguagePreference } from '@/i18n';
-import { useNetworkCheckSettings } from '@/state/network-check';
+import { useCapabilities } from '@/hooks/router-queries';
+import { useT } from '@/i18n';
 import { useRouters } from '@/state/routers';
-import { useSettings, type RefreshInterval, type ThemePreference } from '@/state/settings';
+import { useSettings } from '@/state/settings';
+import { EmptyState } from '@/ui/Feedback';
 import { ListRow, ListSection } from '@/ui/ListSection';
 import { Screen } from '@/ui/Screen';
-import { SelectSheet } from '@/ui/SelectSheet';
 import { Badge } from '@/ui/Status';
+import { TextField } from '@/ui/TextField';
 
-type Picker = 'language' | 'theme' | 'refresh' | null;
-
-const LANGUAGES: LanguagePreference[] = ['system', 'zh-CN', 'en'];
-const THEMES: ThemePreference[] = ['system', 'light', 'dark'];
-const INTERVALS: RefreshInterval[] = [1, 2, 5, 10];
-
-/** More tab: router tools on top, app settings below — one grouped list, like iOS Settings. */
+/**
+ * More tab, like iOS Settings: a search over every page in the app, then four short groups. The router's
+ * software (services, processes, packages, tasks, storage, LEDs) and the app's own preferences each live
+ * on a page of their own, so the list here stays short.
+ */
 export default function More() {
   const t = useT();
   const nav = useRouter();
   const { router } = useActiveRouter();
   const routerCount = useRouters((s) => s.routers.length);
-  const settings = useSettings();
-  const networkCheck = useNetworkCheckSettings((s) => s.mode);
-  const setNetworkCheck = useNetworkCheckSettings((s) => s.setMode);
+  const updateLatest = useSettings((s) => s.updateLatest);
   const reboot = useRebootConfirm();
   const reset = useFactoryReset();
   const caps = useCapabilities();
-  const [picker, setPicker] = useState<Picker>(null);
+  const [query, setQuery] = useState('');
   const hasRouter = !!router;
-  // Most x86 routers have no LEDs: the row only shows when there is something to set.
-  const hasLeds = !!useRouterQuery(['leds'], getLeds).data?.length;
+  const results = searchDestinations(query, { hasRouter });
+  const open = (path: string) => nav.push(path as Href);
 
   return (
     <>
+      {Platform.OS === 'ios' ? (
+        <Stack.Screen
+          options={{
+            headerSearchBarOptions: {
+              placeholder: t('more:search'),
+              onChangeText: (e) => setQuery(e.nativeEvent.text),
+              onCancelButtonPress: () => setQuery(''),
+              hideWhenScrolling: false,
+            },
+          }}
+        />
+      ) : null}
       <Screen title={t('tabs.more')} headerLeft={<RouterSwitcherCapsule />}>
-        <ListSection title={t('more:router')}>
-          <ListRow
-            title={t('more:services')}
-            icon="services"
-            chevron
-            disabled={!hasRouter}
-            onPress={() => nav.push('/more/services')}
-            testID="more-services"
+        {Platform.OS === 'android' ? (
+          <TextField
+            placeholder={t('more:search')}
+            value={query}
+            onChangeText={setQuery}
+            clearButtonMode="while-editing"
+            testID="more-search"
           />
-          <ListRow
-            title={t('more:processes')}
-            icon="process"
-            chevron
-            disabled={!hasRouter}
-            onPress={() => nav.push('/more/processes')}
-            testID="more-processes"
-          />
-          <ListRow
-            title={t('more:packages')}
-            icon="package"
-            chevron
-            disabled={!hasRouter}
-            onPress={() => nav.push('/more/packages')}
-            testID="more-packages"
-          />
-          <ListRow
-            title={t('storage:entry')}
-            icon="storage"
-            chevron
-            disabled={!hasRouter}
-            onPress={() => nav.push('/more/storage')}
-            testID="more-storage"
-          />
-          <ListRow
-            title={t('more:cron')}
-            icon="schedule"
-            chevron
-            disabled={!hasRouter}
-            onPress={() => nav.push('/more/cron')}
-            testID="more-cron"
-          />
-          {hasLeds ? (
-            <ListRow
-              title={t('more:leds')}
-              icon="light"
-              chevron
-              onPress={() => nav.push('/more/leds')}
-              testID="more-leds"
-            />
-          ) : null}
-          <ListRow
-            title={t('more:security.title')}
-            icon="shield"
-            chevron
-            disabled={!hasRouter}
-            onPress={() => nav.push('/more/security')}
-            testID="more-security"
-          />
-          <ListRow
-            title={t('more:logs')}
-            icon="logs"
-            chevron
-            disabled={!hasRouter}
-            onPress={() => nav.push('/more/logs')}
-            testID="more-logs"
-          />
-          <ListRow
-            title={t('assistant:title')}
-            icon="assistant"
-            chevron
-            disabled={!hasRouter}
-            onPress={() => nav.push('/assistant')}
-            testID="more-assistant"
-          />
-          <ListRow
-            title={t('terminal:entry')}
-            icon="terminal"
-            chevron
-            disabled={!hasRouter}
-            onPress={() => nav.push('/terminal')}
-            testID="more-terminal"
-          />
-          <ListRow
-            title={t('agent:title')}
-            icon="plugin"
-            chevron
-            disabled={!hasRouter}
-            onPress={() => nav.push('/more/agent')}
-            testID="more-agent"
-          />
-          <ListRow
-            title={t('more:wol')}
-            icon="bolt"
-            chevron
-            disabled={!hasRouter}
-            onPress={() => nav.push('/more/wol')}
-            testID="more-wol"
-          />
-          <ListRow
-            title={t('more:system')}
-            icon="settings"
-            chevron
-            disabled={!hasRouter}
-            onPress={() => nav.push('/more/system')}
-            testID="more-system"
-          />
-          <ListRow
-            title={t('more:reboot')}
-            icon="power"
-            destructive
-            disabled={!hasRouter}
-            onPress={reboot.open}
-            testID="more-reboot"
-          />
-        </ListSection>
+        ) : null}
 
-        <ListSection title={t('more:maintenance')}>
-          <ListRow
-            title={t('more:backup')}
-            icon="backup"
-            chevron
-            disabled={!hasRouter}
-            onPress={() => nav.push('/more/backup')}
-            testID="more-backup"
-          />
-          <ListRow
-            title={t('more:firmware')}
-            icon="firmware"
-            chevron
-            disabled={!hasRouter}
-            onPress={() => nav.push('/more/firmware')}
-            testID="more-firmware"
-          />
-          <ListRow
-            title={t('more:reset')}
-            icon="reset"
-            destructive
-            disabled={!hasRouter || !isAvailable(caps.data, 'system.reset')}
-            onPress={reset.open}
-            testID="more-reset"
-          />
-        </ListSection>
+        {query.trim() ? (
+          results.length ? (
+            <ListSection title={t('more:searchResults')}>
+              {results.map((d) => (
+                <ListRow
+                  key={`${d.path}-${d.title}`}
+                  title={t(d.title as never)}
+                  subtitle={t(d.section as never)}
+                  icon={d.icon}
+                  chevron
+                  onPress={() => open(d.path)}
+                  testID={`more-result-${d.path}`}
+                />
+              ))}
+            </ListSection>
+          ) : (
+            <EmptyState icon="search" title={t('more:searchEmpty', { query: query.trim() })} />
+          )
+        ) : (
+          <>
+            <ListSection title={t('more:router')}>
+              <ListRow
+                title={t('more:system')}
+                icon="settings"
+                chevron
+                disabled={!hasRouter}
+                onPress={() => open('/more/system')}
+                testID="more-system"
+              />
+              <ListRow
+                title={t('more:software')}
+                subtitle={t('more:softwareHint')}
+                icon="package"
+                chevron
+                disabled={!hasRouter}
+                onPress={() => open('/more/software')}
+                testID="more-software"
+              />
+              <ListRow
+                title={t('more:security.title')}
+                icon="shield"
+                chevron
+                disabled={!hasRouter}
+                onPress={() => open('/more/security')}
+                testID="more-security"
+              />
+              <ListRow
+                title={t('more:logs')}
+                icon="logs"
+                chevron
+                disabled={!hasRouter}
+                onPress={() => open('/more/logs')}
+                testID="more-logs"
+              />
+              <ListRow
+                title={t('agent:title')}
+                icon="plugin"
+                chevron
+                disabled={!hasRouter}
+                onPress={() => open('/more/agent')}
+                testID="more-agent"
+              />
+            </ListSection>
 
-        <ListSection title={t('more:app')}>
-          <ListRow
-            title={t('more:manageRouters')}
-            icon="router"
-            value={routerCount ? String(routerCount) : undefined}
-            chevron
-            onPress={() => nav.push('/more/routers')}
-            testID="more-routers"
-          />
-          <ListRow
-            title={t('settings:notify.title')}
-            icon="bell"
-            chevron
-            onPress={() => nav.push('/more/notifications')}
-            testID="more-notifications"
-          />
-          {Platform.OS === 'android' ? (
-            <ListRow
-              title={t('settings:widgets.title')}
-              icon="widget"
-              chevron
-              onPress={() => nav.push('/more/widgets')}
-              testID="more-widgets"
-            />
-          ) : null}
-          <ListRow
-            title={t('applock:title')}
-            icon="lock"
-            value={t(settings.appLock ? 'applock:on' : 'applock:off')}
-            chevron
-            onPress={() => nav.push('/more/app-lock')}
-            testID="more-app-lock"
-          />
-          <ListRow
-            title={t('assistant:settings')}
-            icon="assistant"
-            chevron
-            onPress={() => nav.push('/more/assistant')}
-            testID="more-assistant-settings"
-          />
-          <ListRow
-            title={t('settings:language.title')}
-            icon="language"
-            value={t(`settings:language.${settings.language}`)}
-            chevron
-            onPress={() => setPicker('language')}
-            testID="more-language"
-          />
-          <ListRow
-            title={t('settings:theme.title')}
-            icon="appearance"
-            value={t(`settings:theme.${settings.theme}`)}
-            chevron
-            onPress={() => setPicker('theme')}
-          />
-          <ListRow
-            title={t('settings:refresh.title')}
-            icon="timer"
-            value={t('settings:refresh.value', { count: settings.refreshIntervalSec })}
-            chevron
-            onPress={() => setPicker('refresh')}
-          />
-          {Platform.OS === 'android' ? (
-            <ListRow
-              title={t('settings:reduceTransparency.title')}
-              icon="transparency"
-              switchValue={settings.reduceTransparency}
-              onSwitch={(v) => settings.set({ reduceTransparency: v })}
-            />
-          ) : null}
-          <ListRow
-            title={t('netcheck:settings.title')}
-            subtitle={t('netcheck:settings.hint')}
-            icon="speed"
-            switchValue={networkCheck === 'on'}
-            onSwitch={(v) => setNetworkCheck(v ? 'on' : 'off')}
-            testID="more-network-check"
-          />
-          <ListRow
-            title={t('settings:demo.title')}
-            icon="demo"
-            switchValue={settings.demoMode}
-            onSwitch={(v) => {
-              settings.set({ demoMode: v });
-              if (!v && routerCount === 0) nav.replace('/welcome');
-            }}
-            testID="more-demo"
-          />
-          <ListRow
-            title={t('more:about')}
-            icon="about"
-            right={
-              hasUpdate(settings.updateLatest) ? (
-                <Badge label={t('more:updateScreen.badge')} tone="accent" />
-              ) : undefined
-            }
-            chevron
-            onPress={() => nav.push('/more/about')}
-            testID="more-about"
-          />
-        </ListSection>
+            <ListSection title={t('more:tools')}>
+              <ListRow
+                title={t('assistant:title')}
+                icon="assistant"
+                chevron
+                disabled={!hasRouter}
+                onPress={() => open('/assistant')}
+                testID="more-assistant"
+              />
+              <ListRow
+                title={t('terminal:entry')}
+                icon="terminal"
+                chevron
+                disabled={!hasRouter}
+                onPress={() => open('/terminal')}
+                testID="more-terminal"
+              />
+              <ListRow
+                title={t('more:wol')}
+                icon="bolt"
+                chevron
+                disabled={!hasRouter}
+                onPress={() => open('/more/wol')}
+                testID="more-wol"
+              />
+            </ListSection>
+
+            <ListSection title={t('more:maintenance')}>
+              <ListRow
+                title={t('more:backup')}
+                icon="backup"
+                chevron
+                disabled={!hasRouter}
+                onPress={() => open('/more/backup')}
+                testID="more-backup"
+              />
+              <ListRow
+                title={t('more:firmware')}
+                icon="firmware"
+                chevron
+                disabled={!hasRouter}
+                onPress={() => open('/more/firmware')}
+                testID="more-firmware"
+              />
+              <ListRow
+                title={t('more:reboot')}
+                icon="power"
+                destructive
+                disabled={!hasRouter}
+                onPress={reboot.open}
+                testID="more-reboot"
+              />
+              <ListRow
+                title={t('more:reset')}
+                icon="reset"
+                destructive
+                disabled={!hasRouter || !isAvailable(caps.data, 'system.reset')}
+                onPress={reset.open}
+                testID="more-reset"
+              />
+            </ListSection>
+
+            <ListSection title={t('more:app')}>
+              <ListRow
+                title={t('more:manageRouters')}
+                icon="router"
+                value={routerCount ? String(routerCount) : undefined}
+                chevron
+                onPress={() => open('/more/routers')}
+                testID="more-routers"
+              />
+              <ListRow
+                title={t('settings:app')}
+                subtitle={t('settings:appHint')}
+                icon="appearance"
+                chevron
+                onPress={() => open('/more/settings')}
+                testID="more-settings"
+              />
+              <ListRow
+                title={t('more:about')}
+                icon="about"
+                right={
+                  hasUpdate(updateLatest) ? <Badge label={t('more:updateScreen.badge')} tone="accent" /> : undefined
+                }
+                chevron
+                onPress={() => open('/more/about')}
+                testID="more-about"
+              />
+            </ListSection>
+          </>
+        )}
       </Screen>
-
-      <SelectSheet
-        visible={picker === 'language'}
-        title={t('settings:language.title')}
-        options={LANGUAGES.map((v) => ({ value: v, label: t(`settings:language.${v}`) }))}
-        value={settings.language}
-        onSelect={(v) => {
-          settings.set({ language: v });
-          setPicker(null);
-        }}
-        onCancel={() => setPicker(null)}
-      />
-      <SelectSheet
-        visible={picker === 'theme'}
-        title={t('settings:theme.title')}
-        options={THEMES.map((v) => ({ value: v, label: t(`settings:theme.${v}`) }))}
-        value={settings.theme}
-        onSelect={(v) => {
-          settings.set({ theme: v });
-          setPicker(null);
-        }}
-        onCancel={() => setPicker(null)}
-      />
-      <SelectSheet
-        visible={picker === 'refresh'}
-        title={t('settings:refresh.title')}
-        options={INTERVALS.map((v) => ({ value: String(v), label: t('settings:refresh.value', { count: v }) }))}
-        value={String(settings.refreshIntervalSec)}
-        onSelect={(v) => {
-          settings.set({ refreshIntervalSec: Number(v) as RefreshInterval });
-          setPicker(null);
-        }}
-        onCancel={() => setPicker(null)}
-      />
       {reboot.element}
       {reset.element}
     </>

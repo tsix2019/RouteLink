@@ -181,9 +181,7 @@ function DeviceContent({ client, clients }: { client: Client; clients: Client[] 
             icon="connections"
             title={t('network:connections.title')}
             chevron
-            onPress={() =>
-              openPage(`/network/connections?ip=${encodeURIComponent(client.ipv4!)}`)
-            }
+            onPress={() => openPage(`/network/connections?ip=${encodeURIComponent(client.ipv4!)}`)}
             testID="device-connections"
           />
         ) : null}

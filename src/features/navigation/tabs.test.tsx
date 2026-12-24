@@ -110,7 +110,10 @@ describe('tab helpers', () => {
     const state = {
       index: 1,
       routes: [
-        { name: '(tabs)', state: { index: 2, routes: [{ name: '(devices)' }, { name: '(more)' }, { name: '(network)' }] } },
+        {
+          name: '(tabs)',
+          state: { index: 2, routes: [{ name: '(devices)' }, { name: '(more)' }, { name: '(network)' }] },
+        },
         { name: 'device/[mac]' },
       ],
     };

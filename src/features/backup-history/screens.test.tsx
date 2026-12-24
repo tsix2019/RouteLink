@@ -34,8 +34,22 @@ jest.mock('./store', () => {
     mockFiles.filter((e) => e.routerId === routerId).sort((a, b) => b.createdAt - a.createdAt);
   return {
     listHistory: list,
-    saveToHistory: (routerId: string, bytes: Uint8Array, reason: HistoryEntry['reason'], _keep: number, createdAt: number) => {
-      const entry = { id: `${createdAt}-${reason}.tar.gz`, routerId, uri: `${createdAt}`, size: bytes.length, createdAt, reason, bytes };
+    saveToHistory: (
+      routerId: string,
+      bytes: Uint8Array,
+      reason: HistoryEntry['reason'],
+      _keep: number,
+      createdAt: number,
+    ) => {
+      const entry = {
+        id: `${createdAt}-${reason}.tar.gz`,
+        routerId,
+        uri: `${createdAt}`,
+        size: bytes.length,
+        createdAt,
+        reason,
+        bytes,
+      };
       mockFiles.push(entry);
       return entry;
     },

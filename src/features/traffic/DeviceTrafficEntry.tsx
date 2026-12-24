@@ -1,4 +1,3 @@
-
 import { AGENT_PAGE } from '@/features/agent/AgentGate';
 import { useOpenPage } from '@/features/navigation/tabs';
 import { useAgentDevices, useAgentStatus } from '@/hooks/agent-queries';

@@ -120,11 +120,7 @@ export default function RouterSwitcher() {
         <View style={styles.actions}>
           <GlassButton label={t('routers:add')} icon="plus" variant="primary" onPress={() => nav.push('/add-router')} />
           {/* Opens on the tab under the sheet, closing it on the way. */}
-          <GlassButton
-            label={t('routers:manage')}
-            icon="settings"
-            onPress={() => openPage('/more/routers')}
-          />
+          <GlassButton label={t('routers:manage')} icon="settings" onPress={() => openPage('/more/routers')} />
         </View>
       </Screen>
     </SheetScreen>
