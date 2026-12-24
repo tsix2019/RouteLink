@@ -363,6 +363,45 @@
     },
     "confirm": "Reset"
   },
+  "backupHistory": {
+    "title": "Backup History",
+    "linkFooter": "Automatic backups before risky changes and once a week, kept on this phone.",
+    "auto": "Automatic backups",
+    "autoFooter": "Before a change that could cut the connection (network, Wi-Fi, firewall and so on), the configuration is saved first — at most once every 10 minutes per router. The weekly backup is checked when the app opens and in the background check (routers with a saved password).",
+    "beforeChanges": "Before risky changes",
+    "weekly": "Every week",
+    "keep": "Keep",
+    "keepValue": "Latest {{count}}",
+    "saved": "Backup added to the history",
+    "list": "Backups ({{count}})",
+    "empty": "No backups yet",
+    "local": "Only kept on this phone; deleting the app deletes them. Share a backup to keep a copy elsewhere.",
+    "pickOther": "Choose the backup to compare with the one from {{when}}",
+    "reasons": {
+      "before-change": "Before a change",
+      "weekly": "Weekly",
+      "manual": "Backed up by hand"
+    },
+    "compareCurrent": "Compare with the Current Configuration",
+    "compareOther": "Compare with Another Backup…",
+    "compareTitle": "Compare Backups",
+    "compareSummary": "From {{before}} to {{after}}: {{count}} files changed",
+    "current": "now",
+    "missing": "This backup is no longer on the phone.",
+    "showSecrets": "Show passwords and keys",
+    "noChanges": "The configurations are the same",
+    "unchanged": "Unchanged files ({{count}})",
+    "listUnchanged": "Show their names",
+    "hideUnchanged": "Hide their names",
+    "status": {
+      "added": "New file",
+      "removed": "Removed",
+      "changed": "Changed",
+      "same": "Unchanged"
+    },
+    "skipped": "… {{count}} unchanged lines",
+    "showAll": "Show {{count}} more lines"
+  },
   "backupFirst": {
     "title": "Back up the current settings first?",
     "message": "If something goes wrong, this backup brings them back. It is saved on this phone.",

@@ -65,7 +65,7 @@ export class DemoConnection implements RouterConnection {
 
   async downloadBackup(): Promise<Uint8Array> {
     this.checkReboot(this.clock());
-    return demoBackup();
+    return demoBackup(this.state, this.clock());
   }
 
   async ping(): Promise<boolean> {

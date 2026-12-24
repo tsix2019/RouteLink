@@ -2,9 +2,8 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet } from 'react-native';
 
-import { backupContents, backupFileList, backupFileName, downloadBackup, uploadBackup } from '@/api/services/backup';
+import { backupFileList, backupFileName, downloadBackup } from '@/api/services/backup';
 import { FeatureGate } from '@/features/capabilities/FeatureGate';
-import { BackupFirst } from '@/features/maintenance/BackupFirst';
 import {
   deleteLocalBackup,
   listLocalBackups,
@@ -14,6 +13,7 @@ import {
   shareBackup,
   type LocalBackup,
 } from '@/features/maintenance/files';
+import { useRestoreFlow } from '@/features/maintenance/RestoreFlow';
 import { useActiveRouter } from '@/features/routers/ActiveRouterProvider';
 import { useRouterQuery, useSystem } from '@/hooks/router-queries';
 import { useLang, useT } from '@/i18n';
@@ -29,23 +29,20 @@ import { spacing } from '@/ui/theme/tokens';
 import { useToast } from '@/ui/Toast';
 import { formatBytes } from '@/utils/format';
 
-type Source = { name: string; read(): Promise<Uint8Array> };
-
 /** MO-9: back up to the phone, share, and restore (checked, then the high-risk flow and the progress screen). */
 export default function Backup() {
   const t = useT();
   const lang = useLang();
   const toast = useToast();
   const nav = useRouter();
-  const { connection, router } = useActiveRouter();
+  const { connection } = useActiveRouter();
   const hostname = useSystem().data?.hostname ?? 'OpenWrt';
   const files = useRouterQuery(['backup-files'], backupFileList);
   const [locals, setLocals] = useState<LocalBackup[]>(() => listLocalBackups());
   const [busy, setBusy] = useState<string | null>(null);
   const [menu, setMenu] = useState<LocalBackup | null>(null);
   const [deleting, setDeleting] = useState<LocalBackup | null>(null);
-  const [source, setSource] = useState<Source | null>(null);
-  const [checked, setChecked] = useState<{ name: string; contents: string[] } | null>(null);
+  const restore = useRestoreFlow(() => setLocals(listLocalBackups()));
   const fail = (e: unknown) => toast(describeError(t, e).title, 'error');
 
   const download = async () => {
@@ -62,34 +59,15 @@ export default function Backup() {
     }
   };
 
-  /** Upload and check before anything is restored: the confirmation lists what the archive holds. */
-  const prepare = async (s: Source) => {
-    if (!connection) return;
-    try {
-      const bytes = await s.read();
-      setBusy(t('more:backupScreen.uploading', { progress: '0%' }));
-      await uploadBackup(connection, bytes, (sent) =>
-        setBusy(t('more:backupScreen.uploading', { progress: `${Math.round((sent / bytes.length) * 100)}%` })),
-      );
-      setBusy(t('more:backupScreen.checking'));
-      setChecked({ name: s.name, contents: await backupContents(connection) });
-    } catch (e) {
-      fail(e);
-    } finally {
-      setBusy(null);
-    }
-  };
-
   const fromFile = async () => {
     try {
       const picked = await pickFile();
-      if (picked) setSource({ name: picked.name, read: async () => picked.bytes });
+      if (picked) restore.start({ name: picked.name, read: async () => picked.bytes });
     } catch (e) {
       fail(e);
     }
   };
 
-  const configs = checked?.contents.filter((f) => f.startsWith('etc/config/')).map((f) => f.slice(11)) ?? [];
   return (
     <>
       <Screen title={t('more:backupScreen.title')}>
@@ -105,6 +83,15 @@ export default function Backup() {
             onPress={() => void download()}
             testID="backup-download"
           />
+          <ListSection footer={t('more:backupHistory.linkFooter')}>
+            <ListRow
+              title={t('more:backupHistory.title')}
+              icon="schedule"
+              chevron
+              onPress={() => nav.push('/more/backup-history')}
+              testID="backup-history"
+            />
+          </ListSection>
           {files.data ? (
             <AppText variant="footnote" tone="tertiary" style={styles.note}>
               {t('more:backupScreen.files', { count: files.data.length })}
@@ -160,7 +147,7 @@ export default function Backup() {
                   onPress: () => {
                     const b = menu;
                     setMenu(null);
-                    setSource({ name: b.name, read: () => readLocalFile(b.uri) });
+                    restore.start({ name: b.name, read: () => readLocalFile(b.uri) });
                   },
                 },
                 {
@@ -177,39 +164,7 @@ export default function Backup() {
         }
         onCancel={() => setMenu(null)}
       />
-      <BackupFirst
-        visible={!!source}
-        onCancel={() => setSource(null)}
-        onContinue={() => {
-          const s = source!;
-          setSource(null);
-          setLocals(listLocalBackups());
-          void prepare(s);
-        }}
-      />
-      <RiskConfirm
-        visible={!!checked}
-        level="high"
-        title={t('more:backupScreen.restoreTitle')}
-        subtitle={checked?.name}
-        consequences={[
-          t('more:backupScreen.restoreRisks.replace'),
-          t('more:backupScreen.restoreRisks.reboot'),
-          t('more:backupScreen.restoreRisks.address'),
-          t('more:backupScreen.restoreRisks.power'),
-          t('more:backupScreen.contents', {
-            count: checked?.contents.length ?? 0,
-            files: configs.slice(0, 6).join(', ') + (configs.length > 6 ? '…' : ''),
-          }),
-        ]}
-        confirmPhrase={router?.name}
-        confirmLabel={t('more:backupScreen.confirm')}
-        onConfirm={() => {
-          setChecked(null);
-          nav.push('/maintenance?mode=restore');
-        }}
-        onCancel={() => setChecked(null)}
-      />
+      {restore.element}
       <RiskConfirm
         visible={!!deleting}
         level="medium"

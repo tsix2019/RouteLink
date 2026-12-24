@@ -12,10 +12,13 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { LockScreen } from '@/features/app-lock/LockScreen';
 import { useAppLockGate } from '@/features/app-lock/useAppLockGate';
 import { setupNotifications, syncBackgroundCheck } from '@/features/background/task';
+import { installAutoBackup } from '@/features/backup-history/auto';
+import { useWeeklyBackup } from '@/features/backup-history/useWeeklyBackup';
 import { ActiveRouterProvider } from '@/features/routers/ActiveRouterProvider';
 import { useAutoUpdateCheck } from '@/features/update/useAutoUpdateCheck';
 import { createQueryClient, useAppStateFocus } from '@/hooks/query-client';
 import { i18n, initI18n, setLanguage } from '@/i18n';
+import { useBackupHistorySettings } from '@/state/backup-history';
 import { useRouters } from '@/state/routers';
 import { useSettings } from '@/state/settings';
 import { FONT_ASSETS } from '@/ui/fonts';
@@ -26,6 +29,8 @@ export { RouteErrorBoundary as ErrorBoundary } from '@/ui/RouteErrorBoundary';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 initI18n('system');
+// Risky changes are backed up to the phone first.
+installAutoBackup();
 
 export default function RootLayout() {
   const [queryClient] = useState(createQueryClient);
@@ -47,11 +52,12 @@ export default function RootLayout() {
 
   // Background checks run while at least one router is watched (design §19).
   const watching = useSettings((s) => s.notifyRouters.length > 0);
+  const weeklyBackup = useBackupHistorySettings((s) => s.weekly);
   useEffect(() => {
     if (!settingsReady) return;
     void setupNotifications().catch(() => undefined);
     void syncBackgroundCheck(watching).catch(() => undefined);
-  }, [settingsReady, watching]);
+  }, [settingsReady, watching, weeklyBackup]);
 
   if (!ready) return null;
 
@@ -90,6 +96,7 @@ const sheetOptions = (detents: number[]) =>
 
 function RootStack() {
   const { scheme, colors } = useTheme();
+  useWeeklyBackup();
   const lock = useAppLockGate();
   if (lock.inline) {
     return (
