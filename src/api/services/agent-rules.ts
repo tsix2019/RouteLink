@@ -309,17 +309,28 @@ export const rulesOf = (rules: AgentRules, mac: string) => {
 };
 
 /**
- * The plugin itself pushes new devices (an enabled channel subscribed to `device_new`): the app's own
- * background notice for them would only repeat it (plan P4 §0.7). False when the plugin is not there.
+ * What the router's plugin can push on its own: whether it is there (with its notify module), whether an
+ * enabled channel subscribes to `event`, and its UCI `routelink` (for the device flags). The app's own
+ * background notice would only repeat what the plugin pushes (plan P4 §0.7).
  */
-export async function pluginPushesNewDevices(conn: RouterConnection): Promise<boolean> {
+export async function pluginPush(
+  conn: RouterConnection,
+  event: NotifyEvent,
+): Promise<{ installed: boolean; pushes: boolean; values: Record<string, UciSection> }> {
   const [info, config] = await conn.batch([
     { object: 'routelink', method: 'info' },
     { object: 'uci', method: 'get', params: { config: 'routelink' } },
   ]);
-  if (!info.ok || !config.ok) return false;
+  const none = { installed: false, pushes: false, values: {} };
+  if (!info.ok || !config.ok) return none;
   const modules = (info.data as { modules?: unknown }).modules;
-  if (!Array.isArray(modules) || !modules.includes('notify')) return false;
+  if (!Array.isArray(modules) || !modules.includes('notify')) return none;
   const values = (config.data as { values?: Record<string, UciSection> }).values ?? {};
-  return parseRules(values).channels.some((c) => c.enabled && c.events.includes('device_new'));
+  const pushes = parseRules(values).channels.some((c) => c.enabled && c.events.includes(event));
+  return { installed: true, pushes, values };
+}
+
+/** The plugin itself pushes new devices (an enabled channel subscribed to `device_new`). */
+export async function pluginPushesNewDevices(conn: RouterConnection): Promise<boolean> {
+  return (await pluginPush(conn, 'device_new')).pushes;
 }

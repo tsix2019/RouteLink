@@ -63,6 +63,10 @@ export interface AgentDevice {
   trusted: boolean;
   /** Push a notice when it comes and goes (UCI `device.watch`). */
   watch: boolean;
+  /** What watching reports: coming home, leaving (after `leaveAfter` seconds unseen). */
+  arrive: boolean;
+  leave: boolean;
+  leaveAfter?: number;
   /** On an access point: the interface the station is associated with, and its signal. */
   ifname?: string;
   signal?: number;
@@ -225,6 +229,9 @@ export function parseDevices(raw: unknown): AgentDevice[] {
       randomMac: bool(r.random_mac),
       trusted: bool(r.trusted),
       watch: bool(r.watch),
+      arrive: bool(r.arrive),
+      leave: bool(r.leave),
+      leaveAfter: typeof r.leave_after === 'number' ? r.leave_after : undefined,
       ifname: optional(r.ifname),
       signal: typeof r.signal === 'number' ? r.signal : undefined,
       today: { rx: num(r.today_rx), tx: num(r.today_tx) },

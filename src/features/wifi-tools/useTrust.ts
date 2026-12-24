@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 
+import type { PresenceAlert } from '@/features/presence/presence';
 import { useAgentStatus } from '@/hooks/agent-queries';
 import { useRouterMutation, useRouterQuery } from '@/hooks/router-queries';
 import { useActiveRouter } from '@/features/routers/ActiveRouterProvider';
@@ -46,8 +47,8 @@ export function useTrust() {
     () => new Set(plugin ? (marks.data ?? []).filter((m) => m.trusted).map((m) => m.mac) : local),
     [plugin, marks.data, local],
   );
-  const watched = useMemo(
-    () => new Set(plugin ? (marks.data ?? []).filter((m) => m.watch).map((m) => m.mac) : []),
+  const presence = useMemo(
+    () => new Map(plugin ? (marks.data ?? []).filter((m) => m.watch).map((m) => [m.mac, m.presence]) : []),
     [plugin, marks.data],
   );
 
@@ -55,13 +56,14 @@ export function useTrust() {
     source: plugin ? ('plugin' as const) : ('local' as const),
     ready: !status.isLoading && (!plugin || !!marks.data),
     trusted,
-    watched,
+    /** Plugin only: arrival / leave notices of watched devices. */
+    presence,
     busy: write.isPending,
     setTrusted: (macs: string[], value: boolean) =>
       plugin
         ? write.mutateAsync(macs.map((mac) => ({ mac, trusted: value })))
         : Promise.resolve(setLocal(routerId, macs, value)),
-    /** Plugin only: push a notice when the device comes and goes. */
-    setWatch: (mac: string, value: boolean) => write.mutateAsync([{ mac, watch: value }]),
+    /** Plugin only: the router pushes when the device comes home or leaves. */
+    setPresence: (mac: string, presence: PresenceAlert) => write.mutateAsync([{ mac, presence }]),
   };
 }

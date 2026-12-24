@@ -104,10 +104,6 @@
     "loadMore": "Load More",
     "count": "{{count}} lookups"
   },
-  "watch": {
-    "row": "Notify When It Comes and Goes",
-    "hint": "Sends a push notice when this device joins or leaves (needs a push channel with this event)."
-  },
   "notify": {
     "title": "Push Notifications",
     "row": "Push Notifications",
@@ -150,7 +146,7 @@
       "quota": "Quotas at 80 % and 100 %",
       "outage": "Internet outages and recovery"
     },
-    "watchHint": "Pick the devices to watch on their traffic pages.",
+    "watchHint": "Pick the devices and what to report on their device pages.",
     "enabled": "Enabled",
     "test": "Send Test Message",
     "testOk": "Test message sent",

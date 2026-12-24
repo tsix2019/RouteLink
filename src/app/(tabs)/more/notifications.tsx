@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 
 import { allowNotifications, notify, syncBackgroundCheck } from '@/features/background/task';
 import { useT } from '@/i18n';
+import { useLocalPresence } from '@/state/presence';
 import { useRouters } from '@/state/routers';
 import { useSettings } from '@/state/settings';
 import { ListRow, ListSection } from '@/ui/ListSection';
@@ -25,7 +26,8 @@ export default function NotificationSettings() {
     }
     const next = on ? [...new Set([...watched, id])] : watched.filter((w) => w !== id);
     set({ notifyRouters: next });
-    await syncBackgroundCheck(next.length > 0).catch(() => undefined);
+    const arrivals = Object.keys(useLocalPresence.getState().alerts).length > 0;
+    await syncBackgroundCheck(next.length > 0 || arrivals).catch(() => undefined);
   };
 
   const test = async () => {

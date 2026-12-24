@@ -7,6 +7,7 @@ import { ActionError } from '@/api/services/action-error';
 import { staticIpChanges } from '@/api/services/client-actions';
 import type { Client } from '@/api/services/clients';
 import { deviceIcon } from '@/features/devices/deviceIcon';
+import { PresenceAlertSection } from '@/features/presence/PresenceAlertSection';
 import { useDeviceActions } from '@/features/devices/useDeviceActions';
 import { DeviceTrafficEntry } from '@/features/traffic/DeviceTrafficEntry';
 import { getParental } from '@/api/services/parental';
@@ -154,6 +155,8 @@ function DeviceContent({ client, clients }: { client: Client; clients: Client[] 
       </GlassCard>
 
       <DeviceTrafficEntry mac={client.mac} />
+
+      <PresenceAlertSection mac={client.mac} name={client.name} />
 
       {wifi ? (
         <ListSection>
