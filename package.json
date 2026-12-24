@@ -51,6 +51,7 @@
     "expo-task-manager": "~57.0.21",
     "expo-web-browser": "~57.0.3",
     "expo-widgets": "~57.0.22",
+    "fflate": "^0.8.4",
     "i18next": "^26.4.2",
     "qrcode-generator": "^2.0.4",
     "react": "19.2.3",

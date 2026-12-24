@@ -321,6 +321,45 @@
     },
     "confirm": "恢复出厂"
   },
+  "backupHistory": {
+    "title": "备份历史",
+    "linkFooter": "有风险的改动之前和每周自动备份，保存在这台手机上。",
+    "auto": "自动备份",
+    "autoFooter": "应用可能断开连接的改动（网络、Wi-Fi、防火墙等）之前，先保存一份配置；同一路由器 10 分钟内最多一份。每周备份在打开 app 时和后台检查时进行（需已保存密码的路由器）。",
+    "beforeChanges": "有风险的改动之前",
+    "weekly": "每周一次",
+    "keep": "保留",
+    "keepValue": "最近 {{count}} 份",
+    "saved": "已加入备份历史",
+    "list": "备份（{{count}}）",
+    "empty": "还没有备份",
+    "local": "只保存在这台手机上，删除 app 会一并删除。需要另存时请分享备份。",
+    "pickOther": "选择要与 {{when}} 的备份对比的另一份",
+    "reasons": {
+      "before-change": "改动之前",
+      "weekly": "每周",
+      "manual": "手动备份"
+    },
+    "compareCurrent": "与当前配置对比",
+    "compareOther": "与另一份备份对比…",
+    "compareTitle": "对比备份",
+    "compareSummary": "从 {{before}} 到 {{after}}：{{count}} 个文件有变化",
+    "current": "当前",
+    "missing": "这份备份已不在手机上。",
+    "showSecrets": "显示密码和密钥",
+    "noChanges": "两份配置相同",
+    "unchanged": "未变化的文件（{{count}}）",
+    "listUnchanged": "显示文件名",
+    "hideUnchanged": "隐藏文件名",
+    "status": {
+      "added": "新文件",
+      "removed": "已删除",
+      "changed": "有改动",
+      "same": "未变化"
+    },
+    "skipped": "… {{count}} 行未变化",
+    "showAll": "再显示 {{count}} 行"
+  },
   "backupFirst": {
     "title": "先备份当前配置？",
     "message": "出问题时可以用这个备份恢复。备份保存在这台手机上。",
