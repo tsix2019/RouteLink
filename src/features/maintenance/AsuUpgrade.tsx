@@ -89,7 +89,11 @@ export function AsuUpgrade({
   const pre = asuPrecheck(info);
   const back = () => setPhase({ kind: 'idle' });
   const failed = (e: unknown, plan?: AsuPlan) =>
-    setPhase({ kind: 'failed', ...(plan ? { plan } : {}), error: e instanceof AsuError ? e : new AsuError(0, describeError(t, e).title) });
+    setPhase({
+      kind: 'failed',
+      ...(plan ? { plan } : {}),
+      error: e instanceof AsuError ? e : new AsuError(0, describeError(t, e).title),
+    });
 
   const check = async () => {
     setPhase({ kind: 'busy', label: t('more:firmwareScreen.asu.checking') });
@@ -128,8 +132,7 @@ export function AsuUpgrade({
         intervalMs: server.current.intervalMs,
         isCancelled: stopped,
         onUpdate: (s) =>
-          !stopped() &&
-          setPhase((p) => (p.kind === 'building' ? { ...p, step: s.step, queue: s.queuePosition } : p)),
+          !stopped() && setPhase((p) => (p.kind === 'building' ? { ...p, step: s.step, queue: s.queuePosition } : p)),
       });
       if (stopped()) return;
       const image = selectAsuImage(done.images, info);
@@ -241,6 +244,7 @@ export function AsuUpgrade({
       return (
         <ErrorCard
           error={phase.error}
+          build={!!phase.plan}
           onRetry={() => void (phase.plan ? build(phase.plan) : check())}
           onBack={back}
         />
@@ -326,15 +330,24 @@ function BuildProgress({ label, fraction, elapsed }: { label: string; fraction: 
         </AppText>
       </View>
       <View style={[styles.bar, { backgroundColor: colors.fill }]}>
-        <View
-          style={[styles.barFill, { width: `${Math.max(3, fraction * 100)}%`, backgroundColor: colors.accent }]}
-        />
+        <View style={[styles.barFill, { width: `${Math.max(3, fraction * 100)}%`, backgroundColor: colors.accent }]} />
       </View>
     </GlassCard>
   );
 }
 
-function ErrorCard({ error, onRetry, onBack }: { error: AsuError; onRetry(): void; onBack(): void }) {
+function ErrorCard({
+  error,
+  build,
+  onRetry,
+  onBack,
+}: {
+  error: AsuError;
+  /** The build failed (not the check): the server's answer usually names a package. */
+  build: boolean;
+  onRetry(): void;
+  onBack(): void;
+}) {
   const t = useT();
   const log = tail(error.stderr) || tail(error.stdout);
   return (
@@ -346,7 +359,7 @@ function ErrorCard({ error, onRetry, onBack }: { error: AsuError; onRetry(): voi
         <AppText variant="subhead" selectable testID="asu-error">
           {error.message === 'timeout' ? t('more:firmwareScreen.asu.timeout') : error.message}
         </AppText>
-        {error.status ? (
+        {build && error.status ? (
           <AppText variant="footnote" tone="secondary">
             {t('more:firmwareScreen.asu.serverSaid', { status: error.status })}
           </AppText>

@@ -355,7 +355,11 @@ describe('runAsuBuild', () => {
     ]);
     const error = await runAsuBuild(http, request, { ...opts, onUpdate: jest.fn() }).catch((e) => e);
     expect(error).toBeInstanceOf(AsuError);
-    expect(error).toMatchObject({ status: 500, message: 'Error: Impossible package selection', stderr: 'missing kmod-foo' });
+    expect(error).toMatchObject({
+      status: 500,
+      message: 'Error: Impossible package selection',
+      stderr: 'missing kmod-foo',
+    });
   });
   it('stops when cancelled or too slow', async () => {
     const queued = () => ({ status: 202, body: { request_hash: 'abc', detail: 'queued' } });

@@ -98,8 +98,7 @@ export function asuUpgradeVersions(info: FirmwareInfo, overview: AsuOverview): s
 }
 
 export type AsuCheck =
-  | { status: 'unsupported'; reason: AsuUnsupported }
-  | { status: 'ok'; upgrades: string[]; overview: AsuOverview };
+  { status: 'unsupported'; reason: AsuUnsupported } | { status: 'ok'; upgrades: string[]; overview: AsuOverview };
 
 const fail = (what: string, r: AsuResponse) => new AsuError(r.status, `${what}: ${serverDetail(r.body) || r.status}`);
 
@@ -276,9 +275,7 @@ export function selectAsuImage(images: AsuImage[], info: FirmwareInfo): AsuImage
   const candidates = images.filter((i) => !info.rootfs || !i.filesystem || i.filesystem === info.rootfs);
   const efiCapable = /^(x86|armsr|loongarch)/.test(info.target);
   const wanted = (i: AsuImage) =>
-    efiCapable
-      ? i.type === (info.efi ? 'combined-efi' : 'combined')
-      : i.type === 'sysupgrade' || i.type === 'combined';
+    efiCapable ? i.type === (info.efi ? 'combined-efi' : 'combined') : i.type === 'sysupgrade' || i.type === 'combined';
   const hit = candidates.find(wanted);
   if (hit) return hit;
   // A single device-specific type used for both factory install and sysupgrade (bcm53xx 'trx').
