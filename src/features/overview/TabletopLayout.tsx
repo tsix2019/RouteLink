@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -12,6 +12,8 @@ import { spacing } from '@/ui/theme/tokens';
 
 /** Height of the line naming the mode above the chart. */
 const HINT_HEIGHT = 28;
+/** First guess at the card around the chart (header, legend, padding); measured after the first layout. */
+const CARD_GUESS = 150;
 
 /**
  * Tabletop mode: a foldable half open on a desk, fold across, like a small laptop. The overview becomes a
@@ -32,8 +34,12 @@ export function TabletopLayout({
   const { colors } = useTheme();
   const tabSpace = useTabBarSpace();
   const upper = Math.max(0, hinge.y);
-  // What is left for the chart once the hint, the card's own header and legend and the padding are in.
-  const chart = Math.max(80, upper - insets.top - HINT_HEIGHT - spacing.l * 2 - 120);
+  // The card's own header, legend and padding, measured: a guess would let the card overflow upwards (under
+  // the status bar) or leave a gap above the fold.
+  const [card, setCard] = useState(CARD_GUESS);
+  // What is left for the chart once the inset, the hint, the gaps and the card around it are in.
+  const room = upper - insets.top - spacing.s - HINT_HEIGHT - spacing.s - spacing.l;
+  const chart = Math.max(80, Math.floor(room - card));
   return (
     <View style={styles.flex} testID="overview-tabletop">
       <View style={[styles.upper, { height: upper, paddingTop: insets.top + spacing.s }]}>
@@ -43,7 +49,13 @@ export function TabletopLayout({
             {t('overview:tabletop.hint')}
           </AppText>
         </View>
-        {top(chart)}
+        <View
+          onLayout={(e) => {
+            const measured = e.nativeEvent.layout.height - chart;
+            if (Math.abs(measured - card) > 1) setCard(measured);
+          }}>
+          {top(chart)}
+        </View>
       </View>
       {/* The fold itself: kept empty. */}
       <View style={{ height: hinge.height }} />
