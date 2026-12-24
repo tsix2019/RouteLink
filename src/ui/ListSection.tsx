@@ -1,15 +1,31 @@
 import { Children, Fragment, isValidElement, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import { AppText } from './AppText';
 import { GlassSurface } from './glass/GlassSurface';
 import { Icon, type IconName } from './Icon';
+import { listEnter, listExit, listReorder } from './motion';
 import { TextDetailSheet } from './TextDetailSheet';
 import { useTheme } from './theme/ThemeProvider';
 import { Toggle } from './Toggle';
 import { spacing } from './theme/tokens';
 
-export function ListSection({ title, footer, children }: { title?: string; footer?: string; children: ReactNode }) {
+export function ListSection({
+  title,
+  footer,
+  animated,
+  children,
+}: {
+  title?: string;
+  footer?: string;
+  /**
+   * For lists that re-sort or change while shown: rows slide to their new place, fade in and out, and
+   * each takes its divider along. Rows need stable keys.
+   */
+  animated?: boolean;
+  children: ReactNode;
+}) {
   const { colors } = useTheme();
   const rows = Children.toArray(children).filter(isValidElement);
   return (
@@ -20,12 +36,20 @@ export function ListSection({ title, footer, children }: { title?: string; foote
         </AppText>
       ) : null}
       <GlassSurface style={styles.card}>
-        {rows.map((row, i) => (
-          <Fragment key={row.key ?? i}>
-            {i > 0 ? <View style={[styles.divider, { backgroundColor: colors.separator }]} /> : null}
-            {row}
-          </Fragment>
-        ))}
+        {rows.map((row, i) => {
+          const divider = i > 0 ? <View style={[styles.divider, { backgroundColor: colors.separator }]} /> : null;
+          return animated ? (
+            <Animated.View key={row.key ?? i} layout={listReorder} entering={listEnter} exiting={listExit}>
+              {divider}
+              {row}
+            </Animated.View>
+          ) : (
+            <Fragment key={row.key ?? i}>
+              {divider}
+              {row}
+            </Fragment>
+          );
+        })}
       </GlassSurface>
       {footer ? (
         <AppText variant="footnote" tone="tertiary" style={styles.footer}>

@@ -1,15 +1,15 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Animated, { LinearTransition } from 'react-native-reanimated';
 
-import { agentSummary, type AgentInfo, type TrafficClass } from '@/api/services/agent';
+import { agentSummary, type AgentInfo, type Live, type TrafficClass } from '@/api/services/agent';
 import { AgentBanner } from '@/features/agent/AgentBanner';
 import { AGENT_PAGE, AgentGate } from '@/features/agent/AgentGate';
 import { useActiveRouter } from '@/features/routers/ActiveRouterProvider';
 import { historyCsv, summaryCsv } from '@/features/traffic/csv';
 import { DeviceTrafficRow, LiveTrafficRow } from '@/features/traffic/DeviceTrafficRow';
 import { useDeviceLabels } from '@/features/traffic/labels';
+import { useStableOrder } from '@/features/traffic/stableOrder';
 import { csvFileName, shareCsv } from '@/features/traffic/share';
 import { TimeRangePicker } from '@/features/traffic/TimeRangePicker';
 import {
@@ -45,6 +45,11 @@ const TABS: Tab[] = ['ranking', 'live'];
 const CLASSES: Extract<TrafficClass, 'internet' | 'lan'>[] = ['internet', 'lan'];
 const SORTS: Sort[] = ['total', 'rx', 'tx'];
 const PAGE = 50;
+const NO_LIVE: Live['devices'] = [];
+const liveKey = (d: Live['devices'][number]) => d.mac;
+const liveRate = (d: Live['devices'][number]) => d.rxBps + d.txBps;
+/** Ranking value of a device for a sort. */
+const metric = (sort: Sort, d: { rx: number; tx: number }) => (sort === 'rx' ? d.rx : sort === 'tx' ? d.tx : d.rx + d.tx);
 
 /** Traffic by device (design TR-2, TR-3): totals, a curve, the ranking and live rates for a time range. */
 export default function Traffic() {
@@ -145,8 +150,16 @@ function TrafficContent({
   const live = useLiveTraffic(tab === 'live');
 
   const s = summary.data;
-  const devices = s?.devices ?? [];
-  const top = Math.max(1, ...devices.map((d) => (sort === 'rx' ? d.rx : sort === 'tx' ? d.tx : d.rx + d.tx)));
+  // Sorted here too: after a sort change the previous result stays on screen until the router answers,
+  // and re-sorting it at once lets the rows move straight away. Ties go by MAC so they never swap.
+  const devices = useMemo(
+    () => [...(s?.devices ?? [])].sort((a, b) => metric(sort, b) - metric(sort, a) || a.mac.localeCompare(b.mac)),
+    [s, sort],
+  );
+  const top = Math.max(1, ...devices.map((d) => metric(sort, d)));
+  // Live rates change every poll: rows only trade places when one is clearly ahead (and the router's own
+  // order of equal rates is random), so the list doesn't jitter.
+  const liveDevices = useStableOrder(live.data?.live.devices ?? NO_LIVE, liveKey, liveRate, { minGap: 8_000 });
 
   const exportCsv = async (kind: 'devices' | 'curve') => {
     onMenuClose();
@@ -248,19 +261,20 @@ function TrafficContent({
           </View>
           {s ? (
             devices.length ? (
-              <ListSection>
+              <ListSection animated>
                 {devices.map((d) => (
                   <DeviceTrafficRow
                     key={d.mac}
                     label={label(d.mac)}
                     rx={d.rx}
                     tx={d.tx}
-                    share={(sort === 'rx' ? d.rx : sort === 'tx' ? d.tx : d.rx + d.tx) / top}
+                    share={metric(sort, d) / top}
                     onPress={() => onDevice(d.mac)}
                   />
                 ))}
                 {s.count > devices.length ? (
                   <ListRow
+                    key="more"
                     title={t('traffic:overview.more')}
                     icon="chevronDown"
                     onPress={() => setPages((p) => p + 1)}
@@ -279,7 +293,7 @@ function TrafficContent({
           )}
         </>
       ) : (
-        <ListSection>
+        <ListSection animated>
           {live.data ? (
             [
               <ListRow
@@ -288,16 +302,15 @@ function TrafficContent({
                 subtitle={`↓ ${formatBitRate(live.data.live.wan.rxBps)} · ↑ ${formatBitRate(live.data.live.wan.txBps)} · ${t('traffic:overview.online', { count: live.data.live.online })}`}
                 icon="globe"
               />,
-              ...live.data.live.devices.map((d) => (
-                <Animated.View key={d.mac} layout={LinearTransition.duration(250)}>
-                  <LiveTrafficRow
-                    label={label(d.mac)}
-                    rxBps={d.rxBps}
-                    txBps={d.txBps}
-                    history={live.data!.history[d.mac] ?? []}
-                    onPress={() => onDevice(d.mac)}
-                  />
-                </Animated.View>
+              ...liveDevices.map((d) => (
+                <LiveTrafficRow
+                  key={d.mac}
+                  label={label(d.mac)}
+                  rxBps={d.rxBps}
+                  txBps={d.txBps}
+                  history={live.data!.history[d.mac] ?? []}
+                  onPress={() => onDevice(d.mac)}
+                />
               )),
             ]
           ) : (
