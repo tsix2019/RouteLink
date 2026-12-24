@@ -1,6 +1,7 @@
 {
   "ios": {
     "CFBundleDisplayName": "RouteLink",
-    "NSLocalNetworkUsageDescription": "RouteLink 需要访问本地网络，用来发现和管理你的路由器。"
+    "NSLocalNetworkUsageDescription": "RouteLink 需要访问本地网络，用来发现和管理你的路由器。",
+    "NSFaceIDUsageDescription": "开启 App 锁后，RouteLink 使用面容 ID 解锁 App。"
   }
 }
