@@ -85,7 +85,10 @@
     "unknownHost": "未知域名",
     "conns": "{{count}} 个连接",
     "needsDns": "开启 DNS 记录后才能看到访问去向。",
-    "encryptedHint": "用了加密 DNS（DoH、DoT）的设备只显示 IP 地址。"
+    "encryptedHint": "用了加密 DNS（DoH、DoT）的设备只显示 IP 地址。",
+    "share": "各应用流量占比",
+    "total": "合计",
+    "hosts": "{{count}} 个域名"
   },
   "dns": {
     "title": "DNS 记录",
@@ -103,6 +106,20 @@
     "days": "{{count}} 天",
     "loadMore": "加载更多",
     "count": "共 {{count}} 条"
+  },
+  "insights": {
+    "byApp": "按应用",
+    "byDomain": "按域名",
+    "byDevice": "按设备",
+    "other": "其他",
+    "activity": "访问时段",
+    "timeline": "请求时间线",
+    "timelineHint": "每一道刻线是一次查询，越密集颜色越深。点一行只看它的访问时段。",
+    "ranking": "查询排行",
+    "lookups": "{{count}} 次查询",
+    "lookupsShare": "{{count}} 次 · {{pct}}%",
+    "notLoaded": "未加载",
+    "partial": "图表只用了最新的 {{loaded}} 条查询（共 {{count}} 条），从 {{from}} 起。"
   },
   "notify": {
     "title": "推送",

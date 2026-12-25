@@ -85,7 +85,10 @@
     "unknownHost": "Unknown name",
     "conns": "{{count}} connections",
     "needsDns": "Destinations need DNS logging.",
-    "encryptedHint": "Devices using encrypted DNS (DoH, DoT) show addresses only."
+    "encryptedHint": "Devices using encrypted DNS (DoH, DoT) show addresses only.",
+    "share": "Traffic by App",
+    "total": "Total",
+    "hosts": "{{count}} domains"
   },
   "dns": {
     "title": "DNS Log",
@@ -103,6 +106,20 @@
     "days": "{{count}} days",
     "loadMore": "Load More",
     "count": "{{count}} lookups"
+  },
+  "insights": {
+    "byApp": "By App",
+    "byDomain": "By Domain",
+    "byDevice": "By Device",
+    "other": "Other",
+    "activity": "Activity",
+    "timeline": "Lookup Timeline",
+    "timelineHint": "One tick per lookup, darker where busier. Tap a row to see only its activity.",
+    "ranking": "Most Looked Up",
+    "lookups": "{{count}} lookups",
+    "lookupsShare": "{{count}} lookups · {{pct}}%",
+    "notLoaded": "not loaded",
+    "partial": "The charts use the newest {{loaded}} of {{count}} lookups, from {{from}} on."
   },
   "notify": {
     "title": "Push Notifications",
