@@ -30,14 +30,14 @@ describe('parsers', () => {
         longitude: '121.4',
       },
     };
-    expect(parseBilibili(body)).toEqual({ ip: '203.0.113.24', location: '中国 上海 电信' });
+    expect(parseBilibili(body)).toEqual({ ip: '203.0.113.24', location: '中国 上海 电信', countryCode: 'CN' });
     expect(parseBilibili({ code: -101, data: {} })).toBeNull();
     expect(parseBilibili({ code: 0, data: { addr: 'not an ip' } })).toBeNull();
   });
 
   it('reads IPIP.NET', () => {
     const body = { ret: 'ok', data: { ip: '203.0.113.24', location: ['中国', '广东', '深圳', '', '移动'] } };
-    expect(parseIpip(body)).toEqual({ ip: '203.0.113.24', location: '中国 广东 深圳 移动' });
+    expect(parseIpip(body)).toEqual({ ip: '203.0.113.24', location: '中国 广东 深圳 移动', countryCode: 'CN' });
     expect(parseIpip({ ret: 'err', msg: 'x' })).toBeNull();
     expect(parseIpip({ ret: 'ok', data: { ip: '203.0.113.24' } })).toEqual({ ip: '203.0.113.24' });
   });
@@ -54,12 +54,43 @@ describe('parsers', () => {
       asn: 64500,
       timezone: 'Asia/Tokyo',
     };
-    expect(parseIpSb(body)).toEqual({ ip: '198.51.100.7', location: 'Japan Tokyo Example Cloud' });
+    expect(parseIpSb(body)).toEqual({
+      ip: '198.51.100.7',
+      location: 'Japan Tokyo Example Cloud',
+      countryCode: 'JP',
+    });
     expect(parseIpSb({ ip: '2001:db8::1', country: 'Germany', organization: 'Org' })).toEqual({
       ip: '2001:db8::1',
       location: 'Germany Org',
+      countryCode: 'DE',
     });
     expect(parseIpSb('<html>')).toBeNull();
+  });
+
+  it('finds the country for the flag', () => {
+    // The user's screenshot: the same Sydney address as worded by each service.
+    expect(
+      parseBilibili({ code: 0, data: { addr: '203.0.113.9', country: '澳大利亚', province: '新南威尔士州', city: '悉尼' } }),
+    ).toMatchObject({ countryCode: 'AU' });
+    expect(
+      parseIpip({ ret: 'ok', data: { ip: '203.0.113.9', location: ['澳大利亚', '新南威尔士州', '悉尼', '', ''] } }),
+    ).toMatchObject({ countryCode: 'AU' });
+    expect(parseIpSb({ ip: '203.0.113.9', country: 'Australia', region: 'New South Wales' })).toMatchObject({
+      countryCode: 'AU',
+    });
+    // Hong Kong comes as 中国 + 香港 from the Chinese services, HK from IP.SB.
+    expect(parseIpip({ ret: 'ok', data: { ip: '203.0.113.9', location: ['中国', '香港', '', '', ''] } })).toMatchObject({
+      countryCode: 'HK',
+    });
+    expect(parseBilibili({ code: 0, data: { addr: '203.0.113.9', country: '香港' } })).toMatchObject({
+      countryCode: 'HK',
+    });
+    expect(parseIpSb({ ip: '203.0.113.9', country: 'Hong Kong', country_code: 'hk' })).toMatchObject({
+      countryCode: 'HK',
+    });
+    // A code we do not know and a name we cannot place give no flag.
+    expect(parseIpSb({ ip: '203.0.113.9', country: 'Atlantis', country_code: 'ZZ' })?.countryCode).toBeUndefined();
+    expect(parseBilibili({ code: 0, data: { addr: '203.0.113.9', country: '局域网' } })?.countryCode).toBeUndefined();
   });
 
   it('reads IPIFY', () => {
@@ -141,7 +172,7 @@ describe('runners', () => {
     const results = await checkPublicIps(doFetch);
     expect(results).toEqual([
       { id: 'bilibili', ok: false },
-      { id: 'ipip', ok: true, info: { ip: '1.1.1.1', location: '中国' } },
+      { id: 'ipip', ok: true, info: { ip: '1.1.1.1', location: '中国', countryCode: 'CN' } },
       { id: 'ipsb', ok: false },
       { id: 'ipify', ok: true, info: { ip: '9.9.9.9' } },
     ]);
