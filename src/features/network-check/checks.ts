@@ -4,12 +4,16 @@
  * here; the network runners are in `run.ts`.
  */
 
+import { countryCodeOf, countryOfRegion, validCountryCode } from './countries';
+
 export type Region = 'domestic' | 'international';
 
 export interface IpInfo {
   ip: string;
   /** Country / region / city / ISP as the service words it, when it gives any. */
   location?: string;
+  /** ISO 3166 alpha-2 code of the country, for the flag: sent by the service or read from its wording. */
+  countryCode?: string;
 }
 
 export interface IpSource {
@@ -62,30 +66,38 @@ export function joinLocation(parts: readonly unknown[]): string | undefined {
   return out.length ? out.join(' ') : undefined;
 }
 
-function info(ip: unknown, location?: string): IpInfo | null {
+function info(ip: unknown, location?: string, countryCode?: string): IpInfo | null {
   const s = str(ip);
   if (!s || !looksLikeIp(s)) return null;
-  return location ? { ip: s, location } : { ip: s };
+  const out: IpInfo = { ip: s };
+  if (location) out.location = location;
+  if (countryCode) out.countryCode = countryCode;
+  return out;
 }
 
 /** api.live.bilibili.com getIpInfo: `{code: 0, data: {addr, country, province, city, isp}}`. */
 export function parseBilibili(json: unknown): IpInfo | null {
   if (!isObject(json) || json.code !== 0 || !isObject(json.data)) return null;
   const d = json.data;
-  return info(d.addr, joinLocation([d.country, d.province, d.city, d.isp]));
+  return info(d.addr, joinLocation([d.country, d.province, d.city, d.isp]), countryOfRegion(d.country, d.province));
 }
 
 /** myip.ipip.net/json: `{ret: "ok", data: {ip, location: [country, province, city, org, isp]}}`. */
 export function parseIpip(json: unknown): IpInfo | null {
   if (!isObject(json) || json.ret !== 'ok' || !isObject(json.data)) return null;
   const d = json.data;
-  return info(d.ip, Array.isArray(d.location) ? joinLocation(d.location) : undefined);
+  const loc: unknown[] = Array.isArray(d.location) ? d.location : [];
+  return info(d.ip, loc.length ? joinLocation(loc) : undefined, countryOfRegion(loc[0], loc[1]));
 }
 
 /** api.ip.sb/geoip: `{ip, country, region, city, isp, organization, ...}`. */
 export function parseIpSb(json: unknown): IpInfo | null {
   if (!isObject(json)) return null;
-  return info(json.ip, joinLocation([json.country, json.region, json.city, json.isp ?? json.organization]));
+  return info(
+    json.ip,
+    joinLocation([json.country, json.region, json.city, json.isp ?? json.organization]),
+    validCountryCode(json.country_code) ?? countryCodeOf(json.country),
+  );
 }
 
 /** api.ipify.org?format=json: `{ip}` only. */

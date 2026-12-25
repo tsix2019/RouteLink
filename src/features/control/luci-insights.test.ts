@@ -8,53 +8,13 @@ import path from 'path';
 
 import type { DnsRecord } from '@/api/services/agent-control';
 
+import { findAll, loadLuci, LUCI_RESOURCES, textOf, type LuciNode as Node } from '../../../test/luci';
 import * as app from './insights';
 import { appOf, SERVICES, serviceOf, siteOf } from './services';
 
-const ROOT = path.join(__dirname, '../../..');
-const FILE = path.join(ROOT, 'openwrt/luci-app-routelink/htdocs/luci-static/resources/routelink/insights.js');
+const FILE = path.join(LUCI_RESOURCES, 'routelink/insights.js');
 
-interface Node {
-  tag: string;
-  attrs: Record<string, unknown>;
-  children: Node[];
-  textContent?: string;
-  setAttribute(k: string, v: unknown): void;
-  appendChild(c: Node): void;
-  addEventListener(): void;
-}
-
-function node(tag: string, attrs: Record<string, unknown> = {}, children: unknown = []): Node {
-  const n: Node = {
-    tag,
-    attrs: { ...attrs },
-    children: [],
-    setAttribute: (k, v) => {
-      n.attrs[k] = v;
-    },
-    appendChild: (c) => {
-      n.children.push(c);
-    },
-    addEventListener: () => {},
-  };
-  const list = Array.isArray(children) ? children : [children];
-  for (const c of list)
-    n.children.push(typeof c === 'string' ? ({ tag: '#text', textContent: c } as Node) : (c as Node));
-  return n;
-}
-
-function loadLuci(): any {
-  const source = fs.readFileSync(FILE, 'utf8');
-  const E = (tag: unknown, attrs?: Record<string, unknown>, children?: unknown) =>
-    Array.isArray(tag) ? node('#fragment', {}, tag) : node(String(tag), attrs, children);
-  const document = {
-    createElementNS: (_ns: string, tag: string) => node(tag),
-    documentElement: { getAttribute: () => 'en' },
-  };
-  return new Function('baseclass', 'E', 'document', source)({ extend: (o: object) => o }, E, document);
-}
-
-const luci = loadLuci();
+const luci = loadLuci('routelink/insights.js', { charts: loadLuci('routelink/chart.js') });
 
 const HOSTS = [
   'wx.qq.com',
@@ -162,7 +122,10 @@ describe('LuCI insights', () => {
       MIDNIGHT + 86_400,
     );
     const bars = luci.activityChart(act, MIDNIGHT, MIDNIGHT + 86_400, '#123456', () => 'x');
-    expect(bars.children.filter((c: Node) => c.tag === 'rect' && c.attrs.fill === '#123456').length).toBeGreaterThan(3);
+    expect(findAll(bars, (c: Node) => c.tag === 'rect' && c.attrs.fill === '#123456').length).toBeGreaterThan(3);
+    // Labels are HTML next to the stretched plot, never SVG text that would stretch with it.
+    expect(findAll(bars, (c) => c.tag === 'text')).toHaveLength(0);
+    expect(textOf(bars)).toContain('03:00');
     const strip = luci.stripTimeline(
       [{ key: 'a', label: 'A', color: '#111111', times: [MIDNIGHT + 10, MIDNIGHT + 20, MIDNIGHT + 50_000] }],
       MIDNIGHT,
@@ -171,6 +134,8 @@ describe('LuCI insights', () => {
       () => {},
     );
     expect(strip.tag).toBe('div');
+    expect(findAll(strip, (c) => c.tag === 'text')).toHaveLength(0);
+    expect(textOf(strip)).toContain('12:00');
     const badge = luci.badge(luci.serviceOf('wx.qq.com'));
     expect(badge.children[0].textContent).toBe('微');
     expect(luci.badge(null, 'example.com').children[0].textContent).toBe('E');
