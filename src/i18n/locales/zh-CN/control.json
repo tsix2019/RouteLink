@@ -182,5 +182,50 @@
       "chat-id": "请填写数字 Chat ID 或 @频道名",
       "events": "至少选一个事件"
     }
+  },
+  "hass": {
+    "row": "Home Assistant",
+    "title": "Home Assistant",
+    "intro": "插件把路由器和所选设备的状态发送到 MQTT 服务器，Home Assistant 的 MQTT 集成会自动发现它们（MQTT discovery）。请使用局域网内的 MQTT 服务器，例如 Mosquitto 加载项。",
+    "enabled": "接入 Home Assistant",
+    "broker": "MQTT 服务器",
+    "host": "服务器地址",
+    "hostHint": "Home Assistant 的 IP 地址，例如 192.168.1.10",
+    "port": "端口",
+    "username": "用户名",
+    "password": "密码",
+    "credentialsHint": "使用 Mosquitto 加载项时，可以用 Home Assistant 的用户，或在加载项设置里添加的登录账号。",
+    "plain": "MQTT 未加密：密码和数据会以明文经过你的网络。请只在局域网内使用。",
+    "devices": "设备",
+    "devicesHint": "每台设备会有在家/离家状态、实时速率和今日用量。",
+    "deviceChoices": {
+      "marked": "受信任和关注的设备",
+      "watched": "关注的设备",
+      "all": "所有设备（最多 128 台）",
+      "selected": "仅在 LuCI 中选中的设备"
+    },
+    "advanced": "高级",
+    "baseTopic": "主题前缀",
+    "prefix": "自动发现前缀",
+    "nodeId": "路由器 ID",
+    "nodeIdHint": "留空则取局域网 MAC 地址。修改后 Home Assistant 会当作一台新路由器。",
+    "status": {
+      "title": "状态",
+      "off": "未开启",
+      "connecting": "正在连接…",
+      "connected": "已连接：{{devices}} 台设备，{{entities}} 个实体",
+      "since": "{{time}} 起已连接",
+      "failed": "未连接：{{error}}"
+    },
+    "where": "在 Home Assistant 中打开 设置 → 设备与服务 → MQTT，路由器显示为“RouteLink …”；把设备追踪器分配给家庭成员即可用于在家检测。",
+    "save": "保存",
+    "saved": "Home Assistant 设置已保存",
+    "issues": {
+      "host": "请输入服务器的 IP 地址或主机名",
+      "port": "请输入 1 到 65535 之间的端口",
+      "base-topic": "不能包含通配符、空格或首尾的 /",
+      "prefix": "不能包含通配符、空格或首尾的 /",
+      "node-id": "只能用小写字母、数字、_ 和 -"
+    }
   }
 }

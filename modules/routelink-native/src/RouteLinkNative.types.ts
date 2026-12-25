@@ -230,7 +230,20 @@ export interface LiveMonitorSupport {
   brand: string;
 }
 
+/**
+ * The fold of a foldable or dual-screen phone (Android, Jetpack WindowManager). `hinge` is in dp relative
+ * to the app's window; `separating` means the fold splits the window in two (half open, or two screens).
+ */
+export interface FoldPosture {
+  state: 'none' | 'flat' | 'halfOpened';
+  orientation: 'horizontal' | 'vertical' | null;
+  separating: boolean;
+  hinge: { x: number; y: number; width: number; height: number } | null;
+}
+
 export type RouteLinkNativeEvents = {
+  /** The fold changed (opened, closed, half folded), or the window moved over it. */
+  onFoldPosture(event: FoldPosture): void;
   /** Terminal output, base64 (a chunk may end inside a UTF-8 sequence). */
   onSshData(event: { id: string; data: string }): void;
   /** The shell ended: error is set when the connection broke rather than closed. */

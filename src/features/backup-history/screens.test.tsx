@@ -7,8 +7,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import type { ReactNode } from 'react';
 
 import { resetDemoConnection } from '@/api/connection/manager';
-import BackupDiff from '@/app/(tabs)/more/backup-diff';
-import BackupHistory from '@/app/(tabs)/more/backup-history';
+import BackupDiff from '@/app/(tabs)/(overview,devices,wireless,network,more)/more/backup-diff';
+import BackupHistory from '@/app/(tabs)/(overview,devices,wireless,network,more)/more/backup-history';
 import { ActiveRouterProvider } from '@/features/routers/ActiveRouterProvider';
 import { initI18n } from '@/i18n';
 import { useSettings } from '@/state/settings';
@@ -34,8 +34,22 @@ jest.mock('./store', () => {
     mockFiles.filter((e) => e.routerId === routerId).sort((a, b) => b.createdAt - a.createdAt);
   return {
     listHistory: list,
-    saveToHistory: (routerId: string, bytes: Uint8Array, reason: HistoryEntry['reason'], _keep: number, createdAt: number) => {
-      const entry = { id: `${createdAt}-${reason}.tar.gz`, routerId, uri: `${createdAt}`, size: bytes.length, createdAt, reason, bytes };
+    saveToHistory: (
+      routerId: string,
+      bytes: Uint8Array,
+      reason: HistoryEntry['reason'],
+      _keep: number,
+      createdAt: number,
+    ) => {
+      const entry = {
+        id: `${createdAt}-${reason}.tar.gz`,
+        routerId,
+        uri: `${createdAt}`,
+        size: bytes.length,
+        createdAt,
+        reason,
+        bytes,
+      };
       mockFiles.push(entry);
       return entry;
     },

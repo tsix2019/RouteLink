@@ -211,13 +211,11 @@ function latency(root) {
 function tabs(root) {
   const list = $('.lm-tabs', root);
   const buttons = $$('[data-lm]', list);
-  const page = $('.lm-page', root);
   const path = $('[data-lm-path]', root);
   const select = (btn, focus = false) => {
     for (const b of buttons) b.setAttribute('aria-selected', String(b === btn));
     for (const pane of $$('[data-lm-pane]', root)) pane.hidden = pane.dataset.lmPane !== btn.dataset.lm;
     path.textContent = btn.dataset.lm;
-    page.scrollTop = 0;
     btn.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     if (focus) btn.focus();
   };

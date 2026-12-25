@@ -8,7 +8,7 @@ import type { ReactNode } from 'react';
 
 import { resetDemoConnection } from '@/api/connection/manager';
 import * as agent from '@/api/services/agent';
-import Traffic from '@/app/(tabs)/network/traffic';
+import Traffic from '@/app/(tabs)/(overview,devices,wireless,network,more)/network/traffic';
 import { ActiveRouterProvider } from '@/features/routers/ActiveRouterProvider';
 import { initI18n } from '@/i18n';
 import { useSettings } from '@/state/settings';
@@ -78,7 +78,9 @@ it('re-sorts the rows in place when the sort changes', async () => {
   expect(immediate).toHaveLength(byTotal.length);
 
   // The router's answer for the new sort has the same order.
-  await waitFor(() => expect(summary).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ sort: 'tx' })));
+  await waitFor(() =>
+    expect(summary).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ sort: 'tx' })),
+  );
   const answer = await summary.mock.results.at(-1)!.value;
   expect(immediate).toEqual(answer.devices.map((d: { mac: string }) => d.mac));
   await waitFor(() => expect(ranking()).toEqual(immediate));

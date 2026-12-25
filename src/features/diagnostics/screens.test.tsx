@@ -10,10 +10,10 @@ import RouteLinkNative from 'routelink-native';
 
 import { DEMO_AP_NAME, DEMO_ROUTER_ID } from '@/api/connection/demo/connection';
 import { resetDemoConnection } from '@/api/connection/manager';
-import Diagnosis from '@/app/(tabs)/network/diagnostics/index';
-import Latency from '@/app/(tabs)/network/diagnostics/latency';
-import SpeedTest from '@/app/(tabs)/network/diagnostics/speed';
-import DiagnosticTools from '@/app/(tabs)/network/diagnostics/tools';
+import Diagnosis from '@/app/(tabs)/(overview,devices,wireless,network,more)/network/diagnostics/index';
+import Latency from '@/app/(tabs)/(overview,devices,wireless,network,more)/network/diagnostics/latency';
+import SpeedTest from '@/app/(tabs)/(overview,devices,wireless,network,more)/network/diagnostics/speed';
+import DiagnosticTools from '@/app/(tabs)/(overview,devices,wireless,network,more)/network/diagnostics/tools';
 import { ActiveRouterProvider } from '@/features/routers/ActiveRouterProvider';
 import { DiagnosticsSection } from './DiagnosticsSection';
 import { initI18n } from '@/i18n';
@@ -102,7 +102,7 @@ describe('one-click diagnosis', () => {
     expect(screen.getByText('HTTP check passed')).toBeTruthy();
 
     await fireEvent.press(screen.getAllByText('See the outage log, useful as evidence for your provider')[0]);
-    expect(mockPush).toHaveBeenCalledWith('/network/diagnostics/latency', { withAnchor: true });
+    expect(mockPush).toHaveBeenCalledWith('/network/diagnostics/latency');
 
     const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
     share.mockClear();
@@ -185,7 +185,7 @@ describe('speed test', () => {
     expect(screen.getByTestId('speed-phone-result')).toBeTruthy();
     expect(screen.getByTestId('speed-router-result')).toBeTruthy();
     await fireEvent.press(screen.getByText('Run channel optimisation'));
-    expect(mockPush).toHaveBeenCalledWith('/wireless/tools/channels', { withAnchor: true });
+    expect(mockPush).toHaveBeenCalledWith('/wireless/tools/channels');
     // The phone's result is kept on the phone; the router's comes back from the plugin.
     expect(screen.getAllByText(/^↓ 1\d\d(\.\d)? Mbps · ↑ \d+(\.\d)? Mbps$/).length).toBeGreaterThan(0);
   });

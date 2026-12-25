@@ -15,6 +15,12 @@ class RouteLinkNativeModule : Module() {
     appContext.reactContext?.let { SshSessionService.update(it, shells) }
   }
   private val liveEvents: (String, Map<String, Any?>) -> Unit = { name, payload -> sendEvent(name, payload) }
+  private val fold = FoldPosture { payload -> sendEvent("onFoldPosture", payload) }
+
+  /** Follows the fold while JavaScript listens and an activity is up (it comes back with the activity). */
+  private fun watchFold() {
+    appContext.currentActivity?.let { fold.start(it, appContext.mainQueue) }
+  }
 
   private val context: Context
     get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
@@ -26,7 +32,17 @@ class RouteLinkNativeModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("RouteLinkNative")
 
-    Events("onSshData", "onSshClosed", "onLiveMonitorStopped", "onLiveMonitorStatus")
+    Events("onSshData", "onSshClosed", "onLiveMonitorStopped", "onLiveMonitorStatus", "onFoldPosture")
+
+    OnStartObserving("onFoldPosture") { watchFold() }
+    OnStopObserving("onFoldPosture") { fold.stop() }
+    OnActivityEntersForeground { watchFold() }
+    OnActivityDestroys { fold.stop() }
+
+    AsyncFunction("getFoldPosture") {
+      watchFold()
+      fold.latest
+    }
 
     OnCreate {
       LiveMonitor.emitter = liveEvents
@@ -137,6 +153,7 @@ class RouteLinkNativeModule : Module() {
     }
 
     OnDestroy {
+      fold.stop()
       ssh.closeAll()
       if (LiveMonitor.emitter === liveEvents) LiveMonitor.emitter = null
     }

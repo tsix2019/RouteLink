@@ -1,7 +1,7 @@
-import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import { allowNotifications } from '@/features/background/task';
+import { useOpenPage } from '@/features/navigation/tabs';
 import { useT } from '@/i18n';
 import { ListRow, ListSection } from '@/ui/ListSection';
 import { SelectSheet } from '@/ui/SelectSheet';
@@ -13,7 +13,7 @@ import { usePresenceAlert } from './usePresenceAlert';
 /** Device sheet: a notice when this device comes home and / or leaves ("Xiaoming's phone is home"). */
 export function PresenceAlertSection({ mac, name }: { mac: string; name: string }) {
   const t = useT();
-  const nav = useRouter();
+  const openPage = useOpenPage();
   const toast = useToast();
   const alert = usePresenceAlert(mac);
   const [picking, setPicking] = useState(false);
@@ -76,7 +76,7 @@ export function PresenceAlertSection({ mac, name }: { mac: string; name: string 
             icon="settings"
             title={t('devices:presence.setUpPush')}
             chevron
-            onPress={() => nav.dismissTo('/more/agent/notify', { withAnchor: true })}
+            onPress={() => openPage('/more/agent/notify')}
             testID="presence-setup"
           />
         ) : null}

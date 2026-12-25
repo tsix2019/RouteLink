@@ -38,6 +38,7 @@ var callDestinations = rpc.declare({
 var callDns = rpc.declare({ object: 'routelink', method: 'dns', params: [ 'mac', 'start', 'end', 'q', 'limit', 'offset' ] });
 var callNotifyTest = rpc.declare({ object: 'routelink', method: 'notify_test', params: [ 'section' ] });
 var callNotifyStatus = rpc.declare({ object: 'routelink', method: 'notify_status' });
+var callMqttStatus = rpc.declare({ object: 'routelink', method: 'mqtt_status' });
 var callReset = rpc.declare({ object: 'routelink', method: 'reset', params: [ 'scope' ] });
 var callCommit = rpc.declare({ object: 'routelink', method: 'commit' });
 var callInit = rpc.declare({ object: 'rc', method: 'init', params: [ 'name', 'action' ] });
@@ -441,6 +442,7 @@ return baseclass.extend({
 	dns: callDns,
 	notifyTest: callNotifyTest,
 	notifyStatus: callNotifyStatus,
+	mqttStatus: callMqttStatus,
 	reset: callReset,
 	commit: callCommit,
 	initAction: callInit,

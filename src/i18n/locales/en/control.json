@@ -182,5 +182,50 @@
       "chat-id": "Enter a numeric chat ID or @channel",
       "events": "Pick at least one event"
     }
+  },
+  "hass": {
+    "row": "Home Assistant",
+    "title": "Home Assistant",
+    "intro": "The plugin sends the router's state and that of the chosen devices to an MQTT broker, and Home Assistant's MQTT integration finds them by itself (MQTT discovery). Use a broker on your LAN, such as the Mosquitto add-on.",
+    "enabled": "Connect to Home Assistant",
+    "broker": "Broker",
+    "host": "Broker address",
+    "hostHint": "The IP address of Home Assistant, e.g. 192.168.1.10",
+    "port": "Port",
+    "username": "User name",
+    "password": "Password",
+    "credentialsHint": "For the Mosquitto add-on, a Home Assistant user or a login added in the add-on's settings works.",
+    "plain": "Plain MQTT: the password and the data cross your network unencrypted. Keep the broker on your LAN.",
+    "devices": "Devices",
+    "devicesHint": "Each device gets presence (home / away), its rates and today's use.",
+    "deviceChoices": {
+      "marked": "Trusted and watched devices",
+      "watched": "Watched devices",
+      "all": "All devices (at most 128)",
+      "selected": "Only devices picked in LuCI"
+    },
+    "advanced": "Advanced",
+    "baseTopic": "Base topic",
+    "prefix": "Discovery prefix",
+    "nodeId": "Router ID",
+    "nodeIdHint": "Empty: from the LAN's MAC address. Changing it makes Home Assistant see a new router.",
+    "status": {
+      "title": "Status",
+      "off": "Off",
+      "connecting": "Connecting…",
+      "connected": "Connected: {{devices}} devices, {{entities}} entities",
+      "since": "Connected since {{time}}",
+      "failed": "Not connected: {{error}}"
+    },
+    "where": "In Home Assistant: Settings → Devices & services → MQTT. The router shows up as “RouteLink …”; assign the device trackers to people for presence.",
+    "save": "Save",
+    "saved": "Home Assistant settings saved",
+    "issues": {
+      "host": "Enter the broker's IP address or host name",
+      "port": "Enter a port from 1 to 65535",
+      "base-topic": "No wildcards, spaces or leading and trailing /",
+      "prefix": "No wildcards, spaces or leading and trailing /",
+      "node-id": "Lowercase letters, digits, _ and - only"
+    }
   }
 }

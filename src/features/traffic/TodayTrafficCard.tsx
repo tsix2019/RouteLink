@@ -41,7 +41,7 @@ function TodayTotals() {
   const summary = useTrafficSummary({ ...range, limit: 3 });
   const s = summary.data;
   return (
-    <Pressable accessibilityRole="button" onPress={() => nav.navigate('/network/traffic', { withAnchor: true })} testID="card-today-traffic">
+    <Pressable accessibilityRole="button" onPress={() => nav.push('/network/traffic')} testID="card-today-traffic">
       <GlassCard
         title={t('traffic:card.title')}
         icon="chart"
@@ -108,7 +108,7 @@ function InstallInvite() {
         label={t('traffic:card.installAction')}
         icon="download"
         compact
-        onPress={() => nav.push(AGENT_PAGE, { withAnchor: true })}
+        onPress={() => nav.push(AGENT_PAGE)}
       />
     </GlassCard>
   );

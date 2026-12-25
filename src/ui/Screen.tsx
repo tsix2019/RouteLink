@@ -24,7 +24,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from './AppText';
 import { GlassSurface } from './glass/GlassSurface';
 import { Icon, type IconName } from './Icon';
-import { useTabBarSpace } from './tabs/GlassTabBar';
+import { useWindowClass } from './layout/windowClass';
+import { useRailSpace, useTabBarSpace } from './tabs/GlassTabBar';
 import { useTheme } from './theme/ThemeProvider';
 import { spacing } from './theme/tokens';
 
@@ -45,6 +46,21 @@ export interface ScreenProps {
   scrollRef?: RefObject<ScrollView | null>;
   onContentSizeChange?: (width: number, height: number) => void;
   onScrollBeginDrag?: () => void;
+  /**
+   * Large screens: pages laid out in Columns use the window's width. Others keep a readable width, centred
+   * (a list stretched across a tablet lying down is hard to follow).
+   */
+  wide?: boolean;
+}
+
+/** Readable width of a page's content on a large screen, and the most a wide page spreads to. */
+export const READABLE_WIDTH = 720;
+export const WIDE_WIDTH = 1280;
+
+function useContentFrame(wide?: boolean): ViewStyle | null {
+  const { cls } = useWindowClass();
+  if (cls === 'compact') return null;
+  return { width: '100%', maxWidth: wide ? WIDE_WIDTH : READABLE_WIDTH, alignSelf: 'center' };
 }
 
 const BAR_HEIGHT = 52;
@@ -99,10 +115,12 @@ function NativeHeaderScreen({
   scrollRef,
   onContentSizeChange,
   onScrollBeginDrag,
+  wide,
 }: ScreenProps) {
   const { colors } = useTheme();
   const tabSpace = useTabBarSpace();
   const pull = usePullToRefresh(onRefresh);
+  const frame = useContentFrame(wide);
   const bottom = spacing.xl + (inTabs && Platform.OS === 'android' ? tabSpace : 0);
   return (
     <>
@@ -121,7 +139,7 @@ function NativeHeaderScreen({
         onScrollBeginDrag={onScrollBeginDrag}
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[styles.content, { paddingBottom: bottom }, contentStyle]}
+        contentContainerStyle={[styles.content, frame, { paddingBottom: bottom }, contentStyle]}
         refreshControl={
           pull.onRefresh ? (
             <RefreshControl
@@ -151,8 +169,10 @@ function GlassBarScreen({
   scrollRef,
   onContentSizeChange,
   onScrollBeginDrag,
+  wide,
 }: ScreenProps) {
   const insets = useSafeAreaInsets();
+  const frame = useContentFrame(wide);
   const { colors } = useTheme();
   const tabSpace = useTabBarSpace();
   const pull = usePullToRefresh(onRefresh);
@@ -169,7 +189,11 @@ function GlassBarScreen({
 
   // Like UINavigationBar: the compact title is centred on screen when it fits, otherwise it slides
   // towards the free side, and it only truncates when the space between the bar items runs out.
-  const { width: screenW } = useWindowDimensions();
+  // The page's own width: right of the side rail on large screens, one pane of a split view.
+  const { width: windowW } = useWindowDimensions();
+  const railSpace = useRailSpace();
+  const [measuredW, setMeasuredW] = useState<number | null>(null);
+  const screenW = measuredW ?? windowW - railSpace;
   const [sides, setSides] = useState({ left: 0, right: 0 });
   const [titleW, setTitleW] = useState(0);
   const minX = spacing.l + (sides.left ? sides.left + spacing.s : 0);
@@ -195,7 +219,7 @@ function GlassBarScreen({
   const left = canGoBack ? <BackButton onPress={() => router.back()} /> : headerLeft;
 
   return (
-    <View style={styles.flex}>
+    <View style={styles.flex} onLayout={(e) => setMeasuredW(e.nativeEvent.layout.width)}>
       <Animated.ScrollView
         ref={scrollRef}
         onContentSizeChange={onContentSizeChange}
@@ -205,6 +229,7 @@ function GlassBarScreen({
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
           styles.content,
+          frame,
           { paddingTop: barHeight, paddingBottom: spacing.xl + (inTabs ? tabSpace : 0) },
           contentStyle,
         ]}

@@ -2,24 +2,26 @@ import { useSegments } from 'expo-router';
 import { TabList, TabSlot, TabTrigger, Tabs } from 'expo-router/ui';
 import { useEffect } from 'react';
 import { StyleSheet } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { isTabRoot, tabHref, type TabName } from '@/features/navigation/tabs';
 import { useT } from '@/i18n';
 import { BlurTarget, BlurTargetProvider } from '@/ui/glass/BlurTarget';
-import { GlassTabBar, GlassTabButton, setTabBarVisible } from '@/ui/tabs/GlassTabBar';
+import { useWindowClass } from '@/ui/layout/windowClass';
+import { GlassTabBar, GlassTabButton, railInset, setRailSpace, setTabBarVisible } from '@/ui/tabs/GlassTabBar';
 import type { IconName } from '@/ui/Icon';
 import { useTheme } from '@/ui/theme/ThemeProvider';
 
 const TABS: {
-  name: string;
-  href: '/overview' | '/devices' | '/wireless' | '/network' | '/more';
+  name: TabName;
   icon: IconName;
   label: 'tabs.overview' | 'tabs.devices' | 'tabs.wireless' | 'tabs.network' | 'tabs.more';
 }[] = [
-  { name: 'overview', href: '/overview', icon: 'overview', label: 'tabs.overview' },
-  { name: 'devices', href: '/devices', icon: 'devices', label: 'tabs.devices' },
-  { name: 'wireless', href: '/wireless', icon: 'wifi', label: 'tabs.wireless' },
-  { name: 'network', href: '/network', icon: 'network', label: 'tabs.network' },
-  { name: 'more', href: '/more', icon: 'more', label: 'tabs.more' },
+  { name: 'overview', icon: 'overview', label: 'tabs.overview' },
+  { name: 'devices', icon: 'devices', label: 'tabs.devices' },
+  { name: 'wireless', icon: 'wifi', label: 'tabs.wireless' },
+  { name: 'network', icon: 'network', label: 'tabs.network' },
+  { name: 'more', icon: 'more', label: 'tabs.more' },
 ];
 
 /**
@@ -29,25 +31,32 @@ const TABS: {
 export default function AppTabs() {
   const t = useT();
   const { colors } = useTheme();
-  // Segments are ['(tabs)', '<tab>', ...page]; a tab's root page is 'index' or has no further segment.
-  const segments = useSegments() as string[];
-  const isTabRoot = segments.filter((s) => s !== 'index').length <= 2;
+  const root = isTabRoot(useSegments() as string[]);
+  // Large screens (a foldable opened, a tablet): a rail at the left that stays on every page, since it
+  // costs no height. Phones: the floating bar, on the tabs' root pages only.
+  const rail = useWindowClass().cls !== 'compact';
+  const insets = useSafeAreaInsets();
+  const railSpace = rail ? railInset(insets.left) : 0;
   useEffect(() => {
-    setTabBarVisible(isTabRoot);
-    return () => setTabBarVisible(true);
-  }, [isTabRoot]);
+    setTabBarVisible(root && !rail);
+    setRailSpace(railSpace);
+    return () => {
+      setTabBarVisible(true);
+      setRailSpace(0);
+    };
+  }, [root, rail, railSpace]);
   return (
     <BlurTargetProvider>
       <Tabs style={styles.flex}>
         {/* The blur samples this view, so it carries the page background itself. */}
-        <BlurTarget style={[styles.flex, { backgroundColor: colors.background }]}>
+        <BlurTarget style={[styles.flex, { backgroundColor: colors.background, paddingLeft: railSpace }]}>
           <TabSlot />
         </BlurTarget>
         {/* TabList stays mounted (it registers the triggers); only its bar is hidden. */}
         <TabList asChild>
-          <GlassTabBar hidden={!isTabRoot}>
+          <GlassTabBar hidden={!root && !rail} rail={rail}>
             {TABS.map((tab, index) => (
-              <TabTrigger key={tab.name} name={tab.name} href={tab.href} asChild>
+              <TabTrigger key={tab.name} name={`(${tab.name})`} href={tabHref(tab.name)} asChild>
                 <GlassTabButton icon={tab.icon} label={t(tab.label)} index={index} />
               </TabTrigger>
             ))}

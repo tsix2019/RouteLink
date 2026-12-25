@@ -12,7 +12,11 @@ import { useSettings } from '@/state/settings';
 
 import { PresenceAlertSection } from './PresenceAlertSection';
 
-jest.mock('expo-router', () => ({ useRouter: () => ({ dismissTo: jest.fn() }), useIsFocused: () => true }));
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: jest.fn(), back: jest.fn(), canGoBack: () => true }),
+  useNavigation: () => ({ getState: () => undefined }),
+  useIsFocused: () => true,
+}));
 jest.mock('@/features/background/task', () => ({ allowNotifications: jest.fn(async () => true) }));
 
 function wrap(ui: ReactNode) {

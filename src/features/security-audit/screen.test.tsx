@@ -7,7 +7,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import type { ReactNode } from 'react';
 
 import { resetDemoConnection } from '@/api/connection/manager';
-import SecurityCheckup from '@/app/(tabs)/more/security';
+import SecurityCheckup from '@/app/(tabs)/(overview,devices,wireless,network,more)/more/security';
 import { ActiveRouterProvider } from '@/features/routers/ActiveRouterProvider';
 import { initI18n } from '@/i18n';
 import { useSettings } from '@/state/settings';

@@ -293,6 +293,53 @@ function notifyStatus(ctx: Ctx) {
   };
 }
 
+/**
+ * Home Assistant over MQTT: the demo "connects" a few seconds after it was switched on with a broker set;
+ * entities as routelinkd counts them (router: internet, 5 traffic sensors, latency and loss of the next hop
+ * and 3 targets, events; per device: tracker and 4 traffic sensors, signal on an access point).
+ */
+function mqttStatus(ctx: Ctx) {
+  const s = ctx.state.uci.routelink?.mqtt;
+  const on = s?.enabled === '1' && typeof s.host === 'string' && !!s.host;
+  if (!on)
+    return {
+      enabled: false,
+      connected: false,
+      since: 0,
+      last_error: '',
+      last_error_ts: 0,
+      node_id: '',
+      devices: 0,
+      entities: 0,
+      published: 0,
+    };
+  const marks = rules(ctx.state).filter((x) => x['.type'] === 'device');
+  const mode = typeof s.devices === 'string' ? s.devices : 'marked';
+  const shown = marks.filter((m) =>
+    m.ha === '1'
+      ? true
+      : m.ha === '0'
+        ? false
+        : mode === 'watched'
+          ? m.watch === '1'
+          : mode === 'marked'
+            ? m.trusted === '1' || m.watch === '1'
+            : mode === 'all',
+  ).length;
+  const devices = mode === 'all' ? Math.max(shown, ctx.state.devices.length) : shown;
+  return {
+    enabled: true,
+    connected: true,
+    since: ctx.now - 3 * HOUR,
+    last_error: '',
+    last_error_ts: 0,
+    node_id: 'd0c0ffee0001',
+    devices,
+    entities: 15 + devices * 6,
+    published: 1200,
+  };
+}
+
 type Handler = (state: DemoState, params: Record<string, unknown>, now: number) => unknown;
 const installed =
   (fn: (ctx: Ctx, p: Record<string, unknown>) => unknown): Handler =>
@@ -308,6 +355,7 @@ export const controlAgentHandlers: Record<string, Handler> = {
   'routelink.dns': installed(dnsLog),
   'routelink.notify_test': installed(notifyTest),
   'routelink.notify_status': installed(notifyStatus),
+  'routelink.mqtt_status': installed(mqttStatus),
 };
 
 export const demoDnsEnabled = dnsOn;

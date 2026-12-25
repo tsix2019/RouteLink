@@ -492,5 +492,13 @@
     },
     "fixed": "已修复，分数 {{before}} → {{after}}",
     "rolledBack": "改动后 app 连不回路由器，改动已自动撤销。"
-  }
+  },
+  "software": "服务与软件",
+  "softwareHint": "服务、进程、软件包、计划任务、存储",
+  "softwareRunning": "运行中",
+  "softwareInstalled": "已安装",
+  "tools": "工具",
+  "search": "搜索设置和功能",
+  "searchResults": "搜索结果",
+  "searchEmpty": "没有找到“{{query}}”"
 }

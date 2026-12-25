@@ -13,9 +13,10 @@
   <a href="LICENSE"><img src="https://img.shields.io/github/license/tsix2019/RouteLink" alt="MIT"></a>
 </p>
 
-RouteLink is a phone app for managing OpenWrt routers, for iOS and Android, in English and Chinese. Website: <https://tsix2019.github.io/RouteLink/?lang=en>
+RouteLink is an app for managing OpenWrt routers, for iPhone, iPad and Android phones, tablets and foldables, in English and Chinese. Website: <https://tsix2019.github.io/RouteLink/?lang=en>
 
 - **iOS 26 look**: native Liquid Glass on iOS (tab bar, navigation bar, sheets); on Android the same iOS 26 design is drawn by the app: a floating glass tab bar, large-title navigation bars, rounded grouped lists.
+- **Tablets and foldables**: on iPad, Android tablets and foldables and the iPhone Fold the layout opens up: cards and lists in two or three columns, the device list with the chosen device beside it, a glass side rail for the tabs on Android and a tab bar that turns into a sidebar on iPad. Half fold a foldable like a book and the columns meet at the fold; half fold it with the fold across (tabletop) and the overview becomes a router console, live traffic large on the upper half, status and quick actions on the lower.
 - **Auto-discovery**: scans the phone's network for OpenWrt, side routers included; or scan a subnet you name, or type an address.
 - **Several routers**: add as many as you like and switch from the capsule in the top-left corner.
 - **Traffic per device**: with the router plugin, live rates per device and usage for any period, per day and per month; the app installs the plugin in one tap.
@@ -89,6 +90,15 @@ More screenshots in [docs/screenshots/en](docs/screenshots/en).
 
 ✅ done　🚧 planned (phase in brackets: M2–M4 are milestones of the app itself, P2–P4 phases of the router plugin and what builds on it)
 
+**Layout and large screens**
+
+- ✅ Large-screen layout (iPad, Android tablets and foldables, iPhone Fold), chosen by window width: pages keep a readable width, the tab pages and the overview lay out their cards and sections in two or three columns; large screens turn with the device (phones stay upright)
+- ✅ Devices side by side: on wide screens the device list on the left, the chosen device on the right, no sheet
+- ✅ Large-screen navigation: a glass side rail on Android, on every page; on iPad the top tab bar, which can turn into a sidebar; Android sheets become centred cards
+- ✅ Foldables: the app knows where the fold is and how the phone is held. Half folded like a book, columns and the device split meet at the fold so nothing sits on the crease; half folded with the fold across (tabletop), the overview becomes a router console to stand on a desk
+- ✅ Back: a link to another tab's page (the overview's traffic card, a device's speed limit) opens on the tab you're in, so back returns to where you were; links in sheets close the sheet first
+- ✅ Search at the top of More: finds any page in the app by name, in either language, or by keyword (vpn, ssh, cron)
+
 **Overview**
 
 - ✅ System: model, firmware, kernel, host name, uptime
@@ -148,7 +158,8 @@ More screenshots in [docs/screenshots/en](docs/screenshots/en).
 - ✅ Services: start, stop, restart, start at boot
 - ✅ System and kernel logs (filter, share)
 - ✅ Saved Wake-on-LAN devices
-- ✅ Router management (order, edit, delete, certificate), language, appearance, refresh interval, reduce transparency, demo mode
+- ✅ More, grouped into router, tools, maintenance and app: services, processes, scheduled tasks, packages, storage and LEDs on a Services & Software page; language, appearance, refresh interval, reduce transparency, notifications, home-screen widgets, App Lock, AI provider, network check and demo mode on an App Settings page
+- ✅ Router management (order, edit, delete, certificate)
 - ✅ Router plugin: one-tap install, update check, restart, clear data, remove
 - ✅ App updates: Android downloads, verifies and installs a new version in the app, iOS opens the release page; an optional daily check (off by default)
 - ✅ Processes (stop, reload), packages (search, install, remove), scheduled tasks, LEDs, system (time zone, set the router clock, admin password)
@@ -161,19 +172,20 @@ More screenshots in [docs/screenshots/en](docs/screenshots/en).
 - ✅ SSH terminal: password or key login, host key confirmed and pinned, a key bar (Esc, Tab, Ctrl, arrows), adjustable font size, finger scrolling, landscape; installs the app's public key on the router in one tap; stays connected in the background (Android shows an "SSH session open" notification) and reconnects once if the connection dropped while away
 - ✅ AI assistant: Claude, OpenAI, DeepSeek, Qwen, Ollama or any OpenAI-compatible service, with your own API key; looks up status, devices and logs, and asks you in the chat before changing anything (kick or block a device, change Wi-Fi, add a port forward, restart a service or the router); you choose what is sent and whether it is masked; keeps several conversations per router, which you can search, rename and delete
 - ✅ Home-screen widget (iOS, Android): the current router's state, speed and devices online; tap to open the app
-  - Six on Android: router status, speed, devices online, system, WAN and shortcuts. ↻ on a widget reads the router in the background (with a saved password), and the system updates them about every half hour. Preview and add them in More → Home Screen Widgets
+  - Six on Android: router status, speed, devices online, system, WAN and shortcuts. ↻ on a widget reads the router in the background (with a saved password), and the system updates them about every half hour. Preview and add them in More → App Settings → Home Screen Widgets
   - Nothing happens when adding one from the app: Xiaomi, vivo, OPPO, Huawei, Honor and similar phones do not let apps add to the home screen until "Home screen shortcuts" is allowed in RouteLink's app permissions; the app says so and opens the settings page. Adding one from the launcher's widget picker always works
 - ✅ Background alerts: a router can't be reached, comes back, or sees a new device (per router, needs a saved password); monthly (on by default) and weekly (off by default) traffic report summaries that open the report when tapped
 - ✅ Rate limits (plugin): per-device download and upload limits, optionally on some days at some hours only; work with software flow offloading on
 - ✅ Data quotas (plugin): daily, weekly or monthly caps per device (monthly with a reset day), a warning at 80%, blocked or slowed down when used up, a temporary pass
 - ✅ Destinations and DNS log (plugin, off by default): which addresses and domains a device talks to, searchable DNS queries; a privacy note before switching it on
 - ✅ Router push notifications (plugin): new devices, watched devices arriving home or leaving, quota warnings, outages and recoveries, sent by the router itself to a Webhook, Bark, ServerChan, PushPlus, Telegram, WeCom, DingTalk or Feishu; the app need not be running
+- ✅ Home Assistant (plugin): the router publishes itself and the chosen devices through MQTT discovery: presence (wired and wireless), rates, today's use, internet connectivity, latency and loss, plus events for new devices, arrivals and departures, quotas and outages; enter an MQTT broker such as Mosquitto in the app or LuCI, nothing to code in Home Assistant
 - ✅ Android live monitor: the router's speed and online devices live in the notification shade, an alert when the router goes away; a status bar chip from Android 16 on, for a duration you choose
 
 ## Install
 
-- **Android**: download `RouteLink-<version>.apk` from [Releases](https://github.com/tsix2019/RouteLink/releases). Needs Android 8.0 or later on an ARM processor (every phone and tablet on the market).
-- **iOS**: needs iOS 17 or later (Liquid Glass needs iOS 26). Not on the App Store. Releases include an unsigned `RouteLink-unsigned.ipa`; sign and install it with your own Apple ID using [AltStore](https://altstore.io), [SideStore](https://sidestore.io) or Sideloadly, or with TrollStore on iOS versions it supports.
+- **Android**: download `RouteLink-<version>.apk` from [Releases](https://github.com/tsix2019/RouteLink/releases). Needs Android 8.0 or later on an ARM processor (every phone and tablet on the market). Tablets and foldables get the large-screen layout.
+- **iOS**: needs iOS 17 or later (Liquid Glass needs iOS 26), on iPhone or iPad. Not on the App Store. Releases include an unsigned `RouteLink-unsigned.ipa`; sign and install it with your own Apple ID using [AltStore](https://altstore.io), [SideStore](https://sidestore.io) or Sideloadly, or with TrollStore on iOS versions it supports.
   - The IPA carries a home-screen widget extension, so signing it takes two App IDs (a free Apple ID may register 10 every 7 days). The app and the widget share data through the App Group `group.io.github.tsix2019.routelink`, which signing has to replace with one of your account (AltStore and SideStore do it for you). If the widget never shows any data, the App Group was most likely lost in signing; the app itself is not affected.
 
 ## Router requirements
@@ -254,9 +266,10 @@ The RouteLink plugin runs on the router. It records what the app needs while it 
 - **Limits and quotas**: per-device shaping with tc on the LAN port, blocking with nftables (a table of the plugin's own, the firewall configuration is left alone); blocking cuts the connections already open too. Works with software flow offloading on: within 10% in CI on 23.05, 24.10 and 25.12. Hardware-offloaded traffic is not limited.
 - **DNS log**: off by default. When on, the plugin reads only the DNS answers the router sends to LAN devices and keeps them on the router (7 days by default).
 - **Push notifications** go from the router straight to the services you set up and name the device and the event; DingTalk and Feishu can be signed.
+- **Home Assistant**: entities over MQTT (plain, for a broker on the LAN), found by Home Assistant's MQTT integration.
 - **Privacy**: the data stays on your router; the app contacts GitHub only when you check for updates or install the plugin.
 
-**LuCI pages** (Services → RouteLink): Overview, Traffic, Latency, Limits & quotas, Destinations, Push and Settings. Try them on the [website](https://tsix2019.github.io/RouteLink/?lang=en#plugin) (drawn in the page, with demo data).
+**LuCI pages** (Services → RouteLink): Overview, Traffic, Latency, Limits & quotas, Destinations, Push, Home Assistant and Settings. Try them on the [website](https://tsix2019.github.io/RouteLink/?lang=en#plugin) (drawn in the page, with demo data).
 
 ## Security and privacy
 

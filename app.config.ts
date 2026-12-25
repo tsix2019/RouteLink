@@ -35,7 +35,8 @@ const config: ExpoConfig = {
   slug: 'routelink',
   scheme: 'routelink',
   version: VERSION,
-  // Portrait, but the SSH terminal may turn (design §17): the root stack keeps every other screen upright.
+  // Phones stay upright except the SSH terminal (design §17); tablets, opened foldables and iPad turn freely
+  // (the root stack decides per screen size, src/app/_layout.tsx).
   orientation: 'default',
   userInterfaceStyle: 'automatic',
   icon: './assets/images/icon.png',
@@ -45,7 +46,8 @@ const config: ExpoConfig = {
     // Citadel (SSH) needs iOS 17.
     deploymentTarget: '17.0',
     icon: './assets/routelink.icon',
-    supportsTablet: false,
+    // iPad: the tab bar becomes a sidebar, pages lay out in columns, devices show list and detail side by side.
+    supportsTablet: true,
     infoPlist: {
       NSLocalNetworkUsageDescription:
         'RouteLink connects to routers on your local network to discover and manage them.',
