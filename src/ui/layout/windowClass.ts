@@ -4,7 +4,8 @@ import { useWindowDimensions } from 'react-native';
  * Window size classes, Material 3's breakpoints (iPadOS's regular width starts in the same place):
  * compact < 600 dp (phones, a folded foldable's cover screen), medium 600–839 (a foldable opened, a tablet
  * upright, iPad in Split View, the iPhone Fold's inner screen), expanded ≥ 840 (tablets lying down).
- * Layouts follow the window, not the device: a tablet app in a narrow split is compact.
+ * Layouts follow the window, not the device: a tablet app in a narrow split is compact, and a phone on its
+ * side (about 850 × 390) is expanded.
  */
 export type WindowClass = 'compact' | 'medium' | 'expanded';
 
@@ -19,12 +20,10 @@ export interface WindowLayout {
   width: number;
   height: number;
   cls: WindowClass;
-  /** A tablet-sized screen whichever way it is held: it may turn, and gets the side rail. */
-  large: boolean;
 }
 
 export function windowLayoutOf(width: number, height: number): WindowLayout {
-  return { width, height, cls: windowClassOf(width), large: Math.min(width, height) >= MEDIUM_WIDTH };
+  return { width, height, cls: windowClassOf(width) };
 }
 
 export function useWindowClass(): WindowLayout {

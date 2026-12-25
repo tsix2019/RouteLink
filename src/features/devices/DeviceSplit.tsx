@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Client } from '@/api/services/clients';
 import { useT } from '@/i18n';
 import { EmptyState } from '@/ui/Feedback';
+import { useSideInsets } from '@/ui/layout/sideInsets';
 import { useWindowClass } from '@/ui/layout/windowClass';
 import { useFold } from '@/ui/layout/posture';
 import { useRailSpace } from '@/ui/tabs/GlassTabBar';
@@ -45,11 +46,13 @@ export function DevicePane({
 }) {
   const t = useT();
   const insets = useSafeAreaInsets();
+  // The pane is the page's right side: a phone on its side may have its camera cutout there.
+  const side = useSideInsets();
   return (
     <View
       style={[
         styles.pane,
-        { marginLeft: gap },
+        { marginLeft: gap, paddingRight: side.right },
         // iOS insets it under the navigation bar itself; Android draws its bar in Screen, so leave its height.
         Platform.OS === 'android' ? { paddingTop: insets.top + ANDROID_BAR } : null,
       ]}
