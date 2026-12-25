@@ -1,0 +1,48 @@
+diff --git a/node_modules/expo-router/build/fork/getStateFromPath.js b/node_modules/expo-router/build/fork/getStateFromPath.js
+--- a/node_modules/expo-router/build/fork/getStateFromPath.js
++++ b/node_modules/expo-router/build/fork/getStateFromPath.js
+@@ -153,6 +153,16 @@ let cachedConfigResources = [
+     undefined,
+     prepareConfigResources(),
+ ];
++// START ROUTELINK PATCH
++const routeLinkConfigCache = new WeakMap();
++/** The part of the segments getRouteConfigSorter reads: which groups sit at which positions. */
++function routeLinkGroupKey(segments = []) {
++    return segments
++        .map((s) => (s.startsWith('(') && s.endsWith(')') ? s : ''))
++        .join('/')
++        .replace(/\/+$/, '');
++}
++// END ROUTELINK PATCH
+ function getConfigResources(options, 
+ // START FORK
+ previousSegments
+@@ -160,7 +170,26 @@ previousSegments
+ ) {
+     // START FORK - We need to disable this caching as our configs can change based upon the current state
+     // if (cachedConfigResources[0] !== options) {
+-    cachedConfigResources = [options, prepareConfigResources(options, previousSegments)];
++    // START ROUTELINK PATCH - the configs only change with the group segments of the current state (the sorter
++    // compares groups by position), so keep one copy per options and group key instead of rebuilding them on every
++    // navigation: with one route group shared by five tabs that is about 470 configs to sort each time.
++    if (!options) {
++        cachedConfigResources = [options, prepareConfigResources(options, previousSegments)];
++        return cachedConfigResources[1];
++    }
++    const key = routeLinkGroupKey(previousSegments);
++    let byKey = routeLinkConfigCache.get(options);
++    if (!byKey) {
++        byKey = new Map();
++        routeLinkConfigCache.set(options, byKey);
++    }
++    let resources = byKey.get(key);
++    if (!resources) {
++        resources = prepareConfigResources(options, previousSegments);
++        byKey.set(key, resources);
++    }
++    cachedConfigResources = [options, resources];
++    // END ROUTELINK PATCH
+     // }
+     // END FORK FORK
+     return cachedConfigResources[1];
