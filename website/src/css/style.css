@@ -1100,15 +1100,13 @@ h3 { letter-spacing: -.02em; }
 .browser-bar b { font-weight: inherit; color: var(--text-2); }
 .lm-page {
   position: relative;
-  height: clamp(520px, 62vw, 680px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  /* Grows with the tab instead of scrolling inside: an inner scroller on a page this tall caught the
+     wheel and the finger, and the page would not scroll past it. */
+  min-height: clamp(520px, 62vw, 680px);
   background: var(--lm-bg);
   color: var(--lm-text);
   font-size: 13.5px;
   line-height: 1.5;
-  scrollbar-width: thin;
-  scrollbar-color: var(--lm-line) transparent;
 }
 .lm-band { height: 74px; padding: 14px 22px; display: flex; align-items: flex-start; gap: 14px; background: var(--lm-band); color: #fff; }
 .lm-brand { font-weight: 800; letter-spacing: -.02em; font-size: 15px; }
