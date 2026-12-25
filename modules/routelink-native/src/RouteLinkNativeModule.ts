@@ -2,6 +2,7 @@ import { NativeModule, requireNativeModule } from 'expo';
 
 import type {
   CertificateInfo,
+  FoldPosture,
   HttpRequestOptions,
   HttpResponse,
   LiveMonitorConfig,
@@ -53,6 +54,9 @@ declare class RouteLinkNativeModule extends NativeModule<RouteLinkNativeEvents> 
   openNotificationSettings(): Promise<boolean>;
   /** Asks to be left out of battery optimisation, or opens the list when that is not possible. */
   openBatteryOptimizationSettings(): Promise<boolean>;
+
+  /** Android only: the fold now; changes arrive as onFoldPosture events. */
+  getFoldPosture(): Promise<FoldPosture>;
 }
 
 export default requireNativeModule<RouteLinkNativeModule>('RouteLinkNative');

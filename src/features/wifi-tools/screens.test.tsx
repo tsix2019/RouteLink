@@ -11,11 +11,11 @@ import { DEMO_AP_ID, DEMO_AP_NAME, DEMO_ROUTER_ID } from '@/api/connection/demo/
 import { getDemoApConnection, getDemoConnection, resetDemoConnection } from '@/api/connection/manager';
 import { getGroupClients } from '@/api/group';
 import { getRadios } from '@/api/services/wireless';
-import Intruders from '@/app/(tabs)/devices/intruders';
-import Channels from '@/app/(tabs)/wireless/tools/channels';
-import Security from '@/app/(tabs)/wireless/tools/security';
-import SignalDetail from '@/app/(tabs)/wireless/tools/signal/[mac]';
-import SignalMonitor from '@/app/(tabs)/wireless/tools/signal/index';
+import Intruders from '@/app/(tabs)/(overview,devices,wireless,network,more)/devices/intruders';
+import Channels from '@/app/(tabs)/(overview,devices,wireless,network,more)/wireless/tools/channels';
+import Security from '@/app/(tabs)/(overview,devices,wireless,network,more)/wireless/tools/security';
+import SignalDetail from '@/app/(tabs)/(overview,devices,wireless,network,more)/wireless/tools/signal/[mac]';
+import SignalMonitor from '@/app/(tabs)/(overview,devices,wireless,network,more)/wireless/tools/signal/index';
 import { ActiveRouterProvider } from '@/features/routers/ActiveRouterProvider';
 import { initI18n } from '@/i18n';
 import { useSettings } from '@/state/settings';

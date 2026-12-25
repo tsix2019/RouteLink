@@ -320,6 +320,36 @@ async function tabbar() {
   }
 }
 
+/* ---------- Tablets and foldables ---------- */
+
+// The posture buttons reshape the sketched device; until one is pressed it cycles through them.
+async function foldDemo() {
+  const tile = $('.tile-large');
+  if (!tile) return;
+  const seg = $('[data-seg="posture"]', tile);
+  const demo = $('.fold-demo', tile);
+  const tabs = $$('button', seg);
+  let touched = false;
+  const show = (posture) => {
+    demo.dataset.posture = posture;
+    tile.dataset.posture = posture;
+  };
+  show('phone');
+  seg.addEventListener('seg-change', (e) => {
+    if (e.detail?.dataset.posture) show(e.detail.dataset.posture);
+  });
+  tabs.forEach((tab) => tab.addEventListener('click', () => (touched = true)));
+  if (reducedMotion()) return;
+  const state = watch(tile);
+  for (let i = 0; !touched; i = (i + 1) % tabs.length) {
+    await sleep(state, 2800);
+    if (touched) break;
+    const next = tabs[(i + 1) % tabs.length];
+    tabs.forEach((t) => t.setAttribute('aria-selected', String(t === next)));
+    seg.dispatchEvent(new CustomEvent('seg-change', { detail: next }));
+  }
+}
+
 /* ---------- Demo mode ---------- */
 
 function demoSwitch() {
@@ -339,4 +369,5 @@ export function initDemos() {
   toast();
   tabbar();
   demoSwitch();
+  foldDemo();
 }

@@ -120,5 +120,8 @@
     "footerNoChannel": "The router keeps this setting, but none of its push channels sends “Watched devices coming and going” yet.",
     "footerApp": "Without the RouteLink plugin the app checks in the background, at most every 15 minutes and often less, so notices can come late. Installing the plugin lets the router push them right away.",
     "footerNeedsPassword": "Save this router's password to get these notices: the background check signs in with it."
+  },
+  "split": {
+    "none": "Pick a device to see it here"
   }
 }

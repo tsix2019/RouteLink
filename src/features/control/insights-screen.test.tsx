@@ -7,8 +7,8 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import type { ReactNode } from 'react';
 
 import { resetDemoConnection } from '@/api/connection/manager';
-import Destinations from '@/app/(tabs)/network/traffic/destinations';
-import Dns from '@/app/(tabs)/network/traffic/dns';
+import Destinations from '@/app/(tabs)/(overview,devices,wireless,network,more)/network/traffic/destinations';
+import Dns from '@/app/(tabs)/(overview,devices,wireless,network,more)/network/traffic/dns';
 import { ActiveRouterProvider } from '@/features/routers/ActiveRouterProvider';
 import { initI18n } from '@/i18n';
 import { useSettings } from '@/state/settings';

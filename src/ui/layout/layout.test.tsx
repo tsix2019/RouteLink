@@ -1,0 +1,118 @@
+import { act, render, screen, within } from '@testing-library/react-native';
+import { Text, useWindowDimensions } from 'react-native';
+
+import { Columns, foldPanes } from './Columns';
+import { foldOf, setFoldForTests } from './posture';
+import { windowClassOf, windowLayoutOf } from './windowClass';
+
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: jest.fn(() => ({ width: 390, height: 844, scale: 3, fontScale: 1 })),
+}));
+
+const setWindow = (width: number, height: number) =>
+  jest.mocked(useWindowDimensions).mockReturnValue({ width, height, scale: 2, fontScale: 1 });
+
+afterEach(() => {
+  setFoldForTests(null);
+  setWindow(390, 844);
+});
+
+describe('window classes', () => {
+  it('follows Material 3’s breakpoints by width', () => {
+    expect(windowClassOf(390)).toBe('compact');
+    expect(windowClassOf(673)).toBe('medium'); // a foldable opened, upright
+    expect(windowClassOf(840)).toBe('expanded');
+  });
+
+  it('calls a screen large by its shorter side, so a phone on its side is not', () => {
+    expect(windowLayoutOf(844, 390).large).toBe(false);
+    expect(windowLayoutOf(1194, 834).large).toBe(true);
+    expect(windowLayoutOf(673, 841).large).toBe(true);
+  });
+});
+
+describe('fold posture', () => {
+  const hinge = { x: 0, y: 420, width: 841, height: 0 };
+
+  it('reads tabletop, book and two-screen holds', () => {
+    expect(foldOf({ state: 'halfOpened', orientation: 'horizontal', separating: true, hinge }).posture).toBe(
+      'tabletop',
+    );
+    expect(
+      foldOf({ state: 'halfOpened', orientation: 'vertical', separating: true, hinge: { ...hinge, x: 336 } }).posture,
+    ).toBe('book');
+    expect(foldOf({ state: 'flat', orientation: 'vertical', separating: true, hinge }).posture).toBe('dual');
+  });
+
+  it('treats a seamless foldable opened flat, or no fold, as a normal screen', () => {
+    expect(foldOf({ state: 'flat', orientation: 'vertical', separating: false, hinge }).posture).toBe('normal');
+    expect(foldOf({ state: 'none', orientation: null, separating: false, hinge: null }).posture).toBe('normal');
+    expect(foldOf(null).posture).toBe('normal');
+  });
+});
+
+describe('Columns', () => {
+  const cards = ['a', 'b', 'c', 'd', 'e'].map((k) => <Text key={k}>{k}</Text>);
+  const columnText = (i: number) =>
+    within(screen.getByTestId(`cols-${i}`))
+      .getAllByText(/^[a-e]$/)
+      .map((n) => n.props.children);
+
+  it('is a single column on a phone', async () => {
+    await render(<Columns testID="cols">{cards}</Columns>);
+    expect(screen.queryByTestId('cols-0')).toBeNull();
+    expect(screen.getByText('e')).toBeTruthy();
+  });
+
+  it('deals cards left to right into as many columns as fit', async () => {
+    setWindow(1194, 834);
+    await render(<Columns testID="cols">{cards}</Columns>);
+    expect(columnText(0)).toEqual(['a', 'd']);
+    expect(columnText(1)).toEqual(['b', 'e']);
+    expect(columnText(2)).toEqual(['c']);
+  });
+
+  it('flattens fragments and drops nulls', async () => {
+    setWindow(900, 1200);
+    await render(
+      <Columns testID="cols" max={2}>
+        {null}
+        <>
+          <Text>a</Text>
+          <Text>b</Text>
+        </>
+        <Text>c</Text>
+      </Columns>,
+    );
+    expect(columnText(0)).toEqual(['a', 'c']);
+    expect(columnText(1)).toEqual(['b']);
+  });
+
+  it('splits in two at the fold of a foldable held like a book, the gap over the hinge', async () => {
+    setWindow(841, 673);
+    await render(<Columns testID="cols">{cards}</Columns>);
+    await act(async () =>
+      setFoldForTests({
+        state: 'halfOpened',
+        orientation: 'vertical',
+        separating: true,
+        hinge: { x: 416, y: 0, width: 10, height: 673 },
+      }),
+    );
+    expect(columnText(0)).toEqual(['a', 'c', 'e']);
+    expect(columnText(1)).toEqual(['b', 'd']);
+    // 10 dp of hinge plus the usual padding either side.
+    expect(screen.getByTestId('cols').props.style).toEqual(expect.arrayContaining([{ gap: 42 }]));
+  });
+
+  it('sizes the two columns so the gap sits on the hinge, wherever the view starts', () => {
+    const hinge = { x: 442, width: 1 };
+    // A view from x=108 (rail and padding) to x=868: 318 dp to the fold, 409 after it.
+    expect(foldPanes(hinge, 108, 760)).toEqual({ widths: [318, 409], gap: 33 });
+    // Not measured yet, or a side too narrow to use: equal halves.
+    expect(foldPanes(hinge, null, 760)).toBeNull();
+    expect(foldPanes(hinge, 300, 600)).toBeNull();
+    expect(foldPanes(null, 0, 600)).toBeNull();
+  });
+});

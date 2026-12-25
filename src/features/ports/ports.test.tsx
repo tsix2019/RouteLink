@@ -8,8 +8,8 @@ import type { ReactNode } from 'react';
 
 import { resetDemoConnection } from '@/api/connection/manager';
 import type { EthernetPort } from '@/api/services/ports';
-import PortDetail from '@/app/(tabs)/network/ports/[name]';
-import Ports from '@/app/(tabs)/network/ports/index';
+import PortDetail from '@/app/(tabs)/(overview,devices,wireless,network,more)/network/ports/[name]';
+import Ports from '@/app/(tabs)/(overview,devices,wireless,network,more)/network/ports/index';
 import { ActiveRouterProvider } from '@/features/routers/ActiveRouterProvider';
 import { resetPortTrackers } from '@/hooks/port-queries';
 import { i18n, initI18n } from '@/i18n';

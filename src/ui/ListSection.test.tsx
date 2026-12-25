@@ -13,7 +13,12 @@ beforeAll(() => {
 
 it('a row without onPress opens the full text on tap and copies a line', async () => {
   await render(
-    <ListRow title="iosapps.itunes.apple.com" subtitle="198.18.12.207 · 2 connections" value="1.6 GB · 29%" testID="r" />,
+    <ListRow
+      title="iosapps.itunes.apple.com"
+      subtitle="198.18.12.207 · 2 connections"
+      value="1.6 GB · 29%"
+      testID="r"
+    />,
   );
   expect(screen.queryByTestId('text-detail-close')).toBeNull();
   await fireEvent.press(screen.getByTestId('r'));

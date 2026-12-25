@@ -13,9 +13,10 @@
   <a href="LICENSE"><img src="https://img.shields.io/github/license/tsix2019/RouteLink" alt="MIT"></a>
 </p>
 
-RouteLink 是一款管理 OpenWrt 路由器的手机 App，支持 iOS 和 Android，界面有中文和英文。产品介绍网站：<https://tsix2019.github.io/RouteLink/>
+RouteLink 是一款管理 OpenWrt 路由器的 App，支持 iPhone、iPad 和 Android 手机、平板、折叠屏，界面有中文和英文。产品介绍网站：<https://tsix2019.github.io/RouteLink/>
 
 - **iOS 26 风格**：iOS 上用系统原生的液态玻璃（Tab 栏、导航栏、底部面板）；Android 上也按 iOS 26 的样式绘制：悬浮玻璃 Tab 栏、大标题导航栏、圆角分组列表。
+- **平板和折叠屏**：在 iPad、Android 平板和折叠屏、iPhone Fold 上换成大屏布局：卡片和列表排成两到三列，设备页左边列表、右边详情；Android 的 Tab 栏变成左侧的玻璃侧栏，iPad 的 Tab 栏可以切换成侧边栏。折叠屏像书一样半折时，分栏对齐折痕；横着半折（桌面模式）时，概览变成路由器监控台：上半屏是大号实时流量图，下半屏是状态和快捷操作。
 - **自动发现**：扫描手机所在的局域网，找出 OpenWrt 设备，旁路由也能找到；也可以扫描指定网段或手动输入地址。
 - **多路由器**：添加多台路由器，在页面左上角一键切换。
 - **按设备统计流量**：配合路由器插件，看每台设备的实时速率，以及任意时间段、按天、按月的用量；插件可以在 App 里一键安装。
@@ -89,6 +90,15 @@ RouteLink 是一款管理 OpenWrt 路由器的手机 App，支持 iOS 和 Androi
 
 ✅ 已完成　🚧 计划中（括号里是阶段：M2～M4 是 App 本身的里程碑，P2～P4 是路由器插件和配套功能的分期）
 
+**界面与大屏**
+
+- ✅ 大屏布局（iPad、Android 平板和折叠屏、iPhone Fold）：按窗口宽度自动切换；页面内容限制在易读宽度，首页和概览的卡片、分组排成两到三列；大屏可以横竖屏旋转（手机保持竖屏）
+- ✅ 设备页分栏：宽屏上左边是设备列表，右边直接显示选中的设备，不用弹出面板
+- ✅ 大屏导航：Android 用左侧的玻璃侧栏，所有页面都显示；iPad 用顶部 Tab 栏，可以切换成侧边栏；Android 的弹出面板在大屏上变成居中的卡片
+- ✅ 折叠屏：识别折痕位置和折叠姿势。像书一样半折时，两列和设备分栏以折痕为界，内容不压在折痕上；横着半折（桌面模式）时，概览变成路由器监控台，适合立在桌上看
+- ✅ 返回：从别的 Tab 的页面打开的链接（比如概览的流量卡片、设备详情里的限速），返回时回到点过来的页面；从弹出面板打开的页面会先关掉面板
+- ✅ 更多页顶部搜索：按名称（中英文都行）或关键词（vpn、ssh、cron 等）找到 App 里的任何页面
+
 **概览**
 
 - ✅ 系统信息：型号、固件、内核、主机名、运行时间
@@ -148,7 +158,8 @@ RouteLink 是一款管理 OpenWrt 路由器的手机 App，支持 iOS 和 Androi
 - ✅ 服务管理：启动、停止、重启、开机自启
 - ✅ 系统日志、内核日志（筛选、分享）
 - ✅ 网络唤醒常用设备列表
-- ✅ 管理路由器（排序、编辑、删除、证书）、语言、外观、刷新间隔、降低透明度、演示模式
+- ✅ 更多页按路由器、工具、维护、App 分组：服务、进程、计划任务、软件包、存储、LED 归在「服务与软件」页；语言、外观、刷新间隔、降低透明度、通知、桌面小组件、App 锁、AI 服务商、网络检测、演示模式归在「App 设置」页
+- ✅ 管理路由器（排序、编辑、删除、证书）
 - ✅ 路由器插件：一键安装、检查更新、重启、清空数据、卸载
 - ✅ 检查 App 更新：Android 在 App 里下载、校验并安装新版本，iOS 打开发布页；可以打开每天自动检查（默认关闭）
 - ✅ 进程（结束、重新加载）、软件包（搜索、安装、卸载）、计划任务、LED、系统（时区、同步手机时间、修改管理密码）
@@ -161,7 +172,7 @@ RouteLink 是一款管理 OpenWrt 路由器的手机 App，支持 iOS 和 Androi
 - ✅ SSH 终端：密码或密钥登录、主机指纹确认和固定、快捷键栏（Esc、Tab、Ctrl、方向键）、调整字号、手指滑动翻看输出、横屏；一键把 App 的公钥装到路由器；切到后台不断开（Android 显示一条「SSH 会话已打开」通知），在后台断了回来时自动重连一次
 - ✅ AI 助手：Claude、OpenAI、DeepSeek、通义千问、Ollama 或任意 OpenAI 兼容的服务，用你自己的 API Key；查状态、设备、日志，改设置（踢掉或拉黑设备、改 Wi-Fi、加端口转发、重启服务或路由器）前在对话里请你确认；可以选择发送哪些数据、是否打码；每台路由器保存多段对话，可以搜索、重命名、删除
 - ✅ 桌面小组件（iOS、Android）：当前路由器的在线状态、速率、在线设备数，点按打开 App
-  - Android 共 6 种：路由器状态、网速、在线设备、系统资源、外网、快捷操作。点小组件上的 ↻ 在后台读一次路由器（需要保存了密码），系统大约每半小时也会自动更新一次。在「更多 → 桌面小组件」里预览和添加
+  - Android 共 6 种：路由器状态、网速、在线设备、系统资源、外网、快捷操作。点小组件上的 ↻ 在后台读一次路由器（需要保存了密码），系统大约每半小时也会自动更新一次。在「更多 → App 设置 → 桌面小组件」里预览和添加
   - 从 App 里添加时没反应：小米、vivo、OPPO、华为、荣耀等手机默认不允许 App 往桌面添加东西，要在 RouteLink 的应用权限里打开「桌面快捷方式」，App 会提示并带你去设置页；也可以长按桌面空白处，从「小组件」里手动添加
 - ✅ 后台通知：路由器连不上、恢复、有新设备接入（按路由器开关，需要保存密码）；流量月报（默认开）和周报（默认关）摘要，点通知直接打开报告
 - ✅ 限速（需要插件）：按设备限制下载和上传，可以只在某几天的某个时段生效；开着软件加速也有效
@@ -173,8 +184,8 @@ RouteLink 是一款管理 OpenWrt 路由器的手机 App，支持 iOS 和 Androi
 
 ## 安装
 
-- **Android**：从 [Releases](https://github.com/tsix2019/RouteLink/releases) 下载 `RouteLink-<版本>.apk` 安装。需要 Android 8.0 或更新版本、ARM 处理器（市面上的手机和平板都是）。
-- **iOS**：需要 iOS 17 或更新版本（液态玻璃效果需要 iOS 26）。没有上架 App Store。Releases 里提供未签名的 `RouteLink-unsigned.ipa`，可以用 [AltStore](https://altstore.io)、[SideStore](https://sidestore.io)、Sideloadly 用自己的 Apple ID 签名安装；支持 TrollStore 的 iOS 版本也可以用 TrollStore 安装。
+- **Android**：从 [Releases](https://github.com/tsix2019/RouteLink/releases) 下载 `RouteLink-<版本>.apk` 安装。需要 Android 8.0 或更新版本、ARM 处理器（市面上的手机和平板都是）。平板和折叠屏用大屏布局。
+- **iOS**：需要 iOS 17 或更新版本（液态玻璃效果需要 iOS 26），iPhone 和 iPad 都能装。没有上架 App Store。Releases 里提供未签名的 `RouteLink-unsigned.ipa`，可以用 [AltStore](https://altstore.io)、[SideStore](https://sidestore.io)、Sideloadly 用自己的 Apple ID 签名安装；支持 TrollStore 的 iOS 版本也可以用 TrollStore 安装。
   - IPA 里带一个桌面小组件扩展，签名时要算两个 App ID（免费 Apple ID 每 7 天最多注册 10 个）。App 和小组件通过 App Group `group.io.github.tsix2019.routelink` 共享数据，签名时要换成你账号下的 App Group（AltStore、SideStore 会自动处理）。如果小组件一直没有数据，多半是签名时丢了 App Group，App 本身不受影响。
 
 ## 路由器要求

@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import * as LocalAuthentication from 'expo-local-authentication';
 import type { ReactNode } from 'react';
 
-import AppLockSettings from '@/app/(tabs)/more/app-lock';
+import AppLockSettings from '@/app/(tabs)/(overview,devices,wireless,network,more)/more/app-lock';
 import { initI18n } from '@/i18n';
 import { DEFAULT_SETTINGS, useSettings } from '@/state/settings';
 

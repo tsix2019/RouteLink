@@ -857,6 +857,74 @@ h3 { letter-spacing: -.02em; }
 .demo-switch input:checked + i::after { transform: translateX(20px); }
 .demo-switch input:focus-visible + i { outline: 2.5px solid var(--accent); outline-offset: 3px; }
 
+/* tablets and foldables: a sketched device that changes shape with the posture */
+.tile-large { grid-column: 1 / -1; flex-direction: row; align-items: center; min-height: 420px; }
+.tile-large .tile-text { flex: 1 1 42%; }
+.tile-large .seg { margin-top: 22px; }
+.posture-note { margin-top: 14px; min-height: 3.2em; color: var(--text-2); font-size: .95rem; line-height: 1.6; }
+.posture-note span { display: none; }
+.tile-large[data-posture="phone"] [data-note="phone"],
+.tile-large[data-posture="tablet"] [data-note="tablet"],
+.tile-large[data-posture="book"] [data-note="book"],
+.tile-large[data-posture="tabletop"] [data-note="tabletop"] { display: inline; }
+.fold-demo { flex: 1 1 58%; display: grid; place-items: center; min-height: 340px; margin: 0 !important; perspective: 900px; }
+.fd-device {
+  --w: 168px; --h: 320px;
+  position: relative;
+  display: flex;
+  gap: 8px;
+  width: var(--w);
+  height: var(--h);
+  padding: 12px;
+  border-radius: 30px;
+  background: var(--surface-2);
+  border: 6px solid color-mix(in srgb, var(--text) 82%, transparent);
+  box-shadow: var(--shadow-lg);
+  transition: width .7s var(--spring), height .7s var(--spring), transform .7s var(--ease);
+}
+.fd-screen { flex: 1; min-width: 0; display: grid; grid-template-rows: auto 1fr; gap: 8px; transition: gap .5s var(--ease); }
+.fd-upper { display: grid; gap: 4px; padding: 10px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); overflow: hidden; }
+.fd-rate { font-size: .8rem; white-space: nowrap; }
+.fd-rate small { color: var(--accent); }
+.fd-rate em { font-style: normal; color: var(--text-3); font-size: .7rem; }
+.fd-chart { width: 100%; height: 34px; transition: height .6s var(--ease); }
+.fd-area { fill: var(--tint); }
+.fd-line { fill: none; stroke: var(--accent); stroke-width: 2.2; vector-effect: non-scaling-stroke; }
+.fd-lower { display: grid; grid-template-columns: 1fr; gap: 8px; align-content: start; transform-origin: top center; transition: transform .7s var(--ease); }
+.fd-lower i { height: 30px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
+.fd-lower i:nth-child(n+5) { display: none; }
+.fd-rail, .fd-tabbar { display: flex; gap: 8px; align-items: center; justify-content: center; border-radius: 999px; background: color-mix(in srgb, var(--surface) 80%, transparent); border: 1px solid var(--line); }
+.fd-rail i, .fd-tabbar i { width: 9px; height: 9px; border-radius: 50%; background: var(--line-2); }
+.fd-rail i.on, .fd-tabbar i.on { background: var(--accent); }
+.fd-rail { display: none; flex-direction: column; width: 26px; padding: 10px 0; align-self: center; }
+.fd-tabbar { position: absolute; left: 22px; right: 22px; bottom: 14px; height: 26px; }
+.fd-hinge { position: absolute; opacity: 0; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--text) 25%, transparent), transparent); transition: opacity .4s; }
+
+/* tablet: wider, a side rail, cards in three columns */
+.fold-demo[data-posture="tablet"] .fd-device { --w: 440px; --h: 300px; }
+.fold-demo[data-posture="tablet"] .fd-rail { display: flex; }
+.fold-demo[data-posture="tablet"] .fd-tabbar { display: none; }
+.fold-demo[data-posture="tablet"] .fd-lower { grid-template-columns: repeat(3, 1fr); }
+.fold-demo[data-posture="tablet"] .fd-lower i:nth-child(n+5) { display: block; }
+
+/* book: half open, fold upright; two panes that meet at the fold */
+.fold-demo[data-posture="book"] .fd-device { --w: 380px; --h: 300px; transform: rotateY(-14deg); }
+.fold-demo[data-posture="book"] .fd-rail { display: flex; }
+.fold-demo[data-posture="book"] .fd-tabbar { display: none; }
+.fold-demo[data-posture="book"] .fd-screen { grid-template-rows: none; grid-template-columns: 1fr 1fr; gap: 30px; }
+.fold-demo[data-posture="book"] .fd-hinge { opacity: 1; top: 6px; bottom: 6px; left: calc(50% + 17px - 7px); width: 14px; }
+
+/* tabletop: half open, fold across; traffic above it, the lower half tipped back onto the desk */
+.fold-demo[data-posture="tabletop"] .fd-device { --w: 400px; --h: 330px; }
+.fold-demo[data-posture="tabletop"] .fd-rail { display: none; }
+.fold-demo[data-posture="tabletop"] .fd-tabbar { display: none; }
+.fold-demo[data-posture="tabletop"] .fd-screen { grid-template-rows: 1fr 1fr; gap: 26px; }
+.fold-demo[data-posture="tabletop"] .fd-chart { height: 92px; }
+.fold-demo[data-posture="tabletop"] .fd-rate { font-size: 1.15rem; }
+.fold-demo[data-posture="tabletop"] .fd-lower { grid-template-columns: repeat(3, 1fr); transform: rotateX(38deg); }
+.fold-demo[data-posture="tabletop"] .fd-lower i:nth-child(n+5) { display: block; }
+.fold-demo[data-posture="tabletop"] .fd-hinge { opacity: 1; left: 6px; right: 6px; top: calc(50% - 7px); height: 14px; background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--text) 25%, transparent), transparent); }
+
 /* ---------- Tour ---------- */
 
 .tour-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 60px; }
@@ -1032,15 +1100,13 @@ h3 { letter-spacing: -.02em; }
 .browser-bar b { font-weight: inherit; color: var(--text-2); }
 .lm-page {
   position: relative;
-  height: clamp(520px, 62vw, 680px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  /* Grows with the tab instead of scrolling inside: an inner scroller on a page this tall caught the
+     wheel and the finger, and the page would not scroll past it. */
+  min-height: clamp(520px, 62vw, 680px);
   background: var(--lm-bg);
   color: var(--lm-text);
   font-size: 13.5px;
   line-height: 1.5;
-  scrollbar-width: thin;
-  scrollbar-color: var(--lm-line) transparent;
 }
 .lm-band { height: 74px; padding: 14px 22px; display: flex; align-items: flex-start; gap: 14px; background: var(--lm-band); color: #fff; }
 .lm-brand { font-weight: 800; letter-spacing: -.02em; font-size: 15px; }
@@ -1266,6 +1332,8 @@ h3 { letter-spacing: -.02em; }
 @media (max-width: 959px) {
   .nav-links, .nav-cta { display: none; }
   .menu-btn { display: inline-grid; }
+  /* The links are hidden, but ".nav-links + .nav-actions" still matches: push the buttons right again. */
+  .nav-links + .nav-actions { margin-left: auto; }
   .hero { padding-top: 110px; }
   .hero-grid { grid-template-columns: 1fr; gap: 40px; text-align: center; }
   .hero-copy { display: grid; justify-items: center; }
@@ -1277,7 +1345,7 @@ h3 { letter-spacing: -.02em; }
   .scroll-hint { display: none; }
 
   .bento { grid-template-columns: repeat(2, 1fr); }
-  .tile-discover, .tile-traffic, .tile-glass { grid-column: span 2; }
+  .tile-discover, .tile-traffic, .tile-glass, .tile-large { grid-column: span 2; }
   .tile-safe, .tile-ssh, .tile-multi, .tile-ai, .tile-widgets, .tile-demo { grid-column: span 1; }
 
   .tour-grid { grid-template-columns: 1fr; gap: 0; }
@@ -1305,9 +1373,12 @@ h3 { letter-spacing: -.02em; }
   .card-devices { top: 0; width: 34%; }
 
   .bento { grid-template-columns: 1fr; gap: 14px; }
-  .tile-discover, .tile-traffic, .tile-glass, .tile-safe, .tile-ssh, .tile-multi, .tile-ai, .tile-widgets, .tile-demo { grid-column: auto; }
+  .tile-discover, .tile-traffic, .tile-glass, .tile-safe, .tile-ssh, .tile-multi, .tile-ai, .tile-widgets, .tile-demo, .tile-large { grid-column: auto; }
   .tile { min-height: 0; padding: 24px; border-radius: 26px; }
-  .tile-discover { flex-direction: column; align-items: stretch; }
+  .tile-discover, .tile-large { flex-direction: column; align-items: stretch; }
+  .fold-demo { min-height: 300px; }
+  .fold-demo[data-posture="tablet"] .fd-device, .fold-demo[data-posture="tabletop"] .fd-device { --w: min(100%, 360px); }
+  .fold-demo[data-posture="book"] .fd-device { --w: min(100%, 330px); }
   .radar { width: 82%; }
   .bars li { grid-template-columns: 18px minmax(80px, 1fr) 1fr 4.4em; gap: 10px; font-size: .84rem; }
   .tabbar button { min-width: 0; padding: 7px 8px; }

@@ -8,7 +8,7 @@ import type { ReactNode } from 'react';
 
 import { getDemoConnection, resetDemoConnection } from '@/api/connection/manager';
 import { uci } from '@/api/uci';
-import HomeAssistant from '@/app/(tabs)/more/agent/homeassistant';
+import HomeAssistant from '@/app/(tabs)/(overview,devices,wireless,network,more)/more/agent/homeassistant';
 import { ActiveRouterProvider } from '@/features/routers/ActiveRouterProvider';
 import { initI18n } from '@/i18n';
 import { useSettings } from '@/state/settings';

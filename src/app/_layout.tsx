@@ -24,6 +24,7 @@ import { useBackupHistorySettings } from '@/state/backup-history';
 import { useRouters } from '@/state/routers';
 import { useSettings } from '@/state/settings';
 import { FONT_ASSETS } from '@/ui/fonts';
+import { useWindowClass } from '@/ui/layout/windowClass';
 import { ThemeProvider, useTheme } from '@/ui/theme/ThemeProvider';
 import { ToastProvider } from '@/ui/Toast';
 
@@ -104,6 +105,8 @@ function RootStack() {
   useNotificationLinks();
   useWeeklyBackup();
   const lock = useAppLockGate();
+  // Phones keep every screen upright (the terminal may turn); a tablet-sized screen turns with the device.
+  const large = useWindowClass().large;
   if (lock.inline) {
     return (
       <View style={[styles.flex, { backgroundColor: colors.background }]}>
@@ -115,7 +118,12 @@ function RootStack() {
   return (
     <View style={[styles.flex, { backgroundColor: colors.background }]}>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-      <Stack screenOptions={{ headerShown: false, contentStyle: styles.transparent, orientation: 'portrait_up' }}>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: styles.transparent,
+          orientation: large ? 'default' : 'portrait_up',
+        }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="welcome" />
         <Stack.Screen name="demo" options={{ animation: 'none' }} />

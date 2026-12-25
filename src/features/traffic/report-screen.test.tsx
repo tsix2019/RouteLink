@@ -8,7 +8,7 @@ import type { ReactNode } from 'react';
 import { Share } from 'react-native';
 
 import { getDemoConnection, resetDemoConnection } from '@/api/connection/manager';
-import Report from '@/app/(tabs)/network/traffic/report';
+import Report from '@/app/(tabs)/(overview,devices,wireless,network,more)/network/traffic/report';
 import { ActiveRouterProvider } from '@/features/routers/ActiveRouterProvider';
 import { initI18n } from '@/i18n';
 import { useSettings } from '@/state/settings';
@@ -100,5 +100,5 @@ it('offers the plugin when the router has no traffic data at all', async () => {
   await render(wrap(<Report />));
   await waitFor(() => expect(screen.getByText('No traffic data')).toBeTruthy(), { timeout: 20_000 });
   await fireEvent.press(screen.getByText('Install the plugin'));
-  expect(mockPush).toHaveBeenCalledWith('/more/agent', { withAnchor: true });
+  expect(mockPush).toHaveBeenCalledWith('/more/agent');
 }, 30_000);
