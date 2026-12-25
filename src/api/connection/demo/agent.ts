@@ -118,41 +118,89 @@ function hourRate(ctx: Ctx, i: number, h: number, kind: Kind): Bytes {
   return [rx, kind === 'lan' ? rx * 0.25 : rx * p.up];
 }
 
-/** 1 + a wave with a whole number of periods per hour: over an hour the minutes average exactly 1. */
-function minuteShape(i: number, h: number, minuteOfHour: number): number {
-  const k = 1 + Math.floor(hash01(i, h, 11) * 3);
-  const phase = hash01(i, h, 13) * 2 * Math.PI;
-  return 1 + 0.6 * Math.sin((2 * Math.PI * k * minuteOfHour) / 60 + phase);
+/**
+ * 1 + a wave with a whole number of periods per hour: over an hour the minutes average exactly 1. The
+ * wave of device `i` in hour `h` has `k` periods and starts at `phase`.
+ */
+function shapeOf(i: number, h: number): { k: number; phase: number } {
+  return { k: 1 + Math.floor(hash01(i, h, 11) * 3), phase: hash01(i, h, 13) * 2 * Math.PI };
+}
+const shapeAt = (k: number, phase: number, minuteOfHour: number) =>
+  1 + 0.6 * Math.sin((2 * Math.PI * k * minuteOfHour) / 60 + phase);
+
+interface HourOf {
+  rate: Bytes;
+  k: number;
+  phase: number;
+}
+/** Per request (a Ctx is made for each call): a day's curve asks for every hour of a device ~20 times. */
+const hours = new WeakMap<Ctx, Map<number, HourOf>>();
+
+/** hourRate and the minute wave of device `i` in hour `h`, worked out once per request. */
+function hourOf(ctx: Ctx, i: number, h: number, kind: Kind): HourOf {
+  let memo = hours.get(ctx);
+  if (!memo) hours.set(ctx, (memo = new Map()));
+  const key = (h * 1024 + i) * 2 + (kind === 'lan' ? 1 : 0);
+  let v = memo.get(key);
+  if (!v) memo.set(key, (v = { rate: hourRate(ctx, i, h, kind), ...shapeOf(i, h) }));
+  return v;
 }
 
-/** Bytes of device `i` in [a, b): whole hours at once when present throughout, otherwise minute by minute. */
+/**
+ * Bytes of device `i` in [a, b): whole hours at once when present throughout, otherwise minute by minute.
+ * The minutes of an hour share its rate and wave, and of a day its sleep window: they are worked out once
+ * (a day's curve has ~300 partial-hour buckets per device, and this ran on the JS thread while the
+ * traffic page slid in).
+ */
 function deviceBytes(ctx: Ctx, i: number, a: number, b: number, kind: Kind): Bytes {
+  const device = ctx.state.devices[i];
+  const sleeper = SLEEPERS.has(device.hostname);
+  const goneFrom = device.online ? Infinity : ctx.now - OFFLINE_FOR;
   let rx = 0;
   let tx = 0;
   let t = a;
   while (t < b) {
     const h = Math.floor(t / HOUR);
     const hourEnd = (h + 1) * HOUR;
-    const [hr, ht] = hourRate(ctx, i, h, kind);
+    const hour = hourOf(ctx, i, h, kind);
+    const [hr, ht] = hour.rate;
     if (hr === 0 && ht === 0) {
       t = Math.min(b, hourEnd);
       continue;
     }
-    const sleeper = SLEEPERS.has(ctx.state.devices[i].hostname);
-    const offlineSoon = !ctx.state.devices[i].online && hourEnd > ctx.now - OFFLINE_FOR;
-    if (t === h * HOUR && hourEnd <= b && !offlineSoon && !(sleeper && localHour(t) < 10)) {
+    if (t === h * HOUR && hourEnd <= b && hourEnd <= goneFrom && !(sleeper && localHour(t) < 10)) {
       rx += hr * HOUR;
       tx += ht * HOUR;
       t = hourEnd;
       continue;
     }
-    const minuteEnd = Math.min(b, (Math.floor(t / MINUTE) + 1) * MINUTE);
-    if (present(ctx, i, t)) {
-      const shape = minuteShape(i, h, Math.floor((t - h * HOUR) / MINUTE));
-      rx += hr * shape * (minuteEnd - t);
-      tx += ht * shape * (minuteEnd - t);
+    const { k, phase } = hour;
+    const stop = Math.min(b, hourEnd);
+    let day = NaN;
+    let sleepFrom = 0;
+    let sleepTo = 0;
+    while (t < stop) {
+      const minuteEnd = Math.min(b, (Math.floor(t / MINUTE) + 1) * MINUTE);
+      // present(ctx, i, t), with the day's sleep window kept between minutes.
+      let here = t < goneFrom;
+      if (here && sleeper) {
+        const d = localDay(t);
+        if (d !== day) {
+          day = d;
+          const [sleep, wake] = sleepWindow(i, d);
+          const midnight = localMidnight(t);
+          sleepFrom = midnight + sleep;
+          sleepTo = midnight + wake;
+        }
+        here = !(t >= sleepFrom && t < sleepTo);
+      }
+      if (here) {
+        const shape = shapeAt(k, phase, Math.floor((t - h * HOUR) / MINUTE));
+        rx += hr * shape * (minuteEnd - t);
+        tx += ht * shape * (minuteEnd - t);
+      }
+      t = minuteEnd;
     }
-    t = minuteEnd;
   }
   return [rx, tx];
 }
@@ -384,7 +432,8 @@ function currentRates(ctx: Ctx): { mac: string; rx: number; tx: number }[] {
   const shares = ctx.state.devices.map((d, i) => {
     if (!present(ctx, i, ctx.now)) return { mac: d.mac, rx: 0, tx: 0 };
     const [r, t] = hourRate(ctx, i, h, 'internet');
-    const shape = minuteShape(i, h, Math.floor((minute - h * HOUR) / MINUTE));
+    const { k, phase } = shapeOf(i, h);
+    const shape = shapeAt(k, phase, Math.floor((minute - h * HOUR) / MINUTE));
     return { mac: d.mac, rx: r * shape, tx: t * shape };
   });
   const sumRx = shares.reduce((s, x) => s + x.rx, 0) || 1;

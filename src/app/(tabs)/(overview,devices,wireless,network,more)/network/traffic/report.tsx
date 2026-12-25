@@ -29,6 +29,7 @@ import { ListRow, ListSection } from '@/ui/ListSection';
 import { Segmented } from '@/ui/Segmented';
 import { useTheme } from '@/ui/theme/ThemeProvider';
 import { spacing } from '@/ui/theme/tokens';
+import { useTransitionDone } from '@/ui/transition';
 import { formatDay, formatDayTime, formatNumericDay } from '@/utils/dates';
 import { formatBytes, formatDuration } from '@/utils/format';
 
@@ -48,6 +49,8 @@ export default function ReportScreen() {
   const current = periodOf(period.kind, now);
   const oldest = shiftPeriod(current, -BACK[period.kind]);
   const report = useTrafficReport(period);
+  // The report waits for the slide-in to finish; its query starts now.
+  const shown = useTransitionDone();
   const { router } = useActiveRouter();
   const label = useDeviceLabels();
 
@@ -99,7 +102,7 @@ export default function ReportScreen() {
           testID="report-next"
         />
       </View>
-      {report.data ? (
+      {report.data && shown ? (
         <ReportBody report={report.data} />
       ) : report.data === null ? (
         <NoSource />

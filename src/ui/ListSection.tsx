@@ -1,6 +1,6 @@
 import { Children, Fragment, isValidElement, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Animated from 'react-native-reanimated';
+import Animated, { LayoutAnimationConfig } from 'react-native-reanimated';
 
 import { AppText } from './AppText';
 import { GlassSurface } from './glass/GlassSurface';
@@ -28,6 +28,20 @@ export function ListSection({
 }) {
   const { colors } = useTheme();
   const rows = Children.toArray(children).filter(isValidElement);
+  const items = rows.map((row, i) => {
+    const divider = i > 0 ? <View style={[styles.divider, { backgroundColor: colors.separator }]} /> : null;
+    return animated ? (
+      <Animated.View key={row.key ?? i} layout={listReorder} entering={listEnter} exiting={listExit}>
+        {divider}
+        {row}
+      </Animated.View>
+    ) : (
+      <Fragment key={row.key ?? i}>
+        {divider}
+        {row}
+      </Fragment>
+    );
+  });
   return (
     <View style={styles.section}>
       {title ? (
@@ -36,20 +50,13 @@ export function ListSection({
         </AppText>
       ) : null}
       <GlassSurface style={styles.card}>
-        {rows.map((row, i) => {
-          const divider = i > 0 ? <View style={[styles.divider, { backgroundColor: colors.separator }]} /> : null;
-          return animated ? (
-            <Animated.View key={row.key ?? i} layout={listReorder} entering={listEnter} exiting={listExit}>
-              {divider}
-              {row}
-            </Animated.View>
-          ) : (
-            <Fragment key={row.key ?? i}>
-              {divider}
-              {row}
-            </Fragment>
-          );
-        })}
+        {animated ? (
+          // Rows that arrive with the list appear as they are: a fade per row, all starting at once on the UI
+          // thread, made opening a page stutter. Rows added later still fade in.
+          <LayoutAnimationConfig skipEntering>{items}</LayoutAnimationConfig>
+        ) : (
+          items
+        )}
       </GlassSurface>
       {footer ? (
         <AppText variant="footnote" tone="tertiary" style={styles.footer}>

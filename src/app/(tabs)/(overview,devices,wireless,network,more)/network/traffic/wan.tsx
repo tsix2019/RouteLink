@@ -13,6 +13,7 @@ import { ListRow, ListSection } from '@/ui/ListSection';
 import { Screen } from '@/ui/Screen';
 import { SelectSheet } from '@/ui/SelectSheet';
 import { Segmented } from '@/ui/Segmented';
+import { useTransitionDone } from '@/ui/transition';
 import { formatBytes } from '@/utils/format';
 import { formatDay, formatMonth, formatMonthYear, formatNumericDay } from '@/utils/dates';
 
@@ -55,6 +56,8 @@ function WanContent({ now }: { now: Date }) {
   );
   const period = resetDay ? periodStart(resetDay, now) : null;
   const periodSummary = useTrafficSummary(period ? { start: period, end, limit: 1 } : null);
+  // The chart and the details wait for the slide-in to finish; their queries start now.
+  const shown = useTransitionDone();
 
   const source = mode === 'daily' ? daily.data : monthly.data;
   const points = source ? (mode === 'daily' ? byLocalDay(source.points) : byLocalMonth(source.points)) : null;
@@ -76,7 +79,7 @@ function WanContent({ now }: { now: Date }) {
         title={t(mode === 'daily' ? 'traffic:wan.last30' : 'traffic:wan.last12')}
         icon="calendar"
         testID="wan-chart">
-        {points ? <BarChart bars={bars} /> : <Skeleton height={168} radius={12} />}
+        {points && shown ? <BarChart bars={bars} /> : <Skeleton height={168} radius={12} />}
       </GlassCard>
 
       <ListSection footer={t('traffic:wan.resetHint')}>
@@ -98,7 +101,7 @@ function WanContent({ now }: { now: Date }) {
         ) : null}
       </ListSection>
 
-      {points?.length ? (
+      {points?.length && shown ? (
         <ListSection title={t('traffic:wan.details')}>
           {[...bars].reverse().map((b, i) => (
             <ListRow

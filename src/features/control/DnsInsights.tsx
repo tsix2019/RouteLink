@@ -15,6 +15,7 @@ import { GlassCard } from '@/ui/GlassCard';
 import { Segmented } from '@/ui/Segmented';
 import { useTheme } from '@/ui/theme/ThemeProvider';
 import { spacing } from '@/ui/theme/tokens';
+import { useTransitionDone } from '@/ui/transition';
 import { formatClock, formatDay, formatDayTime } from '@/utils/dates';
 
 import { activity, colorSlots, columns, dnsKey, rank, timeline, type DnsGrouping } from './insights';
@@ -65,10 +66,14 @@ export function DnsInsights({ mac, start, end, q }: { mac?: string; start: numbe
   );
   const by: DnsGrouping = mac ? 'app' : grouping;
   const records = sample.data?.records;
+  // The charts wait for the slide-in to finish; the query starts now.
+  const shown = useTransitionDone();
 
   // A few milliseconds for 5000 records; not memoised so device names that load later show up.
   const model =
-    records && modelOf(records, (r) => dnsKey(r, by, lang, (m) => label(m).name), colors.chartSeries.length);
+    shown &&
+    records &&
+    modelOf(records, (r) => dnsKey(r, by, lang, (m) => label(m).name), colors.chartSeries.length);
 
   if (!sample.data || !model) return <Skeleton height={200} radius={24} />;
   const { count, loadedFrom } = sample.data;

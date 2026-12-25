@@ -35,6 +35,7 @@ import { HeaderButton, Screen } from '@/ui/Screen';
 import { useTheme } from '@/ui/theme/ThemeProvider';
 import { spacing } from '@/ui/theme/tokens';
 import { useToast } from '@/ui/Toast';
+import { useTransitionDone } from '@/ui/transition';
 import { formatDayTime } from '@/utils/dates';
 import { formatDuration } from '@/utils/format';
 
@@ -125,6 +126,8 @@ function LatencyContent({
     enabled,
     staleTime: 30_000,
   });
+  // The chart and the outage list wait for the slide-in to finish; their queries start now.
+  const ready = useTransitionDone();
 
   if (!enabled) {
     const key = capable ? 'notEnabled' : 'tooOld';
@@ -207,13 +210,13 @@ function LatencyContent({
           subtitle={shown ? targetLabel(t, shown) : undefined}
           icon="pulse"
           testID="latency-chart">
-          {h && series ? (
+          {h && series && ready ? (
             hasData ? (
               <LatencyChart points={series.points} step={h.step} start={start} end={end} />
             ) : (
               <EmptyState icon="pulse" title={t('diagnostics:latency.noData')} />
             )
-          ) : h ? (
+          ) : h && ready ? (
             <EmptyState icon="pulse" title={t('diagnostics:latency.noData')} />
           ) : (
             <Skeleton height={196} radius={12} />
@@ -244,7 +247,7 @@ function LatencyContent({
       ) : null}
 
       <ListSection title={t('diagnostics:latency.outageList')} footer={t('diagnostics:latency.footer')}>
-        {log ? (
+        {log && ready ? (
           log.outages.length ? (
             [
               ...[...log.outages]
