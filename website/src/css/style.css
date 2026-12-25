@@ -1334,6 +1334,8 @@ h3 { letter-spacing: -.02em; }
 @media (max-width: 959px) {
   .nav-links, .nav-cta { display: none; }
   .menu-btn { display: inline-grid; }
+  /* The links are hidden, but ".nav-links + .nav-actions" still matches: push the buttons right again. */
+  .nav-links + .nav-actions { margin-left: auto; }
   .hero { padding-top: 110px; }
   .hero-grid { grid-template-columns: 1fr; gap: 40px; text-align: center; }
   .hero-copy { display: grid; justify-items: center; }
