@@ -179,6 +179,7 @@ More screenshots in [docs/screenshots/en](docs/screenshots/en).
 - ✅ Data quotas (plugin): daily, weekly or monthly caps per device (monthly with a reset day), a warning at 80%, blocked or slowed down when used up, a temporary pass
 - ✅ Destinations and DNS log (plugin, off by default): which addresses and domains a device talks to, searchable DNS queries; a privacy note before switching it on
 - ✅ Router push notifications (plugin): new devices, watched devices arriving home or leaving, quota warnings, outages and recoveries, sent by the router itself to a Webhook, Bark, ServerChan, PushPlus, Telegram, WeCom, DingTalk or Feishu; the app need not be running
+- ✅ Home Assistant (plugin): the router publishes itself and the chosen devices through MQTT discovery: presence (wired and wireless), rates, today's use, internet connectivity, latency and loss, plus events for new devices, arrivals and departures, quotas and outages; enter an MQTT broker such as Mosquitto in the app or LuCI, nothing to code in Home Assistant
 - ✅ Android live monitor: the router's speed and online devices live in the notification shade, an alert when the router goes away; a status bar chip from Android 16 on, for a duration you choose
 
 ## Install
@@ -265,9 +266,10 @@ The RouteLink plugin runs on the router. It records what the app needs while it 
 - **Limits and quotas**: per-device shaping with tc on the LAN port, blocking with nftables (a table of the plugin's own, the firewall configuration is left alone); blocking cuts the connections already open too. Works with software flow offloading on: within 10% in CI on 23.05, 24.10 and 25.12. Hardware-offloaded traffic is not limited.
 - **DNS log**: off by default. When on, the plugin reads only the DNS answers the router sends to LAN devices and keeps them on the router (7 days by default).
 - **Push notifications** go from the router straight to the services you set up and name the device and the event; DingTalk and Feishu can be signed.
+- **Home Assistant**: entities over MQTT (plain, for a broker on the LAN), found by Home Assistant's MQTT integration.
 - **Privacy**: the data stays on your router; the app contacts GitHub only when you check for updates or install the plugin.
 
-**LuCI pages** (Services → RouteLink): Overview, Traffic, Latency, Limits & quotas, Destinations, Push and Settings. Try them on the [website](https://tsix2019.github.io/RouteLink/?lang=en#plugin) (drawn in the page, with demo data).
+**LuCI pages** (Services → RouteLink): Overview, Traffic, Latency, Limits & quotas, Destinations, Push, Home Assistant and Settings. Try them on the [website](https://tsix2019.github.io/RouteLink/?lang=en#plugin) (drawn in the page, with demo data).
 
 ## Security and privacy
 
