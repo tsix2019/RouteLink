@@ -26,6 +26,7 @@ import { Screen } from '@/ui/Screen';
 import { TextField } from '@/ui/TextField';
 import { spacing } from '@/ui/theme/tokens';
 import { useToast } from '@/ui/Toast';
+import { useTransitionDone } from '@/ui/transition';
 import { formatDayTime } from '@/utils/dates';
 import { normalizeMac } from '@/utils/mac';
 
@@ -113,6 +114,8 @@ function DnsLog({ mac }: { mac?: string }) {
     },
     enabled: !!connection,
   });
+  // The log waits for the slide-in to finish; its query starts now.
+  const shown = useTransitionDone();
   const records: DnsRecord[] = log.data?.pages.flatMap((p) => p.records) ?? [];
   const count = log.data?.pages[0]?.count;
 
@@ -127,7 +130,7 @@ function DnsLog({ mac }: { mac?: string }) {
       />
       <TextField placeholder={t('control:dns.search')} value={query} onChangeText={setQuery} autoCapitalize="none" />
       <DnsInsights mac={mac} start={start} end={end} q={q || undefined} />
-      {log.data ? (
+      {log.data && shown ? (
         records.length ? (
           <ListSection title={count !== undefined ? t('control:dns.count', { count }) : undefined}>
             {records.map((r, i) => (

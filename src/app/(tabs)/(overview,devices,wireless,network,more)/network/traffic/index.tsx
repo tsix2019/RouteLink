@@ -35,6 +35,7 @@ import { HeaderButton, Screen } from '@/ui/Screen';
 import { useTheme } from '@/ui/theme/ThemeProvider';
 import { spacing } from '@/ui/theme/tokens';
 import { useToast } from '@/ui/Toast';
+import { useTransitionDone } from '@/ui/transition';
 import { Segmented } from '@/ui/Segmented';
 import { formatBitRate, formatBytes } from '@/utils/format';
 import { formatDayTime } from '@/utils/dates';
@@ -142,6 +143,8 @@ function TrafficContent({
   const [sort, setSort] = useState<Sort>('total');
   const [pages, setPages] = useState(1);
   const label = useDeviceLabels();
+  // The chart and the rows wait for the slide-in to finish; their queries start now.
+  const shown = useTransitionDone();
 
   const { start, end } = resolveRange(range, now);
   const { mask, dropped } = usableHoursMask(range, start, now, info.retention.hourDays);
@@ -213,7 +216,7 @@ function TrafficContent({
             <AppText variant="headline">{s ? formatBytes(s.wanRx + s.wanTx) : '—'}</AppText>
           </Pressable>
         </View>
-        {history.data ? (
+        {history.data && shown ? (
           <TimeSeriesChart
             points={history.data.points}
             step={history.data.step}
@@ -259,7 +262,7 @@ function TrafficContent({
               onChange={(e) => setSort(SORTS[e.nativeEvent.selectedSegmentIndex])}
             />
           </View>
-          {s ? (
+          {s && shown ? (
             devices.length ? (
               <ListSection animated>
                 {devices.map((d) => (
@@ -285,13 +288,11 @@ function TrafficContent({
               <EmptyState icon="chart" title={t('traffic:overview.empty')} />
             )
           ) : (
-            <View style={styles.loading}>
-              {[0, 1, 2, 3].map((i) => (
-                <Skeleton key={i} height={56} radius={14} />
-              ))}
-            </View>
+            <RowSkeletons />
           )}
         </>
+      ) : !shown ? (
+        <RowSkeletons />
       ) : (
         <ListSection animated>
           {live.data ? (
@@ -353,6 +354,16 @@ function TrafficContent({
         onCancel={onMenuClose}
       />
     </>
+  );
+}
+
+function RowSkeletons() {
+  return (
+    <View style={styles.loading}>
+      {[0, 1, 2, 3].map((i) => (
+        <Skeleton key={i} height={56} radius={14} />
+      ))}
+    </View>
   );
 }
 

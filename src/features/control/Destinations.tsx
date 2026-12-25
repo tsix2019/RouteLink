@@ -14,6 +14,7 @@ import { ListRow, ListSection } from '@/ui/ListSection';
 import { Segmented } from '@/ui/Segmented';
 import { useTheme } from '@/ui/theme/ThemeProvider';
 import { spacing } from '@/ui/theme/tokens';
+import { useTransitionDone } from '@/ui/transition';
 import { formatBytes } from '@/utils/format';
 
 import { colorSlots, OTHER, rankDestinationsByApp, topWithOther, UNKNOWN } from './insights';
@@ -63,7 +64,9 @@ export function DestinationList({
   const q = useRouterQuery([AGENT_KEY, 'destinations', mac, start, end, limit], (c) =>
     agentDestinations(c, { mac, start, end, limit }),
   );
-  if (!q.data) return <Skeleton height={compact ? 120 : 240} radius={16} />;
+  // The chart and the rows wait for the slide-in to finish; the query starts now.
+  const shown = useTransitionDone();
+  if (!q.data || !shown) return <Skeleton height={compact ? 120 : 240} radius={16} />;
   if (!q.data.length) return compact ? null : <EmptyState icon="globe" title={t('control:dest.empty')} />;
   const total = q.data.reduce((s, d) => s + d.rx + d.tx, 0) || 1;
   const domainRows = q.data.map((d) => (

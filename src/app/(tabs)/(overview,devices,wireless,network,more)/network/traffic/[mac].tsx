@@ -21,6 +21,7 @@ import { Screen } from '@/ui/Screen';
 import { StatusDot } from '@/ui/Status';
 import { useTheme } from '@/ui/theme/ThemeProvider';
 import { spacing } from '@/ui/theme/tokens';
+import { useTransitionDone } from '@/ui/transition';
 import { formatBitRate, formatBytes, formatDuration } from '@/utils/format';
 import { formatDayTime } from '@/utils/dates';
 
@@ -90,6 +91,8 @@ function Content({
   const { mask, dropped } = usableHoursMask(range, start, now, info.retention.hourDays);
   const history = useTrafficHistory({ mac, start, end, hoursMask: mask });
   const events = useAgentEvents({ mac, start, end, types: [...EVENT_TYPES], limit: 200 });
+  // The chart and the event list wait for the slide-in to finish; their queries start now.
+  const shown = useTransitionDone();
   const s = history.data ? stats(history.data) : null;
   const step = history.data?.step ?? 0;
 
@@ -125,7 +128,7 @@ function Content({
             {t('traffic:range.hoursDropped', { days: info.retention.hourDays })}
           </AppText>
         ) : null}
-        {history.data ? (
+        {history.data && shown ? (
           <TimeSeriesChart points={history.data.points} step={history.data.step} start={start} end={end} />
         ) : (
           <Skeleton height={168} radius={12} />
@@ -157,7 +160,7 @@ function Content({
       <DeviceControls mac={mac} info={info} start={start} end={end} />
 
       <ListSection title={t('traffic:device.events')}>
-        {list.length ? (
+        {list.length && shown ? (
           list.map((e: AgentEvent, i) => (
             <ListRow
               key={`${e.ts}-${e.type}`}
@@ -172,7 +175,7 @@ function Content({
             />
           ))
         ) : (
-          <ListRow title={events.data ? t('traffic:device.noEvents') : t('loading')} />
+          <ListRow title={events.data && shown ? t('traffic:device.noEvents') : t('loading')} />
         )}
       </ListSection>
     </>
