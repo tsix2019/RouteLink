@@ -25,10 +25,10 @@ describe('window classes', () => {
     expect(windowClassOf(840)).toBe('expanded');
   });
 
-  it('calls a screen large by its shorter side, so a phone on its side is not', () => {
-    expect(windowLayoutOf(844, 390).large).toBe(false);
-    expect(windowLayoutOf(1194, 834).large).toBe(true);
-    expect(windowLayoutOf(673, 841).large).toBe(true);
+  it('gives a phone on its side the large-screen layout', () => {
+    expect(windowLayoutOf(390, 844).cls).toBe('compact');
+    expect(windowLayoutOf(844, 390).cls).toBe('expanded');
+    expect(windowLayoutOf(640, 360).cls).toBe('medium'); // a small phone on its side
   });
 });
 

@@ -8,7 +8,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
-import { Pressable, StyleSheet, View, type View as RNView, type ViewProps } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View, type View as RNView, type ViewProps } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -20,13 +20,15 @@ import { useTheme } from '../theme/ThemeProvider';
 export const TAB_BAR_HEIGHT = 64;
 const BAR_MARGIN = 16;
 const BAR_PADDING = 6;
-/** The side rail on large screens: as wide as the bar is tall, one 64 dp row per tab. */
+/** The side rail on large screens: as wide as the bar is tall, one row per tab (see railRow). */
 export const RAIL_WIDTH = TAB_BAR_HEIGHT + 12;
 const RAIL_MARGIN = 12;
 
 interface BarState {
   focused: SharedValue<number>;
   rail: boolean;
+  /** Height of one tab in the rail. */
+  row: number;
 }
 
 const BarContext = createContext<BarState | null>(null);
@@ -80,6 +82,16 @@ export function useRailSpace(): number {
   );
 }
 
+/**
+ * Height of one tab in the rail: 64 dp, less on a phone on its side (about 390 dp tall, minus the status bar)
+ * so that all the tabs still fit.
+ */
+export function railRow(windowHeight: number, insetTop: number, insetBottom: number, count: number) {
+  const room = windowHeight - insetTop - insetBottom - RAIL_MARGIN * 2 - BAR_PADDING * 2;
+  return Math.max(MIN_RAIL_ROW, Math.min(TAB_BAR_HEIGHT, Math.floor(room / Math.max(1, count))));
+}
+const MIN_RAIL_ROW = 44;
+
 /** The left inset for pages when the rail is shown. */
 export function railInset(leftInset: number) {
   return leftInset + RAIL_MARGIN + RAIL_WIDTH;
@@ -99,8 +111,10 @@ export function useTabBarSpace(): number {
 export const GlassTabBar = forwardRef<RNView, ViewProps & { children: ReactNode; hidden?: boolean; rail?: boolean }>(
   function GlassTabBar({ children, style, hidden, rail = false, ...rest }, ref) {
     const insets = useSafeAreaInsets();
+    const { height: windowHeight } = useWindowDimensions();
     const { colors } = useTheme();
     const count = Children.count(children);
+    const row = rail ? railRow(windowHeight, insets.top, insets.bottom, count) : TAB_BAR_HEIGHT;
     const focused = useSharedValue(0);
     const segment = useSharedValue(0);
 
@@ -112,7 +126,7 @@ export const GlassTabBar = forwardRef<RNView, ViewProps & { children: ReactNode;
     });
 
     return (
-      <BarContext.Provider value={{ focused, rail }}>
+      <BarContext.Provider value={{ focused, rail, row }}>
         <View
           pointerEvents={hidden ? 'none' : 'box-none'}
           style={[
@@ -124,7 +138,7 @@ export const GlassTabBar = forwardRef<RNView, ViewProps & { children: ReactNode;
           <GlassSurface
             variant="floating"
             radius={rail ? RAIL_WIDTH / 2 : TAB_BAR_HEIGHT / 2}
-            style={rail ? [styles.rail, { height: count * TAB_BAR_HEIGHT + BAR_PADDING * 2 }] : styles.bar}
+            style={rail ? [styles.rail, { height: count * row + BAR_PADDING * 2 }] : styles.bar}
             onLayout={(e) => {
               const { width, height } = e.nativeEvent.layout;
               segment.set(((rail ? height : width) - BAR_PADDING * 2) / Math.max(1, count));
@@ -163,7 +177,7 @@ export const GlassTabButton = forwardRef<RNView, ButtonProps>(function GlassTabB
       accessibilityRole="tab"
       accessibilityState={{ selected: !!isFocused }}
       accessibilityLabel={label}
-      style={bar?.rail ? styles.railButton : styles.button}
+      style={bar?.rail ? [styles.railButton, { height: bar.row }] : styles.button}
       {...pressable}>
       <Icon name={icon} size={24} color={color} />
       <AppText variant="caption" weight={isFocused ? '600' : '400'} style={{ color, fontSize: 11 }} numberOfLines={1}>

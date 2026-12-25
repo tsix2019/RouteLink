@@ -24,6 +24,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from './AppText';
 import { GlassSurface } from './glass/GlassSurface';
 import { Icon, type IconName } from './Icon';
+import { useSideInsets, type SideInsets } from './layout/sideInsets';
 import { useWindowClass } from './layout/windowClass';
 import { useRailSpace, useTabBarSpace } from './tabs/GlassTabBar';
 import { useTheme } from './theme/ThemeProvider';
@@ -57,11 +58,26 @@ export interface ScreenProps {
 export const READABLE_WIDTH = 720;
 export const WIDE_WIDTH = 1280;
 
-function useContentFrame(wide?: boolean): ViewStyle | null {
+/**
+ * The content's frame: a readable width on large screens, and clear of the sides where the window has insets
+ * there (a phone on its side: the camera cutout, Android's navigation buttons).
+ */
+function useContentFrame(wide?: boolean): ViewStyle[] {
   const { cls } = useWindowClass();
-  if (cls === 'compact') return null;
-  return { width: '100%', maxWidth: wide ? WIDE_WIDTH : READABLE_WIDTH, alignSelf: 'center' };
+  const side = useSideInsets();
+  const frame: ViewStyle[] = [];
+  if (cls !== 'compact') {
+    const max = (wide ? WIDE_WIDTH : READABLE_WIDTH) + side.left + side.right;
+    frame.push({ width: '100%', maxWidth: max, alignSelf: 'center' });
+  }
+  if (side.left || side.right) frame.push(sidePadding(side, spacing.l));
+  return frame;
 }
+
+const sidePadding = (side: SideInsets, base: number): ViewStyle => ({
+  paddingLeft: base + side.left,
+  paddingRight: base + side.right,
+});
 
 const BAR_HEIGHT = 52;
 
@@ -172,6 +188,7 @@ function GlassBarScreen({
   wide,
 }: ScreenProps) {
   const insets = useSafeAreaInsets();
+  const side = useSideInsets();
   const frame = useContentFrame(wide);
   const { colors } = useTheme();
   const tabSpace = useTabBarSpace();
@@ -196,8 +213,8 @@ function GlassBarScreen({
   const screenW = measuredW ?? windowW - railSpace;
   const [sides, setSides] = useState({ left: 0, right: 0 });
   const [titleW, setTitleW] = useState(0);
-  const minX = spacing.l + (sides.left ? sides.left + spacing.s : 0);
-  const maxX = screenW - spacing.l - (sides.right ? sides.right + spacing.s : 0);
+  const minX = spacing.l + side.left + (sides.left ? sides.left + spacing.s : 0);
+  const maxX = screenW - spacing.l - side.right - (sides.right ? sides.right + spacing.s : 0);
   const titleWidth = Math.min(titleW, Math.max(0, maxX - minX));
   const titleX = Math.min(Math.max((screenW - titleWidth) / 2, minX), maxX - titleWidth);
 
@@ -261,7 +278,7 @@ function GlassBarScreen({
             style={StyleSheet.absoluteFill}
           />
         </Animated.View>
-        <View style={[styles.barRow, { marginTop: insets.top }]} pointerEvents="box-none">
+        <View style={[styles.barRow, { marginTop: insets.top }, sidePadding(side, spacing.l)]} pointerEvents="box-none">
           <AppText
             variant="headline"
             numberOfLines={1}

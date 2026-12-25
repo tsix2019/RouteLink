@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { isTabRoot, tabHref, type TabName } from '@/features/navigation/tabs';
 import { useT } from '@/i18n';
 import { BlurTarget, BlurTargetProvider } from '@/ui/glass/BlurTarget';
+import { SideInsetsHandled } from '@/ui/layout/sideInsets';
 import { useWindowClass } from '@/ui/layout/windowClass';
 import { GlassTabBar, GlassTabButton, railInset, setRailSpace, setTabBarVisible } from '@/ui/tabs/GlassTabBar';
 import type { IconName } from '@/ui/Icon';
@@ -48,9 +49,16 @@ export default function AppTabs() {
   return (
     <BlurTargetProvider>
       <Tabs style={styles.flex}>
-        {/* The blur samples this view, so it carries the page background itself. */}
-        <BlurTarget style={[styles.flex, { backgroundColor: colors.background, paddingLeft: railSpace }]}>
-          <TabSlot />
+        {/* The blur samples this view, so it carries the page background itself. It keeps the pages clear of
+            the rail, and of the camera cutout and navigation buttons that a phone on its side has at a side. */}
+        <BlurTarget
+          style={[
+            styles.flex,
+            { backgroundColor: colors.background, paddingLeft: rail ? railSpace : insets.left, paddingRight: insets.right },
+          ]}>
+          <SideInsetsHandled>
+            <TabSlot />
+          </SideInsetsHandled>
         </BlurTarget>
         {/* TabList stays mounted (it registers the triggers); only its bar is hidden. */}
         <TabList asChild>
