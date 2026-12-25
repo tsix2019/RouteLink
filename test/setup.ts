@@ -35,6 +35,8 @@ jest.mock('routelink-native', () => {
       sshResize: notMocked('sshResize'),
       sshClose: notMocked('sshClose'),
       sshExec: notMocked('sshExec'),
+      // A phone without a fold; tests of fold layouts emit onFoldPosture.
+      getFoldPosture: jest.fn(async () => ({ state: 'none', orientation: null, separating: false, hinge: null })),
       addListener: jest.fn((name: string, listener: (payload: unknown) => void) => {
         const set = listeners.get(name) ?? new Set();
         set.add(listener);

@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getLiveConnection } from '@/api/connection/manager';
 import { classifyError, type ConnectionFailure } from '@/api/connection/types';
 import { readGroupHints, roleOf, suggestGateway } from '@/api/group';
+import { FRESH_START } from '@/features/navigation/tabs';
 import { useAddDraft, type AddTarget } from '@/features/routers/addDraft';
 import { useSetRole } from '@/features/routers/GroupSection';
 import { hostOf, parseAddress, tryLogin, type LoginOutcome } from '@/features/routers/login';
@@ -202,10 +203,7 @@ export default function AddRouterLogin() {
     setSettings({ demoMode: false });
     queryClient.removeQueries({ queryKey: [open] });
     // Leave the modal and whatever was underneath (welcome, switcher): start fresh on the new router.
-    navigation.getParent()?.reset({
-      index: 0,
-      routes: [{ name: '(tabs)', state: { index: 0, routes: [{ name: 'overview' }] } }],
-    });
+    navigation.getParent()?.reset(FRESH_START);
   };
 
   const decide = async (join: boolean) => {

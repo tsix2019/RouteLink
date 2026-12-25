@@ -5,9 +5,11 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { windowClassOf } from './layout/windowClass';
 import { ElevatedTheme, useTheme } from './theme/ThemeProvider';
 
 const SPRING = { damping: 22, stiffness: 220, mass: 0.9 } as const;
+const SHEET_MAX_WIDTH = 560;
 
 /**
  * Form-sheet screens. iOS uses the system sheet (Liquid Glass on iOS 26). Android has no equivalent,
@@ -22,16 +24,24 @@ export function SheetScreen({ children, detent = 0.68 }: { children: ReactNode; 
 function AndroidSheet({ children, detent }: { children: ReactNode; detent: number }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { height } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const { colors } = useTheme();
-  const sheetHeight = Math.min(height - insets.top - 12, Math.round(height * detent));
-  const offset = useSharedValue(sheetHeight);
+  // Large screens: a card of phone width, centred like iPadOS's form sheet, instead of a full-width panel.
+  const large = windowClassOf(width) !== 'compact';
+  const sheetWidth = large ? Math.min(SHEET_MAX_WIDTH, width - 32) : width - 16;
+  const sheetHeight = large
+    ? Math.min(height - insets.top - insets.bottom - 32, Math.max(Math.round(height * detent), 520))
+    : Math.min(height - insets.top - 12, Math.round(height * detent));
+  const bottom = large ? Math.max((height - sheetHeight) / 2, insets.bottom + 16) : Math.max(insets.bottom, 8);
+  // Fully below the screen: a centred card sits higher than a bottom sheet.
+  const hidden = sheetHeight + bottom;
+  const offset = useSharedValue(hidden);
   const backdrop = useSharedValue(0);
 
   const close = () => router.back();
   const dismiss = () => {
     backdrop.set(withTiming(0, { duration: 180 }));
-    offset.set(withTiming(sheetHeight, { duration: 220 }, (done) => done && runOnJS(close)()));
+    offset.set(withTiming(hidden, { duration: 220 }, (done) => done && runOnJS(close)()));
   };
 
   useEffect(() => {
@@ -76,7 +86,9 @@ function AndroidSheet({ children, detent }: { children: ReactNode; detent: numbe
           styles.panel,
           {
             height: sheetHeight,
-            bottom: Math.max(insets.bottom, 8),
+            width: sheetWidth,
+            left: (width - sheetWidth) / 2,
+            bottom,
             backgroundColor: colors.sheet,
             borderColor: colors.glassBorder,
           },
@@ -100,8 +112,6 @@ const styles = StyleSheet.create({
   backdrop: { backgroundColor: 'rgba(0,0,0,0.32)' },
   panel: {
     position: 'absolute',
-    left: 8,
-    right: 8,
     borderRadius: 34,
     overflow: 'hidden',
     borderWidth: StyleSheet.hairlineWidth * 2,

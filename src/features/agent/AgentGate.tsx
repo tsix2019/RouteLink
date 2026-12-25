@@ -12,10 +12,7 @@ import { EmptyState, ErrorState, Skeleton } from '@/ui/Feedback';
 import { spacing } from '@/ui/theme/tokens';
 import { useToast } from '@/ui/Toast';
 
-/**
- * The plugin page lives in the More tab. Open it from other tabs with { withAnchor: true }: without
- * it, a More tab that was never opened gets the plugin page alone, with no back button.
- */
+/** The plugin page. Pushed from any tab it opens on that tab (shared routes), so back returns there. */
 export const AGENT_PAGE = '/more/agent';
 
 /** Restarts the plugin's service (rc init, or LuCI's init helper on 23.05). */
@@ -47,7 +44,7 @@ export function AgentPlaceholder({ status }: { status: Exclude<AgentStatus, { st
           message={t('agent:gate.notInstalled.message')}
           action={{
             label: t('agent:gate.notInstalled.action'),
-            onPress: () => nav.push(AGENT_PAGE, { withAnchor: true }),
+            onPress: () => nav.push(AGENT_PAGE),
           }}
         />
       );
@@ -66,7 +63,7 @@ export function AgentPlaceholder({ status }: { status: Exclude<AgentStatus, { st
           icon="plugin"
           title={t('agent:gate.tooOld.title')}
           message={t('agent:gate.tooOld.message')}
-          action={{ label: t('agent:gate.tooOld.action'), onPress: () => nav.push(AGENT_PAGE, { withAnchor: true }) }}
+          action={{ label: t('agent:gate.tooOld.action'), onPress: () => nav.push(AGENT_PAGE) }}
         />
       );
     case 'too-new':

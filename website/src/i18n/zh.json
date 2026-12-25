@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "RouteLink — 把 OpenWrt 装进口袋",
-    "description": "RouteLink 是一款管理 OpenWrt 路由器的 iOS 和 Android App：自动发现、按设备统计流量、安全修改配置、SSH 终端、AI 助手、桌面小组件。开源免费，不收集任何数据。"
+    "description": "RouteLink 是一款管理 OpenWrt 路由器的 iPhone、iPad 和 Android（手机、平板、折叠屏）App：自动发现、按设备统计流量、安全修改配置、SSH 终端、AI 助手、桌面小组件。开源免费，不收集任何数据。"
   },
   "nav": {
     "label": "主导航",
@@ -18,12 +18,12 @@
     "menu": "菜单"
   },
   "hero": {
-    "eyebrow": "开源 · 免费 · iOS 与 Android",
+    "eyebrow": "开源 · 免费 · iPhone、iPad 与 Android",
     "title": "把 <span class=\"grad\">OpenWrt</span><br>装进口袋",
-    "lead": "RouteLink 是为 OpenWrt 路由器打造的手机 App。iOS 26 液态玻璃设计，看状态、管设备、改配置、按设备统计流量，一只手就够了。",
+    "lead": "RouteLink 是为 OpenWrt 路由器打造的手机和平板 App。iOS 26 液态玻璃设计，看状态、管设备、改配置、按设备统计流量，一只手就够了。",
     "ctaDownload": "免费下载",
     "ctaGithub": "GitHub",
-    "meta1": "iOS 17+ · Android 8+",
+    "meta1": "iOS / iPadOS 17+ · Android 8+",
     "meta2": "OpenWrt 21.02+",
     "meta3": "最新版本",
     "cardLive": "实时流量",
@@ -41,7 +41,8 @@
     "langs": "中文 / English",
     "mit": "MIT 开源",
     "noads": "无广告 · 无统计",
-    "demo": "内置演示模式"
+    "demo": "内置演示模式",
+    "large": "平板 · 折叠屏"
   },
   "features": {
     "eyebrow": "功能",
@@ -108,6 +109,18 @@
       "toggle": "演示模式",
       "router": "演示路由器",
       "none": "还没有添加路由器"
+    },
+    "large": {
+      "title": "平板和折叠屏",
+      "body": "iPad、Android 平板和折叠屏、iPhone Fold 上自动换成大屏布局，折叠屏还认得出折痕和你怎么拿着它。点下面几种姿势看看。",
+      "phone": "手机",
+      "tablet": "平板",
+      "book": "书本",
+      "tabletop": "桌面模式",
+      "notePhone": "一列卡片，底部悬浮玻璃 Tab 栏。",
+      "noteTablet": "卡片排成多列，Tab 栏变成左侧玻璃侧栏；设备页左边列表、右边详情。",
+      "noteBook": "像书一样半折：两栏以折痕为界，内容不压在折痕上。",
+      "noteTabletop": "横着半折立在桌上：上半屏是大号实时流量，下半屏是状态和快捷操作。"
     }
   },
   "tour": {
@@ -242,7 +255,9 @@
       "9": "安全体检，一键修复",
       "10": "存储与共享：挂载硬盘、安全移除、SMB 共享",
       "11": "App 锁：Face ID、触控 ID 或指纹",
-      "12": "改动前和每周自动备份，可对比、恢复"
+      "12": "改动前和每周自动备份，可对比、恢复",
+      "13": "更多页分组整理，顶部搜索能找到任何页面",
+      "14": "平板和折叠屏：多列布局、设备分栏、桌面模式"
     }
   },
   "plugin": {

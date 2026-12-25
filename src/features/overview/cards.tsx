@@ -5,6 +5,7 @@ import type { Client } from '@/api/services/clients';
 import type { NetInterface } from '@/api/services/network';
 import type { SystemSnapshot } from '@/api/services/system';
 import type { RatePoint } from '@/api/services/traffic';
+import { tabHref } from '@/features/navigation/tabs';
 import { useLang, useT } from '@/i18n';
 import { AppText } from '@/ui/AppText';
 import { TrafficChart } from '@/ui/charts/AreaChart';
@@ -107,10 +108,13 @@ export function TrafficCard({
   series,
   latest,
   intervalSec,
+  chartHeight,
 }: {
   series: readonly RatePoint[];
   latest?: RatePoint;
   intervalSec: number;
+  /** Taller in tabletop mode, where the chart fills the half above the fold. */
+  chartHeight?: number;
 }) {
   const t = useT();
   const { colors } = useTheme();
@@ -134,7 +138,7 @@ export function TrafficCard({
           icon="up"
         />
       </View>
-      <TrafficChart series={series} />
+      <TrafficChart series={series} height={chartHeight} />
       {series.length < 2 ? (
         <AppText variant="footnote" tone="tertiary">
           {t('overview:traffic.collecting')}
@@ -166,7 +170,7 @@ export function DevicesCard({ clients }: { clients?: Client[] }) {
   const { colors } = useTheme();
   const online = clients?.filter((c) => c.online) ?? [];
   return (
-    <Pressable accessibilityRole="button" onPress={() => router.navigate('/devices')} testID="card-devices">
+    <Pressable accessibilityRole="button" onPress={() => router.navigate(tabHref('devices'))} testID="card-devices">
       <GlassCard
         title={t('overview:devices.title')}
         icon="devices"
@@ -197,7 +201,8 @@ export function DevicesCard({ clients }: { clients?: Client[] }) {
 const styles = StyleSheet.create({
   skeleton: { gap: spacing.s },
   status: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  legend: { flexDirection: 'row', gap: spacing.xl },
+  // Wraps instead of clipping the upload rate in a narrow column (a foldable held like a book).
+  legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.xl, rowGap: spacing.s },
   legendItem: { gap: 2 },
   legendLabel: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   devices: { flexDirection: 'row', alignItems: 'center', gap: spacing.xl },

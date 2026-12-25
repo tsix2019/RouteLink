@@ -65,5 +65,8 @@
     "timeoutHint": "Check the router's power and status lights, or try again later.",
     "elapsed": "Elapsed {{time}}",
     "close": "Close"
+  },
+  "tabletop": {
+    "hint": "Tabletop mode · lay it flat for the full overview"
   }
 }

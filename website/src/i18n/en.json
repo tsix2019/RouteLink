@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "RouteLink — Your OpenWrt router, in your pocket",
-    "description": "RouteLink is an iOS and Android app for OpenWrt routers: auto-discovery, traffic per device, safe configuration changes, an SSH terminal, an AI assistant and home-screen widgets. Free, open source, no data collection."
+    "description": "RouteLink is an iPhone, iPad and Android (phone, tablet, foldable) app for OpenWrt routers: auto-discovery, traffic per device, safe configuration changes, an SSH terminal, an AI assistant and home-screen widgets. Free, open source, no data collection."
   },
   "nav": {
     "label": "Main navigation",
@@ -18,12 +18,12 @@
     "menu": "Menu"
   },
   "hero": {
-    "eyebrow": "Open source · Free · iOS & Android",
+    "eyebrow": "Open source · Free · iPhone, iPad & Android",
     "title": "Your <span class=\"grad\">OpenWrt</span>,<br>in your pocket",
-    "lead": "RouteLink is a phone app for OpenWrt routers. Liquid Glass design, made for one hand: check the status, manage devices, change settings and see traffic per device.",
+    "lead": "RouteLink is a phone and tablet app for OpenWrt routers. Liquid Glass design, made for one hand: check the status, manage devices, change settings and see traffic per device.",
     "ctaDownload": "Download free",
     "ctaGithub": "GitHub",
-    "meta1": "iOS 17+ · Android 8+",
+    "meta1": "iOS / iPadOS 17+ · Android 8+",
     "meta2": "OpenWrt 21.02+",
     "meta3": "Latest",
     "cardLive": "Live traffic",
@@ -41,7 +41,8 @@
     "langs": "English / 中文",
     "mit": "MIT licensed",
     "noads": "No ads · no tracking",
-    "demo": "Built-in demo mode"
+    "demo": "Built-in demo mode",
+    "large": "Tablets · foldables"
   },
   "features": {
     "eyebrow": "Features",
@@ -108,6 +109,18 @@
       "toggle": "Demo mode",
       "router": "Demo router",
       "none": "No router yet"
+    },
+    "large": {
+      "title": "Tablets and foldables",
+      "body": "On iPad, Android tablets and foldables and the iPhone Fold the layout opens up, and a foldable knows where its fold is and how you hold it. Try the postures below.",
+      "phone": "Phone",
+      "tablet": "Tablet",
+      "book": "Book",
+      "tabletop": "Tabletop",
+      "notePhone": "One column of cards, the floating glass tab bar at the bottom.",
+      "noteTablet": "Cards in columns, the tabs in a glass side rail; devices as a list with the chosen one beside it.",
+      "noteBook": "Half folded like a book: two panes that meet at the fold, nothing on the crease.",
+      "noteTabletop": "Half folded on a desk: live traffic large on the upper half, status and quick actions below."
     }
   },
   "tour": {
@@ -242,7 +255,9 @@
       "9": "Security checkup with one-tap fixes",
       "10": "Storage & Sharing: mount disks, safe removal, SMB shares",
       "11": "App Lock with Face ID, Touch ID or a fingerprint",
-      "12": "Automatic backups before risky changes and weekly; compare and restore"
+      "12": "Automatic backups before risky changes and weekly; compare and restore",
+      "13": "More, grouped, with a search that finds any page",
+      "14": "Tablets and foldables: columns, devices side by side, tabletop mode"
     }
   },
   "plugin": {

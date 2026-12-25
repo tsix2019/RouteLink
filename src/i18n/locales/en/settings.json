@@ -67,5 +67,14 @@
     "footer": "Widgets show the router the app opens on. On Xiaomi, vivo, OPPO, Huawei, Honor and similar phones, allow RouteLink to auto-start and run in the background, or widgets may stop updating once the app is closed.",
     "iosFooter": "Touch and hold an empty spot on the home screen, tap Edit → Add Widget and find RouteLink. It updates when you open the app and on background checks, so it may lag behind.",
     "previewUnavailable": "Preview unavailable"
+  },
+  "app": "App Settings",
+  "appHint": "Language, appearance, notifications, App Lock, AI",
+  "groups": {
+    "general": "General",
+    "notify": "Notifications",
+    "notifyWidgets": "Notifications & Widgets",
+    "privacy": "Privacy & AI",
+    "advanced": "Advanced"
   }
 }

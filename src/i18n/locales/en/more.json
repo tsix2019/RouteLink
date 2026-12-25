@@ -492,5 +492,13 @@
     },
     "fixed": "Fixed. Score {{before}} → {{after}}",
     "rolledBack": "The app couldn't reach the router afterwards, so the changes were undone."
-  }
+  },
+  "software": "Services & Software",
+  "softwareHint": "Services, processes, packages, tasks, storage",
+  "softwareRunning": "Running",
+  "softwareInstalled": "Installed",
+  "tools": "Tools",
+  "search": "Search settings and tools",
+  "searchResults": "Results",
+  "searchEmpty": "No results for “{{query}}”"
 }

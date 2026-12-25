@@ -10,6 +10,7 @@ import { restoreBackup } from '@/api/services/backup';
 import { flashFirmware } from '@/api/services/firmware';
 import { factoryReset, resetAddresses } from '@/api/services/maintenance';
 import { getSystem } from '@/api/services/system';
+import { useOpenPage } from '@/features/navigation/tabs';
 import { useActiveRouter } from '@/features/routers/ActiveRouterProvider';
 import { useLang, useT } from '@/i18n';
 import { useRouters } from '@/state/routers';
@@ -39,6 +40,7 @@ export default function Maintenance() {
   const t = useT();
   const lang = useLang();
   const nav = useRouter();
+  const openPage = useOpenPage();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const params = useLocalSearchParams<{ mode: Mode; keep?: string; force?: string }>();
@@ -131,7 +133,7 @@ export default function Maintenance() {
   const adopt = async (address?: string) => {
     if (!profileId) return;
     await useRouters.getState().update(profileId, address ? { baseUrl: address } : {}, '');
-    nav.dismissTo('/more/system', { withAnchor: true });
+    openPage('/more/system');
   };
 
   const message = {
