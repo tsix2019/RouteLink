@@ -25,6 +25,7 @@ import {
   type LatencyResult,
   type Verdict,
 } from './checks';
+import { flagEmoji } from './countries';
 
 const LEVEL_TONE: Record<LatencyLevel, TextTone> = { good: 'success', warning: 'warning', bad: 'danger' };
 const VERDICT_STATUS: Record<Verdict, Status> = {
@@ -137,11 +138,7 @@ function IpSection({ results }: { results?: IpResult[] }) {
                   <AppText variant="subhead" weight="600" selectable numberOfLines={2}>
                     {r.info.ip}
                   </AppText>
-                  {r.info.location ? (
-                    <AppText variant="footnote" tone="secondary" numberOfLines={2}>
-                      {r.info.location}
-                    </AppText>
-                  ) : null}
+                  <Location location={r.info.location} countryCode={r.info.countryCode} />
                 </>
               ) : (
                 <>
@@ -166,6 +163,26 @@ function IpSection({ results }: { results?: IpResult[] }) {
             {t(`netcheck:verdict.${verdict}`)}
           </AppText>
         </View>
+      ) : null}
+    </View>
+  );
+}
+
+/** "🇦🇺 Australia New South Wales Sydney": the flag in its own column, so wrapped lines stay aligned. */
+function Location({ location, countryCode }: { location?: string; countryCode?: string }) {
+  const flag = flagEmoji(countryCode);
+  if (!location && !flag) return null;
+  return (
+    <View style={styles.location} testID="ip-location">
+      {flag ? (
+        <AppText variant="footnote" style={styles.flag} accessibilityLabel={countryCode} testID="ip-flag">
+          {flag}
+        </AppText>
+      ) : null}
+      {location ? (
+        <AppText variant="footnote" tone="secondary" numberOfLines={2} style={styles.locationText}>
+          {location}
+        </AppText>
       ) : null}
     </View>
   );
@@ -226,6 +243,9 @@ const styles = StyleSheet.create({
   // Two columns on a phone; one when the font is large or the screen narrow.
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.s },
   tile: { flexGrow: 1, flexBasis: '45%', minWidth: 140, gap: 2 },
+  location: { flexDirection: 'row', alignItems: 'flex-start', gap: 4 },
+  flag: { flexShrink: 0 },
+  locationText: { flex: 1 },
   verdict: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.s },
   dot: { paddingTop: 4 },
   verdictText: { flex: 1 },

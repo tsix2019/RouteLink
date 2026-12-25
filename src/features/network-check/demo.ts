@@ -6,9 +6,9 @@ import { SITES, type IpResult, type LatencyResult, type Site } from './checks';
  */
 export function demoPublicIps(): IpResult[] {
   return [
-    { id: 'bilibili', ok: true, info: { ip: '203.0.113.24', location: '中国 上海 电信' } },
-    { id: 'ipip', ok: true, info: { ip: '203.0.113.24', location: '中国 上海 电信' } },
-    { id: 'ipsb', ok: true, info: { ip: '198.51.100.7', location: 'Japan Tokyo Example Cloud' } },
+    { id: 'bilibili', ok: true, info: { ip: '203.0.113.24', location: '中国 上海 电信', countryCode: 'CN' } },
+    { id: 'ipip', ok: true, info: { ip: '203.0.113.24', location: '中国 上海 电信', countryCode: 'CN' } },
+    { id: 'ipsb', ok: true, info: { ip: '198.51.100.7', location: 'Japan Tokyo Example Cloud', countryCode: 'JP' } },
     { id: 'ipify', ok: true, info: { ip: '198.51.100.7' } },
   ];
 }

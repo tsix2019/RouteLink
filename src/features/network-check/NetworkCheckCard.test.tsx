@@ -53,6 +53,12 @@ it('asks before contacting anyone, then runs the checks (demo: canned, no reques
   expect(useNetworkCheckSettings.getState().mode).toBe('on');
   await waitFor(() => expect(screen.getAllByText('203.0.113.24').length).toBe(2));
   expect(screen.getAllByText('198.51.100.7').length).toBe(2);
+  // Flags next to the countries (CN twice, JP); IPIFY gives no country, so no flag.
+  expect(screen.getAllByTestId('ip-flag').map((n) => n.props.children)).toEqual([
+    '\u{1F1E8}\u{1F1F3}',
+    '\u{1F1E8}\u{1F1F3}',
+    '\u{1F1EF}\u{1F1F5}',
+  ]);
   expect(screen.getByText(/Split routing active/)).toBeTruthy();
   await waitFor(() => expect(screen.getAllByText(/\d+ ms/).length).toBe(5));
   expect(screen.getByText(/Checked from this phone/)).toBeTruthy();
