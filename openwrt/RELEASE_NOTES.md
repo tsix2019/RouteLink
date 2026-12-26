@@ -1,6 +1,12 @@
 RouteLink router plugin: per-device traffic statistics for OpenWrt 23.05, 24.10 and 25.12, with LuCI
 pages and an API for the RouteLink app.
 
+**New in 1.1.0:**
+- Home Assistant: publishes router and per-device sensors over MQTT, with auto-discovery (LuCI → Services → RouteLink → Home Assistant, or in the app under More → Router plugin → Home Assistant).
+- Arrival / leave notices per device.
+- The app can read CPU usage (`/proc/stat`) through the plugin.
+- LuCI: access-log app badges, share and timeline charts; charts on the traffic and latency pages; sortable tables and a full pager.
+
 **Easiest:** install it from the RouteLink app (More → Router plugin).
 
 **Manual install** (pick the files for your OpenWrt version and architecture; `manifest.json` lists them):
