@@ -6,6 +6,7 @@
 'require poll';
 'require routelink.common as rl';
 'require routelink.cache as cache';
+'require routelink.devsections as devsections';
 
 /* Home Assistant over MQTT: the broker, which devices it gets, the connection's state. */
 
@@ -120,6 +121,8 @@ return view.extend({
 		s.anonymous = true;
 		s.addremove = true;
 		s.nodescriptions = true;
+		/* shares the device sections with the push message page */
+		devsections.setup(m, s, 'ha');
 		o = s.option(form.Value, 'mac', _('Device'));
 		o.datatype = 'macaddr';
 		o.rmempty = false;
@@ -132,11 +135,11 @@ return view.extend({
 			return form.Value.prototype.write.call(this, section_id, String(value).toUpperCase());
 		};
 		o = s.option(form.ListValue, 'ha', _('Home Assistant'));
-		o.value('', _('As chosen above'));
 		o.value('1', _('Show'));
 		o.value('0', _('Hide'));
+		o.default = '1';
 		o.editable = true;
-		o.rmempty = true;
+		o.rmempty = false;
 
 		return m.render().then(function(node) {
 			poll.add(function() { return self.refresh(); }, 5);

@@ -1280,9 +1280,6 @@ msgstr "Home Assistant 中的设备"
 msgid "Show or hide single devices regardless of the choice above."
 msgstr "不论上面的选择，单独显示或隐藏某台设备。"
 
-msgid "As chosen above"
-msgstr "按上面的选择"
-
 msgid "Show"
 msgstr "显示"
 

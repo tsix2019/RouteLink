@@ -5,6 +5,7 @@
 'require ui';
 'require routelink.common as rl';
 'require routelink.cache as cache';
+'require routelink.devsections as devsections';
 
 /* Push messages: channels, what they get, a test message, the last error of each. */
 
@@ -196,6 +197,8 @@ return view.extend({
 		s.anonymous = true;
 		s.addremove = true;
 		s.nodescriptions = true;
+		/* shares the device sections with the Home Assistant page */
+		devsections.setup(m, s, 'notify');
 		o = s.option(form.Value, 'mac', _('Device'));
 		o.datatype = 'macaddr';
 		o.rmempty = false;

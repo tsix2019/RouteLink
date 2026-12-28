@@ -13,7 +13,7 @@ msgstr ""
 msgid "%d lookups. Sorting by a column other than the time needs at most %d lookups in the range: narrow it down or search."
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:225
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:228
 msgid "%d min"
 msgstr ""
 
@@ -57,11 +57,11 @@ msgstr ""
 msgid "90 days"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:168
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:169
 msgid "A number, or @channel"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:89
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:90
 msgid "A user of the broker; for the Mosquitto add-on a Home Assistant user works."
 msgstr ""
 
@@ -89,7 +89,7 @@ msgstr ""
 msgid "Activity"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:120
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:121
 msgid "Add channel"
 msgstr ""
 
@@ -101,7 +101,7 @@ msgstr ""
 msgid "Add speed limit"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:144
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:145
 msgid "Address"
 msgstr ""
 
@@ -117,7 +117,7 @@ msgstr ""
 msgid "All devices"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:97
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:98
 msgid "All devices (at most 128)"
 msgstr ""
 
@@ -133,15 +133,11 @@ msgstr ""
 msgid "Apply"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:214
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:217
 msgid "Arrival"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:135
-msgid "As chosen above"
-msgstr ""
-
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:106
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:107
 msgid "As set in Home Assistant's MQTT integration."
 msgstr ""
 
@@ -157,7 +153,7 @@ msgstr ""
 msgid "Author"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:111
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:112
 msgid "Automatic (as LuCI; Chinese in the time zones of China)"
 msgstr ""
 
@@ -173,19 +169,19 @@ msgstr ""
 msgid "averaged over %d min"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:162
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:163
 msgid "Bark device key, ServerChan SendKey, PushPlus token or Telegram bot token."
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:101
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:102
 msgid "Base topic"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:61
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:62
 msgid "Broker"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:76
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:77
 msgid "Broker address"
 msgstr ""
 
@@ -229,11 +225,11 @@ msgstr ""
 msgid "Channel utilisation"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:116
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:117
 msgid "Channels"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:168
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:169
 msgid "Chat ID"
 msgstr ""
 
@@ -305,7 +301,7 @@ msgstr ""
 msgid "Clock"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:66 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:72 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/traffic.js:336 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/traffic.js:340
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:67 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:73 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/traffic.js:336 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/traffic.js:340
 msgid "Close"
 msgstr ""
 
@@ -313,11 +309,11 @@ msgstr ""
 msgid "Connected"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:37
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:38
 msgid "Connected since %s: %d devices, %d entities."
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:41
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:42
 msgid "Connecting…"
 msgstr ""
 
@@ -393,15 +389,15 @@ msgstr ""
 msgid "Destinations and DNS lookups"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/routelink/common.js:389 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/dns.js:96 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/dns.js:328 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:123 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/limits.js:29 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/limits.js:84 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:199 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/traffic.js:220 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/traffic.js:256 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/traffic.js:348 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/wireless.js:153
+#: applications/luci-app-routelink/htdocs/luci-static/resources/routelink/common.js:389 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/dns.js:96 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/dns.js:328 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:126 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/limits.js:29 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/limits.js:84 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:202 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/traffic.js:220 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/traffic.js:256 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/traffic.js:348 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/wireless.js:153
 msgid "Device"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:93
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:94
 msgid "Devices"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:118
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:119
 msgid "Devices in Home Assistant"
 msgstr ""
 
@@ -409,11 +405,11 @@ msgstr ""
 msgid "devices online"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:18
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:19
 msgid "DingTalk group robot"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:106
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:107
 msgid "Discovery prefix"
 msgstr ""
 
@@ -457,11 +453,11 @@ msgstr ""
 msgid "Duration"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:134
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:135
 msgid "e.g. my phone"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:94
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:95
 msgid "Each device gets presence (home / away), its rates and today's use. A device's own setting below wins."
 msgstr ""
 
@@ -473,7 +469,7 @@ msgstr ""
 msgid "Empty: Cloudflare. Otherwise the address of a LibreSpeed server: the folder with garbage.php and empty.php, such as http://speed.example.com/backend/. Over https uploads go in small requests and read lower."
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:112
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:113
 msgid "Empty: from the LAN's MAC address. Changing it makes Home Assistant see a new router."
 msgstr ""
 
@@ -481,7 +477,7 @@ msgstr ""
 msgid "Enable"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:73 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/limits.js:147 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/limits.js:199 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:128
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:74 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/limits.js:147 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/limits.js:199 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:129
 msgid "Enabled"
 msgstr ""
 
@@ -501,15 +497,15 @@ msgstr ""
 msgid "Enter an absolute path such as /mnt/usb/routelink"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:152 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:127
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:153 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:127
 msgid "Enter an http:// or https:// address"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:82
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:83
 msgid "Enter the broker address"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:179
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:180
 msgid "Events"
 msgstr ""
 
@@ -537,7 +533,7 @@ msgstr ""
 msgid "Export CSV"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:94
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:95
 msgid "Failed %s: %s"
 msgstr ""
 
@@ -549,7 +545,7 @@ msgstr ""
 msgid "Fair"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:19
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:20
 msgid "Feishu group robot"
 msgstr ""
 
@@ -589,7 +585,7 @@ msgstr ""
 msgid "Go to page"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:222
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:225
 msgid "Gone after"
 msgstr ""
 
@@ -617,11 +613,11 @@ msgstr ""
 msgid "HH:MM"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:137
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:139
 msgid "Hide"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:58 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:134 applications/luci-app-routelink/root/usr/share/luci/menu.d/luci-app-routelink.json
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:59 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:137 applications/luci-app-routelink/root/usr/share/luci/menu.d/luci-app-routelink.json
 msgid "Home Assistant"
 msgstr ""
 
@@ -653,7 +649,7 @@ msgstr ""
 msgid "Internet"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:25
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:26
 msgid "Internet outages (sent when it is back)"
 msgstr ""
 
@@ -673,7 +669,7 @@ msgstr ""
 msgid "Jitter"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:155
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:156
 msgid "JSON template"
 msgstr ""
 
@@ -685,15 +681,15 @@ msgstr ""
 msgid "Kept across firmware upgrades. Moving it starts with empty data: existing files are not copied."
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:161
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:162
 msgid "Key or token"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:108
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:109
 msgid "Language"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:110
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:111
 msgid "Language of the messages"
 msgstr ""
 
@@ -709,7 +705,7 @@ msgstr ""
 msgid "Last hour"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:188
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:189
 msgid "Last message"
 msgstr ""
 
@@ -753,7 +749,7 @@ msgstr ""
 msgid "Latest rate to the device: %s."
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:218
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:221
 msgid "Leave"
 msgstr ""
 
@@ -805,7 +801,7 @@ msgstr ""
 msgid "Loss"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:115
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:116
 msgid "Lowercase letters, digits, _ and - only"
 msgstr ""
 
@@ -825,7 +821,7 @@ msgstr ""
 msgid "Measuring latency"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:195
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:196
 msgid "Messages for \"Watched devices come and go\" are about these devices; trusted ones are not flagged as unknown in the app."
 msgstr ""
 
@@ -849,7 +845,7 @@ msgstr ""
 msgid "Most looked up"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/routelink/common.js:391 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:133
+#: applications/luci-app-routelink/htdocs/luci-static/resources/routelink/common.js:391 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:134
 msgid "Name"
 msgstr ""
 
@@ -861,7 +857,7 @@ msgstr ""
 msgid "never"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:22
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:23
 msgid "New devices"
 msgstr ""
 
@@ -937,7 +933,7 @@ msgstr ""
 msgid "No traffic yet today."
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:104 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:109
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:105 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:110
 msgid "No wildcards, spaces or leading and trailing /"
 msgstr ""
 
@@ -953,7 +949,7 @@ msgstr ""
 msgid "Not a gateway"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:40
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:41
 msgid "Not connected: %s (%s)"
 msgstr ""
 
@@ -973,11 +969,11 @@ msgstr ""
 msgid "Not yet"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:91
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:92
 msgid "Nothing sent yet"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:34 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/overview.js:36
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:35 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/overview.js:36
 msgid "Off"
 msgstr ""
 
@@ -1013,7 +1009,7 @@ msgstr ""
 msgid "Only active on a gateway (a zone with masquerading)."
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:98
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:99
 msgid "Only devices set to Show below"
 msgstr ""
 
@@ -1025,11 +1021,11 @@ msgstr ""
 msgid "Only these hours of each day"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:173
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:174
 msgid "Optional: the robot signature secret (SEC…)"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:156
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:157
 msgid "Optional. {title} and {body} are replaced; empty sends {\"title\": …, \"body\": …}."
 msgstr ""
 
@@ -1057,7 +1053,7 @@ msgstr ""
 msgid "Parallel connections"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:90
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:91
 msgid "Password"
 msgstr ""
 
@@ -1089,7 +1085,7 @@ msgstr ""
 msgid "Poor"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:85
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:86
 msgid "Port"
 msgstr ""
 
@@ -1113,11 +1109,11 @@ msgstr ""
 msgid "Push"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:105
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:106
 msgid "Push messages"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:235
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:238
 msgid "Push messages are sent by a gateway; this router is not one."
 msgstr ""
 
@@ -1133,7 +1129,7 @@ msgstr ""
 msgid "Quota use"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:24
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:25
 msgid "Quotas at 80 % and used up"
 msgstr ""
 
@@ -1197,7 +1193,7 @@ msgstr ""
 msgid "RouteLink settings"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:111
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:112
 msgid "Router ID"
 msgstr ""
 
@@ -1217,7 +1213,7 @@ msgstr ""
 msgid "Sat"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:71
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:72
 msgid "Save the channel first."
 msgstr ""
 
@@ -1241,23 +1237,23 @@ msgstr ""
 msgid "selected hours only"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:123
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:124
 msgid "Send a test message"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:65 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:71
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:66 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:72
 msgid "Sending failed: %s"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:60
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:61
 msgid "Sending… (at most 15 seconds)"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:95
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:96
 msgid "Sent %s"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:65
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:66
 msgid "Sent. Check that it arrived."
 msgstr ""
 
@@ -1265,11 +1261,11 @@ msgstr ""
 msgid "Server"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:14
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:15
 msgid "ServerChan"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:136
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:137
 msgid "Service"
 msgstr ""
 
@@ -1293,11 +1289,11 @@ msgstr ""
 msgid "Share of the time the channel was busy during the last minute. Other channels show what the driver measured during the last scan."
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:136
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:138
 msgid "Show"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:119
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:120
 msgid "Show or hide single devices regardless of the choice above."
 msgstr ""
 
@@ -1325,7 +1321,7 @@ msgstr ""
 msgid "Signal, rates and channel busy time of wireless stations. Only active on an access point (a wireless interface in AP mode)."
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:173
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:174
 msgid "Signing secret"
 msgstr ""
 
@@ -1389,7 +1385,7 @@ msgstr ""
 msgid "Stations"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:64 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:68 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/overview.js:31 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/wireless.js:222
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:65 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:69 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/overview.js:31 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/wireless.js:222
 msgid "Status"
 msgstr ""
 
@@ -1417,11 +1413,11 @@ msgstr ""
 msgid "Targets"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:124
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:125
 msgid "Test"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:59 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:64 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:70
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:60 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:65 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:71
 msgid "Test message"
 msgstr ""
 
@@ -1437,7 +1433,7 @@ msgstr ""
 msgid "The hour filter uses the router time zone and the hourly data (kept for %d days)."
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:76
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:77
 msgid "The IP address of Home Assistant (or of the broker)."
 msgstr ""
 
@@ -1449,11 +1445,11 @@ msgstr ""
 msgid "The router clock is not synchronised yet; data is kept in memory until it is."
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:59
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:60
 msgid "The router sends its state and that of the chosen devices to an MQTT broker (such as the Mosquitto add-on of Home Assistant); Home Assistant finds them through MQTT discovery. Plain MQTT: use a broker on the LAN."
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:106
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:107
 msgid "The router sends these itself, also while no phone has the app open. Several events within a minute arrive as one message; a failed message is tried again three times."
 msgstr ""
 
@@ -1465,7 +1461,7 @@ msgstr ""
 msgid "The speed test failed: %s"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:61
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:62
 msgid "The test uses the applied settings: save and apply changes first."
 msgstr ""
 
@@ -1553,11 +1549,11 @@ msgstr ""
 msgid "Traffic class"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:229
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:232
 msgid "Trusted"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:95
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:96
 msgid "Trusted and watched devices"
 msgstr ""
 
@@ -1621,7 +1617,7 @@ msgstr ""
 msgid "Used up"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:89
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:90
 msgid "User name"
 msgstr ""
 
@@ -1653,27 +1649,27 @@ msgstr ""
 msgid "WAN now"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:211
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:214
 msgid "Watch"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:96 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:194
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:97 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:195
 msgid "Watched devices"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:23
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:24
 msgid "Watched devices come and go"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:12
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:13
 msgid "Webhook"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:145
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:146
 msgid "Webhook URL; the Bark server (empty: api.day.app); the robot webhook of WeCom, DingTalk or Feishu."
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:17
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:18
 msgid "WeCom group robot"
 msgstr ""
 
