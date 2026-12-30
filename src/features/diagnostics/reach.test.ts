@@ -241,6 +241,12 @@ describe('egress step', () => {
     expect(egress({ http: failed, ping: ping(0) })).toEqual(['bad', 'unreachable']);
   });
 
+  it('only warns about a failed TLS handshake: the site answered', () => {
+    const tls = { ran: true as const, tool: 'curl' as const, ok: false, error: 'tls' as const, ms: 300 };
+    expect(egress({ http: tls, ping: ping(0) })).toEqual(['warn', 'tlsFailed']);
+    expect(egress({ http: tls })).toEqual(['warn', 'tlsFailed']);
+  });
+
   it('uses ping when HTTPS could not be checked', () => {
     expect(egress({ http: { ran: false } })).toEqual(['ok', 'pingOk']);
     expect(egress({ http: { ran: false }, ping: ping(0) })).toEqual(['warn', 'pingFailed']);

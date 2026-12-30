@@ -414,6 +414,7 @@
       "wanDown": "路由器的 WAN 不在线",
       "httpOk": "路由器自己能打开这个网站",
       "httpFailedPingOk": "路由器能 ping 通，但 HTTPS 没有回应",
+      "tlsFailed": "网站回应了路由器，但 HTTPS 握手失败",
       "unreachable": "路由器自己也访问不了这个网站",
       "pingOk": "路由器能 ping 通（没能检查 HTTPS）",
       "pingFailed": "路由器 ping 不通（很多网站不回应 ping）",

@@ -102,6 +102,25 @@ describe('httpProbe', () => {
     });
   });
 
+  it('did not run when the router has no TLS support: that says nothing about the site', async () => {
+    const noTls = ok({
+      code: 1,
+      stderr:
+        'SSL support not available, please install one of the libustream-.*[ssl|tls] packages as well as the ca-bundle and ca-certificates packages.\n',
+    });
+    expect(await httpProbe(exec({ '/bin/uclient-fetch': noTls }), 'www.example.com', clock())).toEqual({ ran: false });
+    // curl without a readable CA bundle (exit 77) is no usable curl: uclient-fetch is next, else nothing ran.
+    const caMissing = ok({ code: 77, stdout: '000' });
+    expect(await httpProbe(exec({ '/usr/bin/curl': caMissing }), 'www.example.com', clock())).toEqual({ ran: false });
+    const fetched = exec({ '/usr/bin/curl': caMissing, '/bin/uclient-fetch': ok({ code: 0, stderr: '' }) });
+    expect(await httpProbe(fetched, 'www.example.com', clock())).toEqual({
+      ran: true,
+      tool: 'uclient-fetch',
+      ok: true,
+      ms: 100,
+    });
+  });
+
   it('did not run without either tool, and refuses bad hosts', async () => {
     expect(await httpProbe(exec({}), 'www.example.com')).toEqual({ ran: false });
     await expect(httpProbe(exec({}), '-k example.com')).rejects.toThrow('target-invalid');

@@ -64,6 +64,7 @@ export type ReachSummary =
   | 'wanDown'
   | 'httpOk'
   | 'httpFailedPingOk'
+  | 'tlsFailed'
   | 'unreachable'
   | 'pingOk'
   | 'pingFailed'
@@ -213,6 +214,8 @@ export function judgeProxy(list: ReachProxyFacts[], deviceIp?: string): ReachSte
 function egressVerdict(f: ReachEgressFacts): Verdict {
   if (f.wanUp === false) return ['bad', 'wanDown'];
   const pinged = !!f.ping && f.ping.received > 0;
+  // A failed handshake means the site answered at TCP level: something is off, but it is reachable.
+  if (f.http.ran && f.http.error === 'tls') return ['warn', 'tlsFailed'];
   // Many sites drop ping: an HTTPS answer decides when there is one.
   if (f.http.ran) return f.http.ok ? ['ok', 'httpOk'] : pinged ? ['warn', 'httpFailedPingOk'] : ['bad', 'unreachable'];
   if (!f.ping) return ['none', 'egressNotChecked'];

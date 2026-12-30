@@ -83,8 +83,11 @@ const CURL_ERRORS: Record<number, HttpError> = {
   51: 'tls',
   58: 'tls',
   60: 'tls',
-  77: 'tls',
 };
+/** curl could not read its CA bundle (no ca-bundle package): the router's setup, not the site. */
+const CURL_NO_CA = 77;
+/** uclient-fetch built without a TLS library (no libustream-*ssl / -tls package). */
+const FETCH_NO_TLS = /SSL support not available/i;
 const FETCH_PROGRESS = /^(Downloading|Connecting|Writing to|Download completed|Redirected)/;
 
 type ExecOutput = { code: number; stdout: string; stderr: string };
@@ -123,9 +126,10 @@ function classifyFetch(message: string): HttpError {
 }
 
 /**
- * One HTTPS request from the router to the site's root: curl when installed, else uclient-fetch. Stock
- * LuCI ACLs grant neither command, so on most routers both calls are refused and the result is
- * `ran: false`; the probe only runs where another package (or a custom ACL) grants them.
+ * One HTTPS request from the router to the site's root: curl when installed and usable, else
+ * uclient-fetch. Stock LuCI ACLs grant neither command, so on most routers both calls are refused and the
+ * result is `ran: false`; the probe only runs where another package (or a custom ACL) grants them. A router whose
+ * tool has no TLS support or CA bundle is `ran: false` too: its own setup says nothing about the site.
  */
 export async function httpProbe(
   conn: RouterConnection,
@@ -145,7 +149,7 @@ export async function httpProbe(
     String(HTTP_SECONDS),
     url,
   ]);
-  if (curl) {
+  if (curl && curl.code !== CURL_NO_CA) {
     const ms = now() - started;
     const status = Number(curl.stdout.trim());
     if (curl.code === 0) return { ran: true, tool: 'curl', ok: true, ...(status > 0 ? { status } : {}), ms };
@@ -160,7 +164,8 @@ export async function httpProbe(
   }
   started = now();
   const fetched = await execOrNull(conn, '/bin/uclient-fetch', ['--spider', '-T', String(HTTP_SECONDS), url]);
-  if (!fetched) return { ran: false };
+  // Without TLS support it cannot ask an HTTPS site anything.
+  if (!fetched || FETCH_NO_TLS.test(`${fetched.stderr}\n${fetched.stdout}`)) return { ran: false };
   const ms = now() - started;
   const http = /HTTP error (\d{3})/.exec(fetched.stderr);
   if (fetched.code === 0 || http) {

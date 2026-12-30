@@ -414,6 +414,7 @@
       "wanDown": "The router's WAN is down",
       "httpOk": "The router itself can open the site",
       "httpFailedPingOk": "The router can ping the site but HTTPS does not answer",
+      "tlsFailed": "The site answers the router, but the HTTPS handshake fails",
       "unreachable": "The router itself cannot reach the site",
       "pingOk": "The router can ping the site (HTTPS not checked)",
       "pingFailed": "The router cannot ping the site (many sites ignore ping)",
