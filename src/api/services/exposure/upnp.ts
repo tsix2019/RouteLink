@@ -173,9 +173,6 @@ export async function getUpnpLeases(conn: RouterConnection, upnpd: UciSection[],
 const sameMapping = (a: UpnpLease, b: UpnpLease) =>
   a.proto === b.proto && a.extPort === b.extPort && a.ip === b.ip && a.intPort === b.intPort;
 
-const NOT_LINED_UP =
-  "miniupnpd's rules don't match its lease file, so LuCI could remove another mapping; revoke it in LuCI or turn UPnP off";
-
 async function deleteRule(conn: RouterConnection, token: number): Promise<void> {
   const r = await conn.call<{ result?: string }>('luci.upnp', 'delete_rule', { token: String(token) });
   if (r.result !== 'OK') throw new ActionError('upnp-revoke', r.result ?? 'no result');
@@ -190,11 +187,15 @@ export async function revokeUpnp(conn: RouterConnection, lease: UpnpLease): Prom
   const { ref } = lease;
   if (ref.via === 'luci') {
     try {
-      const rules = statusRules(await conn.call('luci.upnp', 'get_status', {}), 0) ?? [];
+      const rules = statusRules(await conn.call('luci.upnp', 'get_status', {}), 0);
+      if (!rules) throw new ActionError('upnp-revoke', 'luci.upnp get_status sent no rules list');
       const current = rules.find((r) => r.lease && sameMapping(r.lease, lease));
       if (!current?.lease || current.lease.ref.via !== 'luci') return;
-      // delete_rule removes lease line `num`: only safe while rules and lease lines line up.
-      if (!current.leased || !linedUp(rules)) throw new ActionError('upnp-revoke', NOT_LINED_UP);
+      // delete_rule removes lease line `num`: only safe while rules and lease lines line up. Residual risk:
+      // get_status's pattern skips miniupnpd rules with extra matches (a remote host) whose lease lines still
+      // count. getExposure catches that against the live ruleset when it lists the mappings (seconds before);
+      // a mapping like that added between the two reads is not seen here.
+      if (!current.leased || !linedUp(rules)) throw new ActionError('upnp-revoke-unmatched');
       await deleteRule(conn, current.lease.ref.token);
     } catch (error) {
       if (error instanceof UbusError && !refused(error)) throw new ActionError('upnp-revoke', error.message);

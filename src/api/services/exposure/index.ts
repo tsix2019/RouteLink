@@ -180,6 +180,20 @@ export function mergeExposure(config: ConfigItem[], leases: UpnpLease[], kernel:
   return [...entries.values()].map((e) => ({ ...e, builtin: isBuiltin(e) })).sort(byAttention);
 }
 
+/**
+ * get_status's pattern skips miniupnpd rules with extra matches (a remote host) while their lease lines still
+ * count, so its `num` can name the line before. A live UPnP rule no LuCI lease matches shows that: then
+ * none of them is revoked through LuCI.
+ */
+export function guardLuciLeases(leases: UpnpLease[], kernel: KernelItem[]): UpnpLease[] {
+  const leased = new Set(leases.map((l) => [l.proto, l.extPort, l.ip, l.intPort].join('|')));
+  const unmatched = kernel.some(
+    (k) => k.kind === 'upnp' && !leased.has([k.proto, k.extPort, k.target, k.intPort].join('|')),
+  );
+  if (!unmatched) return leases;
+  return leases.map((l) => (l.ref.via === 'luci' ? { ...l, ref: { ...l.ref, revocable: false } } : l));
+}
+
 /** `nft --json` output, or null: fw3 (no nft), no permission, or nft failed (cgi-exec then answers with error text). */
 async function readNftRuleset(conn: RouterConnection): Promise<unknown> {
   try {
@@ -218,7 +232,11 @@ export async function getExposure(conn: RouterConnection, known: ExposureInputs 
   const kernel = ruleset === null ? null : parseNftExposure(ruleset, wanZoneNames(firewall));
   const checked = !!kernel?.checked;
   return {
-    entries: mergeExposure(configExposure(firewall), leases, checked ? kernel!.items : null),
+    entries: mergeExposure(
+      configExposure(firewall),
+      checked ? guardLuciLeases(leases, kernel!.items) : leases,
+      checked ? kernel!.items : null,
+    ),
     kernelChecked: checked,
     upnpEnabled,
   };

@@ -141,7 +141,7 @@ function readMatch(m: Expr, c: Conditions, hook: Hook) {
   c.restricted = true; // bit tests (tcp flags) and the like
 }
 
-function verdictOf(key: string | undefined, value: unknown): Verdict | undefined {
+function verdictOf(key: string | undefined, value: unknown, origin: Table['origin'] = 'firewall'): Verdict | undefined {
   if (key === 'accept') return { kind: 'accept' };
   if (key === 'jump' || key === 'goto') return { kind: 'jump', target: String(obj(value)?.target ?? '') };
   if (key === 'dnat') {
@@ -150,12 +150,14 @@ function verdictOf(key: string | undefined, value: unknown): Verdict | undefined
     const port = normalizePort(d.port);
     return port ? { kind: 'dnat', addr: d.addr, port } : { kind: 'dnat', addr: d.addr };
   }
-  // A DNAT to the router itself: fw4 writes it for a port forward without dest_ip.
-  if (key === 'redirect') {
+  // A DNAT to the router itself: fw4 writes it for a port forward without dest_ip. Other programs' redirects
+  // (transparent proxies, DNS) are not ways in.
+  if (key === 'redirect' && origin === 'firewall') {
     const port = normalizePort(obj(value)?.port);
     return port ? { kind: 'dnat', addr: 'router', port } : { kind: 'dnat', addr: 'router' };
   }
-  if (['drop', 'reject', 'return', 'queue', 'snat', 'masquerade'].includes(key ?? '')) return { kind: 'stop' };
+  if (['drop', 'reject', 'return', 'queue', 'snat', 'masquerade', 'redirect'].includes(key ?? ''))
+    return { kind: 'stop' };
   return undefined;
 }
 
@@ -215,7 +217,7 @@ function walk(t: Table, chain: string, hook: Hook, inherited: Conditions, path: 
       if (key === 'match') readMatch(obj(value) ?? {}, c, hook);
       else if (key === 'limit') c.restricted = true;
       else if (key === 'vmap') c.skip = true;
-      else verdict = verdictOf(key, value);
+      else verdict = verdictOf(key, value, t.origin);
       if (verdict || c.skip) break;
     }
     if (!verdict || c.skip || verdict.kind === 'stop' || (hookChain && c.iface)) continue;

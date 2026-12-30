@@ -164,6 +164,20 @@ describe('parseNftExposure', () => {
       expect(brief(r.items)).toEqual(['other forward tcp 8081→192.0.2.21:8081']);
     });
 
+    it("does not list another program's redirect (a transparent proxy or DNS redirect)", () => {
+      const r = parseNftExposure(
+        withOther(
+          [
+            [iif('eth1'), dport('tcp', 80), { redirect: { port: 3128 } }],
+            [dport('udp', 53), { redirect: null }],
+          ],
+          [wanDispatch],
+        ),
+        ['wan'],
+      );
+      expect(r.items).toEqual([]);
+    });
+
     it('keeps an interface-matched DNAT when fw4 shows no WAN device', () => {
       const r = parseNftExposure(withOther([[iif('br-lan'), dport('udp', 53), dnat('192.0.2.2', 5353)]], []), ['wan']);
       expect(brief(r.items)).toEqual(['other forward udp 53→192.0.2.2:5353']);

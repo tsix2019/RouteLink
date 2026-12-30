@@ -221,6 +221,17 @@ describe('getExposure', () => {
     });
   });
 
+  it("revokes nothing through LuCI when the live ruleset has a UPnP rule get_status doesn't list", async () => {
+    // get_status's pattern skips rules with extra matches (a remote host), whose lease lines still count.
+    const steam = { num: '1', proto: 'UDP', extport: 3074, intaddr: '192.0.2.30', intport: 3074, descr: 'Steam Deck', expires: 600 };
+    const e = await getExposure(router().override('luci.upnp.get_status', ok({ rules: [steam] })));
+    expect(brief(e.entries.filter((x) => x.kind === 'upnp'))).toEqual([
+      'kernel-only upnp upnp tcp 6881→192.0.2.50:6881',
+      'consistent upnp upnp udp 3074→192.0.2.30:3074',
+    ]);
+    expect(e.entries.find((x) => x.extPort === '3074')?.lease?.ref).toEqual({ via: 'luci', token: 1, revocable: false });
+  });
+
   it('only lists the settings when nft cannot be run (fw3, or no permission)', async () => {
     const e = await getExposure(router({ nft: false }));
     expect(e.kernelChecked).toBe(false);

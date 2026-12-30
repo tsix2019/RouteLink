@@ -210,14 +210,20 @@ describe('revokeUpnp through luci-app-upnp', () => {
     const conn = new FixtureConnection('none').override('luci.upnp.get_status', ok({ rules: [UNLEASED_RULE, STEAM_RULE] }));
     const error = await revokeUpnp(conn, STEAM_LUCI).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(ActionError);
-    expect(error).toMatchObject({ code: 'upnp-revoke', message: expect.stringMatching(/lease/) });
+    expect(error).toMatchObject({ code: 'upnp-revoke-unmatched' });
     expect(names(conn)).toEqual(['luci.upnp.get_status']);
   });
 
   it('refuses when the mapping itself has lost its lease line', async () => {
     const unleased = { num: '2', proto: 'UDP', extport: 3074, intaddr: '192.0.2.30', intport: 3074 };
     const conn = new FixtureConnection('none').override('luci.upnp.get_status', ok({ rules: [CAMERA_RULE, unleased] }));
-    await expect(revokeUpnp(conn, STEAM_LUCI)).rejects.toMatchObject({ code: 'upnp-revoke' });
+    await expect(revokeUpnp(conn, STEAM_LUCI)).rejects.toMatchObject({ code: 'upnp-revoke-unmatched' });
+    expect(names(conn)).toEqual(['luci.upnp.get_status']);
+  });
+
+  it('refuses when get_status no longer answers with a rules list, rather than taking the mapping as gone', async () => {
+    const conn = new FixtureConnection('none').override('luci.upnp.get_status', ok({}));
+    await expect(revokeUpnp(conn, STEAM_LUCI)).rejects.toMatchObject({ name: 'ActionError', code: 'upnp-revoke' });
     expect(names(conn)).toEqual(['luci.upnp.get_status']);
   });
 
