@@ -160,6 +160,8 @@ export interface AgentEvent {
   type: AgentEventType | string;
   mac?: string;
   value?: number;
+  /** Anomaly events (plugin 1.2.0): the high-severity threshold was crossed. Absent on other types. */
+  severe?: boolean;
 }
 
 export interface EventsQuery {
@@ -298,6 +300,7 @@ export function parseEvents(raw: unknown): { count: number; events: AgentEvent[]
       type: str(x.type, 'unknown'),
       mac: x.mac === undefined ? undefined : mac(x.mac),
       value: x.value === undefined ? undefined : num(x.value),
+      severe: x.severe === undefined ? undefined : bool(x.severe),
     };
   });
   return { count: num(r.count, events.length), events };
