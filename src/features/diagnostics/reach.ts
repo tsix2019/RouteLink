@@ -58,6 +58,7 @@ export type ReachSummary =
   | 'proxyDown'
   | 'proxyRejected'
   | 'nodeTimeout'
+  | 'nodeTimeoutMaybe'
   | 'nodeSlow'
   | 'proxyOk'
   // egress
@@ -188,12 +189,19 @@ export function judgeConnection(f: ReachConnFacts): ReachStep {
 
 const isRejected = (m: ProxyConnection) => /^REJECT/i.test(m.chains[0] ?? '');
 
-function proxyVerdict(list: ReachProxyFacts[], mine: ProxyConnection[]): Verdict {
+function proxyVerdict(list: ReachProxyFacts[], isMine: (m: ProxyConnection) => boolean): Verdict {
+  const mine = list.flatMap((p) => p.matches.filter(isMine));
   if (list.some((p) => p.running === false)) return ['bad', 'proxyDown'];
   if (mine.some(isRejected)) return ['bad', 'proxyRejected'];
   // Connections that go direct do not depend on the node.
   if (mine.length && mine.every((m) => /^DIRECT$/i.test(m.chains[0] ?? ''))) return ['ok', 'proxyOk'];
-  if (list.some((p) => p.delayMs === null)) return ['bad', 'nodeTimeout'];
+  const timedOut = list.filter((p) => p.delayMs === null);
+  if (timedOut.length) {
+    // Only this device's connection to the site through that node shows the site depends on it; SSR Plus
+    // and Passwall list no connections, and OpenClash only live ones.
+    const through = timedOut.some((p) => p.matches.some((m) => isMine(m) && m.chains[0] === p.node));
+    return through ? ['bad', 'nodeTimeout'] : ['warn', 'nodeTimeoutMaybe'];
+  }
   if (list.some((p) => (p.delayMs ?? 0) > SLOW_NODE_MS)) return ['warn', 'nodeSlow'];
   return ['ok', 'proxyOk'];
 }
@@ -201,14 +209,15 @@ function proxyVerdict(list: ReachProxyFacts[], mine: ProxyConnection[]): Verdict
 /** Null without a proxy that is switched on: the step is left out (design D, step 4). */
 export function judgeProxy(list: ReachProxyFacts[], deviceIp?: string): ReachStep | null {
   if (!list.length) return null;
-  const mine = list.flatMap((p) => p.matches.filter((m) => !deviceIp || m.sourceIp === deviceIp));
+  const isMine = (m: ProxyConnection) => !deviceIp || m.sourceIp === deviceIp;
+  const mine = list.flatMap((p) => p.matches.filter(isMine));
   // The evidence shows few connections: rejected ones first, so the one behind the verdict is there.
   const shown = [...mine.filter(isRejected), ...mine.filter((m) => !isRejected(m))];
   const evidence: ReachEvidence[] = [
     ...list.map((proxy): ReachEvidence => ({ kind: 'proxy', proxy })),
     ...shown.slice(0, 3).map((conn): ReachEvidence => ({ kind: 'proxyConn', conn })),
   ];
-  return make('proxy', proxyVerdict(list, mine), evidence);
+  return make('proxy', proxyVerdict(list, isMine), evidence);
 }
 
 function egressVerdict(f: ReachEgressFacts): Verdict {

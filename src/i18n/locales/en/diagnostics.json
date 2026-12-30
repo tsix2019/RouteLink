@@ -411,6 +411,7 @@
       "proxyDown": "The proxy is switched on but not running",
       "proxyRejected": "A proxy rule rejects the site",
       "nodeTimeout": "The proxy node times out",
+      "nodeTimeoutMaybe": "The proxy node times out; whether this site goes through it is not known",
       "nodeSlow": "The proxy node is slow",
       "proxyOk": "The proxy is fine",
       "wanDown": "The router's WAN is down",

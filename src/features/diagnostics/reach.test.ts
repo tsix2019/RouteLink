@@ -210,11 +210,20 @@ describe('proxy step', () => {
     expect(proxy({ running: false })).toEqual(['bad', 'proxyDown']);
     expect(proxy({ matches: [conn(['REJECT'])] })).toEqual(['bad', 'proxyRejected']);
     expect(proxy({ matches: [conn(['REJECT'], '192.168.1.99')] })).toEqual(['ok', 'proxyOk']);
-    expect(proxy({ delayMs: null })).toEqual(['bad', 'nodeTimeout']);
     expect(proxy({ delayMs: 1500 })).toEqual(['warn', 'nodeSlow']);
     // Going direct, the node does not matter.
     expect(proxy({ delayMs: null, matches: [conn(['DIRECT'])] })).toEqual(['ok', 'proxyOk']);
     expect(proxy({ delayMs: null, matches: [conn(['direct'])] })).toEqual(['ok', 'proxyOk']);
+  });
+
+  it('blames a timed-out node only when this site goes through it', () => {
+    // A connection of this device to the site rides the node.
+    expect(proxy({ delayMs: null, matches: [conn(['HK 01', 'Proxy'])] })).toEqual(['bad', 'nodeTimeout']);
+    // Nothing shows the site uses it (no connection list, e.g. SSR Plus / Passwall, or none live).
+    expect(proxy({ delayMs: null })).toEqual(['warn', 'nodeTimeoutMaybe']);
+    // Only another device's connection, or this device's through another node.
+    expect(proxy({ delayMs: null, matches: [conn(['HK 01'], '192.168.1.99')] })).toEqual(['warn', 'nodeTimeoutMaybe']);
+    expect(proxy({ delayMs: null, matches: [conn(['JP 02', 'Proxy'])] })).toEqual(['warn', 'nodeTimeoutMaybe']);
   });
 
   it('shows the rejected connection even behind many others', () => {

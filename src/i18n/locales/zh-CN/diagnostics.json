@@ -411,6 +411,7 @@
       "proxyDown": "代理已开启，但没有运行",
       "proxyRejected": "代理规则拒绝了这个网站",
       "nodeTimeout": "代理节点超时",
+      "nodeTimeoutMaybe": "代理节点超时，不确定这个网站是否经过它",
       "nodeSlow": "代理节点很慢",
       "proxyOk": "代理正常",
       "wanDown": "路由器的 WAN 不在线",
