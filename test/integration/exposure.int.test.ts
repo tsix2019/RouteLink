@@ -12,8 +12,8 @@ describe('exposure on a real router', () => {
 
   it('finds every port the firewall settings open in the live fw4 ruleset', async () => {
     const e = await getExposure(conn);
-    // Images without nft (fw3) only list the settings.
-    if (!e.kernelChecked) return;
+    // Every CI image runs fw4 with LuCI, whose ACL lets the app list the ruleset.
+    expect(e.kernelChecked).toBe(true);
     expect(e.entries.filter((x) => x.origin === 'firewall' && x.state === 'config-only')).toEqual([]);
   });
 
@@ -31,7 +31,7 @@ describe('exposure on a real router', () => {
     try {
       const found = await waitFor(async () => {
         const e = await getExposure(conn);
-        return !e.kernelChecked || e.entries.some((x) => x.name === 'RL-Exposure' && x.state === 'consistent');
+        return e.entries.some((x) => x.name === 'RL-Exposure' && x.state === 'consistent');
       }, 30_000);
       expect(found).toBe(true);
     } finally {
