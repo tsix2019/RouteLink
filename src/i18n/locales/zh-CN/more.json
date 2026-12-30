@@ -493,7 +493,31 @@
       "rollback": "如果 90 秒内 app 连不回路由器，路由器会自动撤销这些改动。"
     },
     "fixed": "已修复，分数 {{before}} → {{after}}",
-    "rolledBack": "改动后 app 连不回路由器，改动已自动撤销。"
+    "rolledBack": "改动后 app 连不回路由器，改动已自动撤销。",
+    "exposure": {
+      "title": "对外开放",
+      "none": "没有对外开放的端口",
+      "router": "路由器本机",
+      "zone": "区域 {{zone}}",
+      "origin": {
+        "firewall": "防火墙",
+        "upnp": "UPnP",
+        "other": "其他程序"
+      },
+      "state": {
+        "config-only": "未生效",
+        "kernel-only": "配置里没有"
+      },
+      "restricted": "受限",
+      "footer": "未生效：配置里有，但正在生效的防火墙里没有。配置里没有：由其他程序添加。受限：只对部分来源或时段开放。点端口转发或规则可以编辑。",
+      "noKernel": "读不到正在生效的防火墙规则（路由器上没有 nft），这里只列出配置。",
+      "builtinHidden": "另有 {{n}} 条 OpenWrt 默认规则（DHCP 续租等）未列出。",
+      "revoke": "撤销",
+      "revokeTitle": "撤销 UPnP 映射 {{port}}？",
+      "revokeEffect": "{{device}} 会失去这个端口。miniupnpd 会重启，其余映射保留。",
+      "revokeAgain": "设备之后可能重新申请；要彻底禁止，请关闭 UPnP。",
+      "revoked": "已撤销 UPnP 映射"
+    }
   },
   "software": "服务与软件",
   "softwareHint": "服务、进程、软件包、计划任务、存储",

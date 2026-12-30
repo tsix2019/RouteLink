@@ -493,7 +493,31 @@
       "rollback": "If the app can't reach the router within 90 seconds, the router undoes these changes."
     },
     "fixed": "Fixed. Score {{before}} → {{after}}",
-    "rolledBack": "The app couldn't reach the router afterwards, so the changes were undone."
+    "rolledBack": "The app couldn't reach the router afterwards, so the changes were undone.",
+    "exposure": {
+      "title": "Open to the internet",
+      "none": "Nothing is open to the internet",
+      "router": "this router",
+      "zone": "zone {{zone}}",
+      "origin": {
+        "firewall": "Firewall",
+        "upnp": "UPnP",
+        "other": "Another program"
+      },
+      "state": {
+        "config-only": "Not active",
+        "kernel-only": "Not in settings"
+      },
+      "restricted": "Restricted",
+      "footer": "Not active: in the settings, but the live firewall doesn't have it. Not in settings: another program added it. Restricted: only some senders or times get in. Tap a port forward or rule to edit it.",
+      "noKernel": "The live firewall couldn't be read (no nft on this router), so only the settings are listed.",
+      "builtinHidden": "{{n}} OpenWrt default rule(s) (DHCP renewal and the like) aren't listed.",
+      "revoke": "Revoke",
+      "revokeTitle": "Revoke UPnP mapping {{port}}?",
+      "revokeEffect": "{{device}} loses this port. miniupnpd restarts and keeps the other mappings.",
+      "revokeAgain": "The device may ask for it again later; to stop that, turn UPnP off.",
+      "revoked": "UPnP mapping revoked"
+    }
   },
   "software": "Services & Software",
   "softwareHint": "Services, processes, packages, tasks, storage",
