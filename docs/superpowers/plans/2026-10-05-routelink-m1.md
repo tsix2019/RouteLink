@@ -390,7 +390,7 @@ git push -u origin main
 **验证**
 - 截图：`adb exec-out screencap -p > /tmp/t6.png`。
 - 用 Read 查看截图，应该能看到占位文字 "RouteLink"。
-- `du -sh /c/Users/tsix2/.gradle` 应该没有增长，新缓存都写在 `D:/.gradle-home`。
+- `du -sh "$USERPROFILE/.gradle"` 应该没有增长，新缓存都写在 `D:/.gradle-home`。
 
 **提交**：不需要（`android/` 已被 `.gitignore` 忽略）。
 

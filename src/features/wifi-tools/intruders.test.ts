@@ -44,7 +44,7 @@ const clients: Client[] = [
     wifi: onWifi('Home'),
     ap: { routerId: 'ap1', name: 'Kitchen', band: '5G', ssid: 'Home' },
   }),
-  client('Guest phone', 'AA:00:00:00:00:04', { ipv4: '192.168.2.5', wifi: onWifi('Home-Guest') }),
+  client('Guest phone', 'AA:00:00:00:00:04', { ipv4: '192.168.3.5', wifi: onWifi('Home-Guest') }),
   // On an AP that does not answer: the SSID it was last seen on.
   client('Camera', 'AA:00:00:00:00:05', {
     ipv4: '192.168.1.23',

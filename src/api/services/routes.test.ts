@@ -14,15 +14,15 @@ import {
 // iproute2 (ip-full / ip-tiny) output.
 const IP4 = `default via 192.168.1.1 dev eth1 proto static src 192.168.1.10 metric 10
 10.8.0.0/24 dev wg0 proto kernel scope link src 10.8.0.1
-172.16.10.0/24 via 192.168.2.2 dev br-lan proto static metric 5 onlink
-192.168.2.0/24 dev br-lan proto kernel scope link src 192.168.2.1 linkdown
+172.16.10.0/24 via 192.168.10.2 dev br-lan proto static metric 5 onlink
+192.168.10.0/24 dev br-lan proto kernel scope link src 192.168.10.1 linkdown
 blackhole 10.99.0.0/16 proto static
 default via 10.0.0.1 dev eth2 table 100 proto static
 default proto static metric 20
 	nexthop via 192.168.1.1 dev eth1 weight 1
 	nexthop via 192.168.3.1 dev eth3 weight 2
 local 127.0.0.1 dev lo table local proto kernel scope host src 127.0.0.1
-broadcast 192.168.2.255 dev br-lan table local proto kernel scope link src 192.168.2.1
+broadcast 192.168.10.255 dev br-lan table local proto kernel scope link src 192.168.10.1
 `;
 
 // busybox ip (Docker rootfs images).
@@ -55,7 +55,7 @@ describe('parseRoutes', () => {
       metric: 10,
       flags: [],
     });
-    expect(routes[2]).toMatchObject({ target: '172.16.10.0/24', via: '192.168.2.2', metric: 5, flags: ['onlink'] });
+    expect(routes[2]).toMatchObject({ target: '172.16.10.0/24', via: '192.168.10.2', metric: 5, flags: ['onlink'] });
     expect(routes[3]).toMatchObject({ scope: 'link', flags: ['linkdown'] });
     expect(routes[4]).toMatchObject({ type: 'blackhole', target: '10.99.0.0/16', proto: 'static' });
     expect(routes[5]).toMatchObject({ target: 'default', table: '100' });
@@ -132,7 +132,7 @@ const network = {
       '.index': 4,
       interface: 'lan',
       target: '172.16.10.0/24',
-      gateway: '192.168.2.2',
+      gateway: '192.168.10.2',
       metric: '5',
     },
     // Old style: separate netmask; a missing gateway means a device route.
@@ -167,7 +167,7 @@ describe('parseStaticRoutes', () => {
         family: 4,
         interface: 'lan',
         target: '172.16.10.0/24',
-        gateway: '192.168.2.2',
+        gateway: '192.168.10.2',
         metric: '5',
         disabled: false,
       },
@@ -226,7 +226,7 @@ describe('getRoutes', () => {
 
 const lan = {
   name: 'lan',
-  ipv4: [{ address: '192.168.2.1', mask: 24 }],
+  ipv4: [{ address: '192.168.10.1', mask: 24 }],
   ipv6: [{ address: 'fd00:8::1', mask: 64 }],
 } as NetInterface;
 const down = { name: 'vpn', ipv4: [], ipv6: [] } as unknown as NetInterface;
@@ -235,7 +235,7 @@ const input = (patch: Partial<StaticRouteInput> = {}): StaticRouteInput => ({
   family: 4,
   interface: 'lan',
   target: '172.16.10.0/24',
-  gateway: '192.168.2.2',
+  gateway: '192.168.10.2',
   metric: '',
   table: '',
   ...patch,
@@ -276,7 +276,7 @@ describe('static route changes', () => {
     family: 4,
     interface: 'lan',
     target: '172.16.10.0/24',
-    gateway: '192.168.2.2',
+    gateway: '192.168.10.2',
     metric: '5',
     disabled: false,
     ...patch,
@@ -290,7 +290,7 @@ describe('static route changes', () => {
         params: {
           config: 'network',
           type: 'route',
-          values: { interface: 'lan', target: '172.16.10.0/24', gateway: '192.168.2.2', metric: '5' },
+          values: { interface: 'lan', target: '172.16.10.0/24', gateway: '192.168.10.2', metric: '5' },
         },
       },
     ]);

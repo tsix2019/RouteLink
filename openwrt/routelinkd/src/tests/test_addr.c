@@ -53,7 +53,7 @@ static void cidr_sets(void)
 	T_EQ_U64(s.n, 2);
 	rl_ip_parse("192.168.1.77", &ip);
 	T_ASSERT(rl_cidr_set_contains(&s, &ip));
-	rl_ip_parse("192.168.2.1", &ip);
+	rl_ip_parse("192.168.10.1", &ip);
 	T_ASSERT(!rl_cidr_set_contains(&s, &ip));
 	rl_ip_parse("fd12:3456:789a:1::5", &ip);
 	T_ASSERT(rl_cidr_set_contains(&s, &ip));

@@ -15,7 +15,7 @@ const off = (patch: Partial<Privacy>): Privacy => ({ ...DEFAULT_PRIVACY, ...patc
 
 describe('masking', () => {
   it('keeps the manufacturer half of a MAC and the network half of a public address', () => {
-    expect(maskMac('3c:22:fb:61:0e:8d')).toBe('3C:22:FB:**:**:**');
+    expect(maskMac('3c:22:fb:00:0e:8d')).toBe('3C:22:FB:**:**:**');
     expect(maskIp('203.0.113.45')).toBe('203.0.*.*');
     expect(maskIp('2001:db8:1234:5678::1')).toBe('2001:db8:1234::*');
     expect(maskIp('192.168.8.101')).toBe('192.168.8.101');
@@ -31,9 +31,9 @@ describe('masking', () => {
 
 describe('what goes out', () => {
   it('masks by default, sends in full when masking is off, nothing when a kind is off', () => {
-    expect(macOut('3c:22:fb:61:0e:8d', DEFAULT_PRIVACY)).toBe('3C:22:FB:**:**:**');
-    expect(macOut('3c:22:fb:61:0e:8d', off({ mask: false }))).toBe('3C:22:FB:61:0E:8D');
-    expect(macOut('3c:22:fb:61:0e:8d', off({ macs: false }))).toBeUndefined();
+    expect(macOut('3c:22:fb:00:0e:8d', DEFAULT_PRIVACY)).toBe('3C:22:FB:**:**:**');
+    expect(macOut('3c:22:fb:00:0e:8d', off({ mask: false }))).toBe('3C:22:FB:00:0E:8D');
+    expect(macOut('3c:22:fb:00:0e:8d', off({ macs: false }))).toBeUndefined();
     expect(ipOut('203.0.113.45', DEFAULT_PRIVACY)).toBe('203.0.*.*');
     expect(ipOut('192.168.8.5', DEFAULT_PRIVACY)).toBe('192.168.8.5');
     expect(ipOut('192.168.8.5', off({ ips: false }))).toBeUndefined();
