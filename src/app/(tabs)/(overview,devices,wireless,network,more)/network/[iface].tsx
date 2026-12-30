@@ -114,8 +114,8 @@ export default function InterfaceScreen() {
           <GlassCard title={t('network:detail.trafficTitle')} icon="bolt">
             <InfoGrid
               items={[
-                { label: t('network:detail.received'), value: formatBytes(c.rx) },
-                { label: t('network:detail.sent'), value: formatBytes(c.tx) },
+                { label: t('network:detail.received'), value: c.rx === undefined ? undefined : formatBytes(c.rx) },
+                { label: t('network:detail.sent'), value: c.tx === undefined ? undefined : formatBytes(c.tx) },
                 {
                   label: t('network:detail.speed'),
                   value: c.speedMbps

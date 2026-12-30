@@ -57,6 +57,14 @@ it('reads device byte counters', async () => {
   expect(counters.eth1.speedMbps).toBe(10000);
 });
 
+it('leaves byte counters unset for a device without statistics', async () => {
+  const conn = new FixtureConnection().override('luci-rpc.getNetworkDevices', ok({ 'pppoe-wan': { up: true } }));
+  const counters = await getDeviceCounters(conn);
+  expect(counters['pppoe-wan']).toMatchObject({ up: true });
+  expect(counters['pppoe-wan'].rx).toBeUndefined();
+  expect(counters['pppoe-wan'].tx).toBeUndefined();
+});
+
 it('reconnects an interface with ifdown + ifup and rejects odd names', async () => {
   const conn = new FixtureConnection()
     .override('file.exec.sbin-ifdown-wan', ok({ code: 0 }))

@@ -177,7 +177,8 @@ export function useTraffic() {
       const tracker = trackerFor(key);
       if (conn.kind === 'demo') tracker.seed(demoRateHistory(59, intervalMs, Date.now()));
       const counters = (await getDeviceCounters(conn))[wanDevice ?? ''];
-      if (counters) tracker.push(Date.now(), counters.rx, counters.tx);
+      // No byte counters for the WAN device: no point, rather than a made-up 0 bit/s.
+      if (counters?.rx !== undefined && counters.tx !== undefined) tracker.push(Date.now(), counters.rx, counters.tx);
       return [...tracker.series]; // copy: the tracker mutates in place
     },
     { refetchInterval: intervalMs, enabled: !!wanDevice, staleTime: 0 },

@@ -135,7 +135,7 @@ describe('demo router: read services', () => {
     const before = (await getDeviceCounters(conn))['pppoe-wan'];
     clock.advance(2_000);
     const after = (await getDeviceCounters(conn))['pppoe-wan'];
-    expect(after.rx).toBeGreaterThan(before.rx);
+    expect(after.rx).toBeGreaterThan(before.rx!);
   });
 
   it('ports: the OpenWrt One’s 2.5G WAN and 1G LAN, with growing counters', async () => {
