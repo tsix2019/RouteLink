@@ -9,6 +9,7 @@ import { useActiveRouter } from '@/features/routers/ActiveRouterProvider';
 import { RouterSwitcherCapsule } from '@/features/routers/RouterSwitcherCapsule';
 import { useRebootConfirm } from '@/features/routers/useRebootConfirm';
 import { hasUpdate } from '@/features/update/check';
+import { useAgentStatus } from '@/hooks/agent-queries';
 import { useCapabilities } from '@/hooks/router-queries';
 import { useT } from '@/i18n';
 import { useRouters } from '@/state/routers';
@@ -34,6 +35,8 @@ export default function More() {
   const reboot = useRebootConfirm();
   const reset = useFactoryReset();
   const caps = useCapabilities();
+  // The timeline only exists with the plugin: without it the row is left out (design E).
+  const agentOk = useAgentStatus().data?.state === 'ok';
   const [query, setQuery] = useState('');
   const hasRouter = !!router;
   const results = searchDestinations(query, { hasRouter });
@@ -118,6 +121,16 @@ export default function More() {
                 onPress={() => open('/more/logs')}
                 testID="more-logs"
               />
+              {agentOk ? (
+                <ListRow
+                  title={t('timeline:title')}
+                  icon="calendar"
+                  chevron
+                  disabled={!hasRouter}
+                  onPress={() => open('/more/timeline')}
+                  testID="more-timeline"
+                />
+              ) : null}
               <ListRow
                 title={t('agent:title')}
                 icon="plugin"
