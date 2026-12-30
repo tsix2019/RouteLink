@@ -46,6 +46,35 @@ void rl_wanaddr_offer_prefix(rl_wanaddr_snap *s, const rl_ip *net, uint8_t len);
 bool rl_wanaddr_snap_empty(const rl_wanaddr_snap *s);
 bool rl_wanaddr_snap_eq(const rl_wanaddr_snap *a, const rl_wanaddr_snap *b);
 
+/* ---- deciding what is recorded ---- */
+
+typedef struct {
+	rl_wanaddr_snap last; /* the newest record (zero before the first) */
+	bool have_last;
+	int64_t up_at; /* the WAN's latest ifup, or the first look at the addresses; INT64_MIN before either */
+	bool held;     /* a change waits until held_until */
+	rl_wanaddr_snap pending;
+	int64_t held_ts, held_until;
+	rl_wanaddr_reason held_reason;
+} rl_wanaddr;
+
+void rl_wanaddr_init(rl_wanaddr *w);
+/* netifd's ifup of the WAN interface: changes seen in the next RL_WANADDR_SETTLE s come from a redial. */
+void rl_wanaddr_up(rl_wanaddr *w, int64_t now);
+/*
+ * The addresses netifd reports now (all zero while the WAN is down). A missing IPv4 or prefix keeps the last
+ * one. A change is held for RL_WANADDR_SETTLE s and recorded with the addresses at the end, at the time it
+ * was first seen; going back to the recorded addresses in that time drops it. True when rec holds a record to
+ * append.
+ */
+bool rl_wanaddr_observe(rl_wanaddr *w, const rl_wanaddr_snap *s, int64_t now, uint8_t rec[RL_SERIES_REC_SIZE]);
+/* The held change once its settle time is over. */
+bool rl_wanaddr_tick(rl_wanaddr *w, int64_t now, uint8_t rec[RL_SERIES_REC_SIZE]);
+/* The held change right away (the WAN went down, shutdown, another data directory). */
+bool rl_wanaddr_flush(rl_wanaddr *w, uint8_t rec[RL_SERIES_REC_SIZE]);
+/* Seconds until the held change is due (0 when it is), -1 when nothing is held. */
+int64_t rl_wanaddr_due_in(const rl_wanaddr *w, int64_t now);
+
 /* ---- records ---- */
 
 void rl_wanaddr_encode(uint8_t rec[RL_SERIES_REC_SIZE], int64_t ts, rl_wanaddr_reason reason, const rl_wanaddr_snap *s);

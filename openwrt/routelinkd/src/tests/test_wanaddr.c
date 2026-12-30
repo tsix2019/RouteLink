@@ -120,9 +120,98 @@ static void picking(void)
 	T_ASSERT(!rl_wanaddr_snap_eq(&s, &other));
 }
 
+static void first_record(void)
+{
+	rl_wanaddr w;
+	uint8_t rec[RL_SERIES_REC_SIZE];
+	char buf[160];
+	rl_wanaddr_init(&w);
+	rl_wanaddr_snap none = snap(NULL, NULL, 0);
+	T_ASSERT(!rl_wanaddr_observe(&w, &none, T0, rec)); /* the WAN is not up yet */
+	T_EQ_I64(rl_wanaddr_due_in(&w, T0), -1);
+	rl_wanaddr_snap a = snap("203.0.113.45", NULL, 0);
+	T_ASSERT(!rl_wanaddr_observe(&w, &a, T0 + 5, rec));
+	T_EQ_I64(rl_wanaddr_due_in(&w, T0 + 5), RL_WANADDR_SETTLE);
+	/* the prefix follows within the settle time: one record with both */
+	rl_wanaddr_snap ab = snap("203.0.113.45", "2001:db8:1::", 56);
+	T_ASSERT(!rl_wanaddr_observe(&w, &ab, T0 + 20, rec));
+	T_ASSERT(!rl_wanaddr_tick(&w, T0 + 5 + RL_WANADDR_SETTLE - 1, rec));
+	T_ASSERT(rl_wanaddr_tick(&w, T0 + 5 + RL_WANADDR_SETTLE, rec));
+	fmt(rec, buf, sizeof(buf));
+	T_EQ_STR(buf, "1700000005 initial 203.0.113.45 2001:db8:1::/56");
+	T_ASSERT(!rl_wanaddr_observe(&w, &ab, T0 + 200, rec)); /* unchanged */
+	T_EQ_I64(rl_wanaddr_due_in(&w, T0 + 200), -1);
+}
+
+/* A tracker whose last record holds 203.0.113.45 and 2001:db8:1::/56, first looked at T0. */
+static void seeded(rl_wanaddr *w)
+{
+	uint8_t rec[RL_SERIES_REC_SIZE];
+	rl_wanaddr_snap ab = snap("203.0.113.45", "2001:db8:1::", 56);
+	rl_wanaddr_init(w);
+	rl_wanaddr_observe(w, &ab, T0, rec);
+	T_ASSERT(rl_wanaddr_flush(w, rec));
+}
+
+static void reasons(void)
+{
+	rl_wanaddr w;
+	uint8_t rec[RL_SERIES_REC_SIZE];
+	char buf[160];
+	seeded(&w);
+	/* a redial: the IPv4 comes first, the prefix is missing for a while, then a new one arrives */
+	rl_wanaddr_up(&w, T0 + 1000);
+	rl_wanaddr_snap c = snap("198.51.100.7", NULL, 0);
+	T_ASSERT(!rl_wanaddr_observe(&w, &c, T0 + 1001, rec));
+	rl_wanaddr_snap cd = snap("198.51.100.7", "2001:db8:2::", 56);
+	T_ASSERT(!rl_wanaddr_observe(&w, &cd, T0 + 1010, rec));
+	T_ASSERT(rl_wanaddr_observe(&w, &cd, T0 + 1001 + RL_WANADDR_SETTLE, rec));
+	fmt(rec, buf, sizeof(buf));
+	T_EQ_STR(buf, "1700001001 redial 198.51.100.7 2001:db8:2::/56");
+	/* the prefix goes missing (DHCPv6 not back yet): not a change */
+	T_ASSERT(!rl_wanaddr_observe(&w, &c, T0 + 2000, rec));
+	T_EQ_I64(rl_wanaddr_due_in(&w, T0 + 2000), -1);
+	/* the IPv4 goes missing (only IPv6 is back): not a change either */
+	rl_wanaddr_snap d = snap(NULL, "2001:db8:2::", 56);
+	T_ASSERT(!rl_wanaddr_observe(&w, &d, T0 + 2100, rec));
+	T_EQ_I64(rl_wanaddr_due_in(&w, T0 + 2100), -1);
+	/* a new prefix hours after the WAN came up */
+	rl_wanaddr_snap ce = snap("198.51.100.7", "2001:db8:3::", 56);
+	T_ASSERT(!rl_wanaddr_observe(&w, &ce, T0 + 9000, rec));
+	T_ASSERT(rl_wanaddr_tick(&w, T0 + 9000 + RL_WANADDR_SETTLE, rec));
+	fmt(rec, buf, sizeof(buf));
+	T_EQ_STR(buf, "1700009000 changed 198.51.100.7 2001:db8:3::/56");
+}
+
+static void flaps_and_downs(void)
+{
+	rl_wanaddr w;
+	uint8_t rec[RL_SERIES_REC_SIZE];
+	char buf[160];
+	seeded(&w);
+	rl_wanaddr_snap ab = snap("203.0.113.45", "2001:db8:1::", 56);
+	rl_wanaddr_snap c = snap("198.51.100.7", "2001:db8:1::", 56);
+	T_ASSERT(!rl_wanaddr_observe(&w, &c, T0 + 500, rec));
+	/* back to the recorded addresses within the settle time: nothing is written */
+	T_ASSERT(!rl_wanaddr_observe(&w, &ab, T0 + 510, rec));
+	T_EQ_I64(rl_wanaddr_due_in(&w, T0 + 510), -1);
+	T_ASSERT(!rl_wanaddr_tick(&w, T0 + 600, rec));
+	/* a change still settling when the WAN goes down is written at once */
+	T_ASSERT(!rl_wanaddr_observe(&w, &c, T0 + 700, rec));
+	T_EQ_I64(rl_wanaddr_due_in(&w, T0 + 700 + RL_WANADDR_SETTLE + 5), 0);
+	T_ASSERT(rl_wanaddr_flush(&w, rec));
+	fmt(rec, buf, sizeof(buf));
+	T_EQ_STR(buf, "1700000700 changed 198.51.100.7 2001:db8:1::/56");
+	T_ASSERT(!rl_wanaddr_flush(&w, rec));
+	T_EQ_I64(rl_wanaddr_due_in(&w, T0 + 800), -1);
+}
+
 int main(void)
 {
 	T_RUN(record_format);
 	T_RUN(picking);
+	T_RUN(first_record);
+	T_RUN(reasons);
+	T_RUN(flaps_and_downs);
 	T_DONE();
 }

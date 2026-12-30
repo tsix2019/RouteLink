@@ -96,3 +96,80 @@ void rl_wanaddr_format(const rl_wanaddr_snap *s, char v4[RL_IP_STRLEN], char pre
 		snprintf(prefix, RL_WANADDR_PREFIX_STRLEN, "%s/%u", net, (unsigned)s->plen);
 	}
 }
+
+/* ---- deciding what is recorded ---- */
+
+#define UP_UNKNOWN INT64_MIN
+
+void rl_wanaddr_init(rl_wanaddr *w)
+{
+	memset(w, 0, sizeof(*w));
+	w->up_at = UP_UNKNOWN;
+}
+
+void rl_wanaddr_up(rl_wanaddr *w, int64_t now)
+{
+	w->up_at = now;
+}
+
+/* s with its missing parts taken from the last record (they are often missing for a while during a redial). */
+static void merge(const rl_wanaddr *w, const rl_wanaddr_snap *s, rl_wanaddr_snap *out)
+{
+	*out = *s;
+	if (!w->have_last)
+		return;
+	if (!has_v4(out))
+		memcpy(out->v4, w->last.v4, 4);
+	if (!out->plen) {
+		out->plen = w->last.plen;
+		memcpy(out->prefix, w->last.prefix, 16);
+	}
+}
+
+bool rl_wanaddr_observe(rl_wanaddr *w, const rl_wanaddr_snap *s, int64_t now, uint8_t rec[REC])
+{
+	if (!rl_wanaddr_snap_empty(s)) {
+		rl_wanaddr_snap m;
+		if (w->up_at == UP_UNKNOWN)
+			w->up_at = now; /* the daemon just started: what changed meanwhile most likely came with a redial */
+		merge(w, s, &m);
+		bool same = w->have_last && rl_wanaddr_snap_eq(&m, &w->last);
+		if (w->held) {
+			w->pending = m;
+			if (same)
+				w->held = false; /* back to the recorded addresses */
+		} else if (!same) {
+			w->held = true;
+			w->pending = m;
+			w->held_ts = now;
+			w->held_until = now + RL_WANADDR_SETTLE;
+			w->held_reason = !w->have_last                         ? RL_WANADDR_INITIAL
+					 : now - w->up_at <= RL_WANADDR_SETTLE ? RL_WANADDR_REDIAL
+										: RL_WANADDR_CHANGED;
+		}
+	}
+	return rl_wanaddr_tick(w, now, rec);
+}
+
+bool rl_wanaddr_tick(rl_wanaddr *w, int64_t now, uint8_t rec[REC])
+{
+	return w->held && now >= w->held_until && rl_wanaddr_flush(w, rec);
+}
+
+bool rl_wanaddr_flush(rl_wanaddr *w, uint8_t rec[REC])
+{
+	if (!w->held)
+		return false;
+	rl_wanaddr_encode(rec, w->held_ts, w->held_reason, &w->pending);
+	w->last = w->pending;
+	w->have_last = true;
+	w->held = false;
+	return true;
+}
+
+int64_t rl_wanaddr_due_in(const rl_wanaddr *w, int64_t now)
+{
+	if (!w->held)
+		return -1;
+	return w->held_until > now ? w->held_until - now : 0;
+}
