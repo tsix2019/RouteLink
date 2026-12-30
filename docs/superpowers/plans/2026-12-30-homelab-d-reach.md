@@ -3297,4 +3297,12 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 
 | 项目 | 结论 |
 |---|---|
-| | |
+| 路由器上能执行的命令 | 对照 openwrt/luci 的 ACL 复核：rpcd / cgi-io 按程序路径或完整命令行放行 `file exec`。默认放行 `/bin/ping`、`/usr/bin/nslookup`、`/bin/traceroute`，**不放行** `/bin/grep`、`/usr/bin/curl`、`/bin/uclient-fetch`。§0.1、§0.2 和 `httpProbe` 注释里"root 能跑"的说法不对：默认路由器上原始连接表读不到（退回 LuCI 连接列表，回包"未知"），HTTPS 检查不运行（只看 ping）。降级路径都有测试，不会因此判成 `bad`。演示路由器按"已放行"模拟，能看到完整结果。 |
+| HTTPS 检查 | 路由器缺 TLS 库（uclient-fetch 报 "SSL support not available"）或缺 CA 文件（curl 退出码 77）按"没检查"处理；TLS 握手失败只判 `warn`（对端在 TCP 层有回应），不判"连不上"。 |
+| MAC 过滤 | 只按设备所在的 SSID 判断：`deny` 命中总算；`allow` 列表没有它，只在它所在的 SSID 上算；SSID 未知（通常是离线设备）时，只有每个 SSID 都拒绝它才算。跳过已禁用的 SSID，同名 SSID 去重。 |
+| 代理节点超时 | 改 §0.6：只有这台设备访问该域名的连接确实走这个节点时才判 `bad`；看不到连接（SSR Plus / Passwall 没有 `connectionsFor`，或 OpenClash 当前没有连接）时只判 `warn`（`nodeTimeoutMaybe`）。 |
+| NXDOMAIN 文案 | dnsmasq 类过滤（adblock、`local=/x/`）也回 NXDOMAIN，文案改为"不存在，或网络上的过滤器回答它不存在"。 |
+| 分享文本 | 不带其他设备的 DNS 记录（会带出它们的名字或 MAC 和查询内容），只在页面上显示。 |
+| 结果页 | 结果卡片标明检查的设备和域名；检查出错时有单独的失败标题；插件状态刷新（存储、提交时间变化）不再触发重跑。 |
+| 性能 | 连接表的读取接在 DNS 之后、与代理和出口探测并行，不再等 ping 和 HTTPS 检查结束。 |
+| 演示 / 真机 | 只跑了单元、组件和演示契约测试；没有在真路由器或模拟器上看过（第 2 步未做）。 |
