@@ -41,6 +41,14 @@ export function DiagnosticsSection() {
         testID="network-diag-tools"
       />
       <ListRow
+        title={t('diagnostics:entries.reach')}
+        subtitle={t('diagnostics:entries.reachHint')}
+        icon="globe"
+        chevron
+        onPress={() => nav.push('/network/diagnostics/reach')}
+        testID="network-reach"
+      />
+      <ListRow
         title={t('diagnostics:entries.latency')}
         subtitle={latencyHint}
         icon="timer"

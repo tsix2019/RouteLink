@@ -106,6 +106,14 @@ export const DESTINATIONS: Destination[] = [
     ...R,
   },
   {
+    title: 'diagnostics:entries.reach',
+    icon: 'globe',
+    path: '/network/diagnostics/reach',
+    section: 'tabs.network',
+    keywords: ['dns', 'website', '网站', '打不开'],
+    ...R,
+  },
+  {
     title: 'diagnostics:entries.latency',
     icon: 'timer',
     path: '/network/diagnostics/latency',
