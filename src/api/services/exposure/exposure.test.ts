@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { FixtureConnection, ok } from '../../../../test/fixture-connection';
 import type { UciSection } from '../../uci';
 import { parseFirewall } from '../firewall';
-import { configExposure, getExposure, type ExposureEntry } from './index';
+import { configExposure, getExposure, mergeExposure, type ConfigItem, type ExposureEntry } from './index';
 
 const RULESET = readFileSync(join(__dirname, '../../../../test/fixtures/handmade/nft-ruleset-fw4.json'), 'utf8');
 const LEASE_FILE = '/var/run/miniupnpd.leases';
@@ -85,6 +85,42 @@ describe('configExposure', () => {
       'forward tcp 1-65535→192.0.2.60:1-65535 [dmz]',
       'forward udp 1-65535→192.0.2.60:1-65535 [dmz]',
       'forward tcp 8081→router:80 [web]',
+    ]);
+  });
+});
+
+describe('mergeExposure', () => {
+  const item = (section: string, restricted: boolean): ConfigItem => ({
+    kind: 'rule',
+    proto: 'tcp',
+    extPort: '443',
+    target: 'router',
+    intPort: '443',
+    restricted,
+    section,
+  });
+
+  it('counts a port as open when one of two settings that open it is unrestricted', () => {
+    const [e] = mergeExposure([item('limited', true), item('open', false)], [], []);
+    expect(e).toMatchObject({ restricted: false, section: 'limited', state: 'config-only' });
+    expect(mergeExposure([item('a', true), item('b', true)], [], null)[0]).toMatchObject({ restricted: true, state: 'unchecked' });
+  });
+
+  it('attaches a lease to the live UPnP rule it names, and lists a rule nothing names as not in settings', () => {
+    const lease = { ref: { via: 'luci' as const, token: 1 }, proto: 'udp' as const, extPort: 3074, ip: '192.0.2.30', intPort: 3074, description: 'Console' };
+    const live = (extPort: string, target: string) => ({
+      kind: 'upnp' as const,
+      proto: 'udp' as const,
+      extPort,
+      target,
+      intPort: extPort,
+      restricted: false,
+      origin: 'upnp' as const,
+    });
+    const entries = mergeExposure([], [lease], [live('3074', '192.0.2.30'), live('3075', '192.0.2.31')]);
+    expect(entries.map((e) => `${e.state} ${e.extPort} ${e.lease ? 'lease' : '-'} ${e.name ?? ''}`)).toEqual([
+      'kernel-only 3075 - ',
+      'consistent 3074 lease Console',
     ]);
   });
 });

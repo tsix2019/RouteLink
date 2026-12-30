@@ -14,6 +14,9 @@ import { useToast } from '@/ui/Toast';
 
 import { editHref, entryTarget, entryTitle, visibleEntries } from './exposure-view';
 
+/** "UDP 3074". */
+const portLabel = (e: ExposureEntry) => `${e.proto.toUpperCase()} ${e.extPort}`;
+
 /**
  * The security checkup's "Open to the internet" section: every way in from the internet with where it
  * comes from and whether settings and live firewall agree. Port forwards and rules open their editor;
@@ -52,7 +55,7 @@ export function ExposureSection({ exposure }: { exposure: Exposure }) {
 
   const row = (e: ExposureEntry) => {
     const href = editHref(e);
-    const flagged = e.state === 'config-only' || e.state === 'kernel-only';
+    const flagged = e.state === 'config-only' || e.state === 'kernel-only' ? e.state : null;
     return (
       <ListRow
         key={e.key}
@@ -61,9 +64,7 @@ export function ExposureSection({ exposure }: { exposure: Exposure }) {
         badges={
           flagged || e.restricted ? (
             <>
-              {e.state === 'config-only' || e.state === 'kernel-only' ? (
-                <Badge label={t(`more:security.exposure.state.${e.state}`)} tone="warning" />
-              ) : null}
+              {flagged ? <Badge label={t(`more:security.exposure.state.${flagged}`)} tone="warning" /> : null}
               {e.restricted ? <Badge label={t('more:security.exposure.restricted')} /> : null}
             </>
           ) : undefined
@@ -73,6 +74,7 @@ export function ExposureSection({ exposure }: { exposure: Exposure }) {
             <GlassButton
               compact
               label={t('more:security.exposure.revoke')}
+              accessibilityLabel={t('more:security.exposure.revokeLabel', { port: portLabel(e) })}
               disabled={revoke.isPending}
               onPress={() => setPending(e)}
               testID={`exposure-revoke-${e.key}`}
@@ -97,7 +99,7 @@ export function ExposureSection({ exposure }: { exposure: Exposure }) {
         disruptive
         title={
           pending
-            ? t('more:security.exposure.revokeTitle', { port: `${pending.proto.toUpperCase()} ${pending.extPort}` })
+            ? t('more:security.exposure.revokeTitle', { port: portLabel(pending) })
             : ''
         }
         consequences={

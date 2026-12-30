@@ -89,13 +89,6 @@ export function exposingRules(fw: Firewall): { rule: TrafficRule; ports: number[
 export const serviceLabel = (port: number) => `${SENSITIVE[port]} (${port})`;
 
 /** dropbear instances that are on and accept passwords (its defaults: PasswordAuth and RootPasswordAuth on). */
-/**
- * Ways in the live firewall has and the settings don't: another program added them. UPnP mappings
- * without a lease file entry and OpenWrt's defaults are left out.
- */
-export const unmanagedEntries = (e: Exposure): ExposureEntry[] =>
-  e.entries.filter((x) => x.state === 'kernel-only' && x.origin !== 'upnp' && !x.builtin);
-
 export const passwordSshServers = (dropbear: UciSection[]) =>
   dropbear.filter(
     (d) =>
@@ -105,6 +98,13 @@ export const passwordSshServers = (dropbear: UciSection[]) =>
       d.PasswordAuth !== '0' &&
       d.RootPasswordAuth !== 'off',
   );
+
+/**
+ * Ways in the live firewall has and the settings don't: another program added them. UPnP mappings
+ * without a lease file entry and OpenWrt's defaults are left out.
+ */
+export const unmanagedEntries = (e: Exposure): ExposureEntry[] =>
+  e.entries.filter((x) => x.state === 'kernel-only' && x.origin !== 'upnp' && !x.builtin);
 
 const LEVEL_COST: Record<FindingLevel, number> = { danger: 30, warn: 10, info: 0 };
 const LEVEL_ORDER: Record<FindingLevel, number> = { danger: 0, warn: 1, info: 2 };

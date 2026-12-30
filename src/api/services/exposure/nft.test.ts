@@ -150,6 +150,20 @@ describe('parseNftExposure', () => {
       );
     });
 
+    it('reads a WAN device fw4 names with a wildcard (eth*) as a prefix', () => {
+      const r = parseNftExposure(
+        withOther(
+          [
+            [iif('eth1'), dport('tcp', 8081), dnat('192.0.2.21', 8081)],
+            [iif('br-lan'), dport('udp', 53), dnat('192.0.2.2', 5353)],
+          ],
+          [{ chain: 'dstnat', expr: [iif(['eth*', 'wwan0']), { jump: { target: 'dstnat_wan' } }] }],
+        ),
+        ['wan'],
+      );
+      expect(brief(r.items)).toEqual(['other forward tcp 8081→192.0.2.21:8081']);
+    });
+
     it('keeps an interface-matched DNAT when fw4 shows no WAN device', () => {
       const r = parseNftExposure(withOther([[iif('br-lan'), dport('udp', 53), dnat('192.0.2.2', 5353)]], []), ['wan']);
       expect(brief(r.items)).toEqual(['other forward udp 53→192.0.2.2:5353']);

@@ -1,7 +1,7 @@
 import type { RouterConnection } from '../connection/types';
 import type { UbusCall, UbusResult } from '../ubus/types';
 import { stageAndApply, type ApplyOptions, type ApplyOutcome, type UciSection } from '../uci';
-import { getExposure, type Exposure } from './exposure';
+import { getExposure, upnpSectionOn, type Exposure } from './exposure';
 import { parseFirewall, type Firewall } from './firewall';
 import { serviceAction } from './services';
 import { getTimeSettings, syncRouterClock } from './system-settings';
@@ -29,8 +29,6 @@ export interface AuditSnapshot {
 const sections = (r: UbusResult): UciSection[] | null =>
   r.ok ? Object.values((r.data as { values?: Record<string, UciSection> }).values ?? {}) : null;
 
-const upnpOn = (s: UciSection) => s['.type'] === 'upnpd' && s.enabled === '1';
-
 /** Read-only: firewall, Wi-Fi, SSH and UPnP config, what is open to the internet, the release and the clock. */
 export async function getAuditSnapshot(conn: RouterConnection): Promise<AuditSnapshot> {
   const [board, firewall, dropbear, upnpd] = await conn.batch([
@@ -55,8 +53,8 @@ export async function getAuditSnapshot(conn: RouterConnection): Promise<AuditSna
     firewall: parsedFirewall,
     networks: radios.flatMap((r) => r.networks),
     dropbear: sections(dropbear),
-    upnp: upnp ? upnp.some(upnpOn) : null,
-    upnpSections: (upnp ?? []).filter(upnpOn).map((s) => s['.name']),
+    upnp: upnp ? upnp.some(upnpSectionOn) : null,
+    upnpSections: (upnp ?? []).filter(upnpSectionOn).map((s) => s['.name']),
     clockOffsetSec: time ? time.offsetSec : null,
     ntp: time ? { section: time.ntpSection, enabled: time.ntp } : null,
     exposure,

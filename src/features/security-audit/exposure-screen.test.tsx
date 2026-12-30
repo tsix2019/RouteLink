@@ -65,6 +65,8 @@ it('lists the ways in and opens the port forward editor', async () => {
 it('revokes the UPnP mapping after confirming', async () => {
   await render(wrap(<SecurityCheckup />));
   await waitFor(() => expect(screen.getByTestId(/^exposure-revoke-/)).toBeTruthy());
+  // Screen readers hear which mapping each button revokes.
+  expect(screen.getByLabelText('Revoke UPnP mapping UDP 3074')).toBeTruthy();
   await fireEvent.press(screen.getByTestId(/^exposure-revoke-/));
   expect(screen.getByText('Revoke UPnP mapping UDP 3074?')).toBeTruthy();
   expect(screen.getByText(/ask for it again/)).toBeTruthy();

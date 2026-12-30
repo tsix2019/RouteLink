@@ -192,6 +192,17 @@ function emit(out: KernelItem[], e: Emit) {
   }
 }
 
+/** Interface names as nft matches them: a trailing `*` is a prefix ("eth*"), on either side. */
+function sameDevice(a: string, b: string): boolean {
+  const pa = a.endsWith('*') ? a.slice(0, -1) : null;
+  const pb = b.endsWith('*') ? b.slice(0, -1) : null;
+  if (pa !== null && pb !== null) return pa.startsWith(pb) || pb.startsWith(pa);
+  if (pa !== null) return b.startsWith(pa);
+  if (pb !== null) return a.startsWith(pb);
+  return a === b;
+}
+const fromWanDevice = (t: Table, name: string) => [...t.wanDevices].some((d) => sameDevice(d, name));
+
 function walk(t: Table, chain: string, hook: Hook, inherited: Conditions, path: string[], out: KernelItem[]) {
   if (path.includes(chain) || path.length > MAX_DEPTH) return;
   // fw4's hook chains dispatch to the zone chains (walked on their own) and hold the rules for src '*'.
@@ -216,7 +227,7 @@ function walk(t: Table, chain: string, hook: Hook, inherited: Conditions, path: 
     }
     if (verdict.kind === 'dnat') {
       // Another program's DNAT that only matches LAN interfaces (a DNS hijack) is not a way in from the WAN.
-      if (t.origin === 'other' && c.ifaces && t.wanDevices.size && !c.ifaces.some((n) => t.wanDevices.has(n))) continue;
+      if (t.origin === 'other' && c.ifaces && t.wanDevices.size && !c.ifaces.some((n) => fromWanDevice(t, n))) continue;
       if (hook === 'dstnat') emit(out, { ...base, targets: [verdict.addr], intPort: verdict.port });
       continue;
     }

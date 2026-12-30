@@ -32,6 +32,9 @@ export interface UpnpLease {
 
 const validPort = (n: number) => Number.isInteger(n) && n >= 1 && n <= 65535;
 
+/** An upnpd section that turns miniupnpd on. */
+export const upnpSectionOn = (s: UciSection) => s['.type'] === 'upnpd' && s.enabled === '1';
+
 /** upnpd's `upnp_lease_file`, or the package default. */
 export function upnpLeaseFile(upnpd: UciSection[]): string {
   const v = upnpd.find((s) => s['.type'] === 'upnpd')?.upnp_lease_file;

@@ -16,7 +16,7 @@ import {
   type ExposureState,
   type KernelItem,
 } from './types';
-import { getUpnpLeases, type UpnpLease } from './upnp';
+import { getUpnpLeases, upnpSectionOn, type UpnpLease } from './upnp';
 
 export * from './types';
 export * from './upnp';
@@ -139,8 +139,13 @@ export function mergeExposure(config: ConfigItem[], leases: UpnpLease[], kernel:
   const entries = new Map<string, ExposureEntry>();
   const add = (item: ExposureItem, origin: ExposureOrigin, extra: Partial<ExposureEntry>) => {
     const key = exposureKey(item);
-    if (entries.has(key)) return;
     const k = live.get(key);
+    const seen = entries.get(key);
+    // Two settings open the same port: one unrestricted copy makes it open (as dedupe in nft.ts).
+    if (seen) {
+      seen.restricted &&= item.restricted || (k?.restricted ?? false);
+      return;
+    }
     const name = item.name ?? k?.name;
     entries.set(key, {
       ...item,
@@ -205,7 +210,7 @@ export async function getExposure(conn: RouterConnection, known: ExposureInputs 
           .then((v) => Object.values(v))
           .catch(() => null),
   ]);
-  const upnpEnabled = !!upnpd?.some((s) => s['.type'] === 'upnpd' && s.enabled === '1');
+  const upnpEnabled = !!upnpd?.some(upnpSectionOn);
   const [ruleset, leases] = await Promise.all([
     readNftRuleset(conn),
     upnpEnabled && upnpd ? getUpnpLeases(conn, upnpd).catch(() => []) : Promise.resolve([]),
