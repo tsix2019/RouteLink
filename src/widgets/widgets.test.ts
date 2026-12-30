@@ -128,6 +128,25 @@ describe('reading the router for the widgets', () => {
     expect(data.wanIp).toMatch(/^\d+\.\d+\.\d+\.\d+$/);
   });
 
+  it('gives no WAN rate when the router has no byte counters for the WAN device', async () => {
+    let clock = 1_800_000_000_000;
+    const conn = new DemoConnection(2026, () => clock, 0);
+    const call = conn.call.bind(conn);
+    jest.spyOn(conn, 'call').mockImplementation(async (object, method, params, options) => {
+      const r = await call<Record<string, object>>(object, method, params, options);
+      if (object !== 'luci-rpc' || method !== 'getNetworkDevices') return r as never;
+      return Object.fromEntries(Object.entries(r).map(([name, d]) => [name, { ...d, stats: {} }])) as never;
+    });
+    const sleep = jest.fn(async (ms: number) => {
+      clock += ms;
+    });
+    const data = await readWidgetData(conn, 'Demo', sleep, () => clock);
+    expect(data.online).toBe(true);
+    expect(data.rxBps).toBeUndefined();
+    expect(data.txBps).toBeUndefined();
+    expect(sleep).not.toHaveBeenCalled();
+  });
+
   it('calls a router that does not answer offline, and lets other failures through', async () => {
     const failing = (error: Error): RouterConnection => {
       const fail = () => Promise.reject(error);

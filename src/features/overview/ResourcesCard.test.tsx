@@ -65,6 +65,14 @@ it('falls back to the system snapshot before the first poll', async () => {
   expect(screen.getByLabelText(/^Load 0\.42,/)).toBeTruthy();
 });
 
+it('shows a dash, not 0, for memory and load the router did not report', async () => {
+  const bare = parseSystem({}, {});
+  const blind: ResourcePoint = { t: 0, cpu: 0.2, cores: [], memory: null };
+  await render(<ResourcesView system={bare} history={{ series: [blind], latest: blind, cpuAvailable: false }} />);
+  expect(screen.getByLabelText('Memory —')).toBeTruthy();
+  expect(screen.getByLabelText('Load —')).toBeTruthy();
+});
+
 it('shows a skeleton without system data', async () => {
   await render(<ResourcesView history={{ series: [], cpuAvailable: null }} />);
   expect(screen.queryByTestId('card-resources')).toBeNull();

@@ -4,7 +4,7 @@ import { StyleSheet } from 'react-native';
 
 import { isAvailable } from '@/api/capabilities';
 import { pickWan } from '@/api/services/network';
-import { loadRatio } from '@/api/services/system';
+import { loadRatio, memoryShare } from '@/api/services/system';
 import { LiveMonitorButton, LiveMonitorNotice } from '@/features/live/LiveMonitor';
 import { NetworkCheckCard } from '@/features/network-check/NetworkCheckCard';
 import { DevicesCard, ResourcesCard, SystemCard, TrafficCard, WanCard } from '@/features/overview/cards';
@@ -81,7 +81,7 @@ export default function Overview() {
       rxBps: latest?.rxBps,
       txBps: latest?.txBps,
       cpu: loadRatio(s) ?? undefined,
-      memory: s.memory.total ? s.memory.used / s.memory.total : undefined,
+      memory: memoryShare(s),
       temperature: typeof temperature.data === 'number' ? temperature.data : undefined,
       uptimeSec: s.uptimeSec,
       wanUp: wan?.up,

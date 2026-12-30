@@ -24,7 +24,8 @@ export interface AgentStation {
   mac: string;
   ifname: string;
   freq: number;
-  signal: number;
+  /** dBm; unset when the driver reports none. */
+  signal?: number;
   signalAvg?: number;
   noise?: number;
   inactiveMs: number;
@@ -125,8 +126,8 @@ export function parseStations(raw: unknown): AgentStations {
         mac: mac(s.mac),
         ifname: str(s.ifname),
         freq: num(s.freq),
-        // Left out when the driver does not report it: the average, else 0 like iwinfo's assoclist.
-        signal: maybe(s.signal) ?? maybe(s.signal_avg) ?? 0,
+        // Left out when the driver does not report it: the average, else unknown.
+        signal: maybe(s.signal) ?? maybe(s.signal_avg),
         signalAvg: maybe(s.signal_avg),
         noise: maybe(s.noise),
         inactiveMs: num(s.inactive_ms),

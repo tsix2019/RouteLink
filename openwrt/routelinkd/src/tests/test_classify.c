@@ -7,11 +7,11 @@ static rl_netview nv;
 static void setup(void)
 {
 	rl_cidr_set_add_str(&nv.local, "192.168.1.0/24");
-	rl_cidr_set_add_str(&nv.local, "192.168.2.0/24"); /* guest */
+	rl_cidr_set_add_str(&nv.local, "192.168.3.0/24"); /* guest */
 	rl_cidr_set_add_str(&nv.local, "fd00:1::/64");
 	rl_cidr_set_add_str(&nv.local, "2001:db8:1::/64"); /* delegated prefix on the LAN */
 	rl_cidr_set_add_str(&nv.router_addrs, "192.168.1.1");
-	rl_cidr_set_add_str(&nv.router_addrs, "192.168.2.1");
+	rl_cidr_set_add_str(&nv.router_addrs, "192.168.3.1");
 	rl_cidr_set_add_str(&nv.router_addrs, "100.64.0.2"); /* WAN */
 	rl_cidr_set_add_str(&nv.router_addrs, "fd00:1::1");
 	rl_cidr_set_add_str(&nv.router_addrs, "2001:db8:ff::2"); /* WAN v6 */
@@ -63,10 +63,10 @@ static void inbound_port_forward(void)
 
 static void lan_between_devices(void)
 {
-	rl_ct_sample s = ct("192.168.2.30", "192.168.1.20", "192.168.1.20", "192.168.2.30");
+	rl_ct_sample s = ct("192.168.3.30", "192.168.1.20", "192.168.1.20", "192.168.3.30");
 	rl_attribution a = rl_classify(&nv, &s);
 	rl_ip x, y;
-	rl_ip_parse("192.168.2.30", &x);
+	rl_ip_parse("192.168.3.30", &x);
 	rl_ip_parse("192.168.1.20", &y);
 	T_EQ_I64(a.n, 2);
 	T_ASSERT(rl_ip_eq(&a.a[0].client, &x) && a.a[0].client_is_orig && a.a[0].cls == RL_CLASS_LAN);

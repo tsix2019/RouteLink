@@ -132,7 +132,7 @@ export default function AddRouter() {
         visible={askRange}
         title={t('routers:discovery.rangeTitle')}
         initialValue={discovery.range ?? ''}
-        placeholder="192.168.5.0/24"
+        placeholder="192.168.10.0/24"
         hint={t('routers:discovery.rangeHint')}
         confirmLabel={t('routers:discovery.scan')}
         inputProps={{ autoCapitalize: 'none', autoCorrect: false, keyboardType: 'numbers-and-punctuation' }}

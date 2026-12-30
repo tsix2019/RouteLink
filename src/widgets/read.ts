@@ -2,7 +2,7 @@ import type { RouterConnection } from '@/api/connection/types';
 import { isConnectivityError } from '@/api/http/errors';
 import { getClients, type Client } from '@/api/services/clients';
 import { getDeviceCounters, getInterfaces, pickWan } from '@/api/services/network';
-import { getSystem, getTemperature, loadRatio } from '@/api/services/system';
+import { getSystem, getTemperature, loadRatio, memoryShare } from '@/api/services/system';
 
 import { DEVICE_NAMES, type WidgetData } from './data';
 
@@ -55,11 +55,12 @@ export async function readWidgetData(
   const wan = interfaces ? pickWan(interfaces) : undefined;
   let rates: Pick<WidgetData, 'rxBps' | 'txBps'> = {};
   const before = wan?.device ? counters?.[wan.device] : undefined;
-  if (wan?.device && before) {
+  // No byte counters for the WAN device: no rate, rather than a made-up 0 bit/s.
+  if (wan?.device && before?.rx !== undefined && before.tx !== undefined) {
     await sleep(SAMPLE_MS);
     const after = (await optional(getDeviceCounters(conn)))?.[wan.device];
     const dt = (now() - first) / 1000;
-    if (after && dt > 0 && after.rx >= before.rx && after.tx >= before.tx) {
+    if (after?.rx !== undefined && after.tx !== undefined && dt > 0 && after.rx >= before.rx && after.tx >= before.tx) {
       rates = { rxBps: ((after.rx - before.rx) * 8) / dt, txBps: ((after.tx - before.tx) * 8) / dt };
     }
   }
@@ -69,7 +70,7 @@ export async function readWidgetData(
     ...(clients ? deviceSummary(clients) : {}),
     ...rates,
     cpu: loadRatio(system) ?? undefined,
-    memory: system.memory.total ? system.memory.used / system.memory.total : undefined,
+    memory: memoryShare(system),
     temperature: temperature ?? undefined,
     uptimeSec: system.uptimeSec,
     wanUp: wan?.up,

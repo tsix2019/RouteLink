@@ -9,7 +9,7 @@ describe('system', () => {
   it('reads board, release, memory and load', async () => {
     const s = await getSystem(conn);
     expect(s.firmware).toMatch(/\d+\.\d+/);
-    expect(s.memory.total).toBeGreaterThan(0);
+    expect(s.memory?.total).toBeGreaterThan(0);
     expect(s.cpuCores ?? 1).toBeGreaterThanOrEqual(1);
     expect(s.uptimeSec).toBeGreaterThan(0);
   });

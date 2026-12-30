@@ -44,13 +44,13 @@ export function ResourcesView({
   const { series, cpuAvailable } = history;
   const latest = history.latest;
   // Until the first poll, show what the snapshot already knows.
-  const memUsed = latest?.memUsed ?? system.memory.used;
-  const memTotal = latest?.memTotal ?? system.memory.total;
+  const memUsed = latest?.memUsed ?? system.memory?.used;
+  const memTotal = latest?.memTotal ?? system.memory?.total;
   const load = latest?.load ?? system.load;
   const cores = system.cpuCores;
 
   const cpuValues = series.flatMap((p) => (p.cpu === null ? [] : [p.cpu * 100]));
-  const loadValues = series.map((p) => p.load[0]);
+  const loadValues = series.flatMap((p) => (p.load ? [p.load[0]] : []));
   // Load is drawn against the core count (a full core count reads as "busy"), stretched when it is exceeded.
   const loadMax = Math.max(cores ?? 1, niceMax(Math.max(0, ...loadValues)));
   const perCore = latest?.cores.length && latest.cores.length > 1 && latest.cores.length <= 8 ? latest.cores : null;
@@ -78,10 +78,11 @@ export function ResourcesView({
     <MetricRow
       key="memory"
       label={t('overview:resources.memory')}
-      value={formatPercent(memTotal ? memUsed / memTotal : 0)}
-      detail={`${formatBytes(memUsed)} / ${formatBytes(memTotal)}`}
+      // Not reported by the router: a dash, never a made-up 0 %.
+      value={memUsed !== undefined && memTotal ? formatPercent(memUsed / memTotal) : '—'}
+      detail={memUsed !== undefined && memTotal ? `${formatBytes(memUsed)} / ${formatBytes(memTotal)}` : undefined}
       color={colors.chartUp}
-      values={series.map((p: ResourcePoint) => p.memory * 100)}
+      values={series.flatMap((p: ResourcePoint) => (p.memory === null ? [] : [p.memory * 100]))}
       max={100}
       testID="resources-memory"
     />
@@ -90,12 +91,16 @@ export function ResourcesView({
     <MetricRow
       key="load"
       label={t('overview:resources.load')}
-      value={load[0].toFixed(2)}
-      detail={t('overview:resources.loadDetail', {
-        l1: load[0].toFixed(2),
-        l5: load[1].toFixed(2),
-        l15: load[2].toFixed(2),
-      })}
+      value={load ? load[0].toFixed(2) : '—'}
+      detail={
+        load
+          ? t('overview:resources.loadDetail', {
+              l1: load[0].toFixed(2),
+              l5: load[1].toFixed(2),
+              l15: load[2].toFixed(2),
+            })
+          : undefined
+      }
       color={colors.success}
       values={loadValues}
       max={loadMax}

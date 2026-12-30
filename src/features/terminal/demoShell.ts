@@ -57,7 +57,7 @@ const OUTPUT: Record<string, string> = {
     'Mon Oct  5 21:30:00 2026 cron.err crond[1890]: USER root pid 23710 cmd /usr/sbin/ntpd -q',
     'Mon Oct  5 21:31:12 2026 daemon.info dnsmasq-dhcp[1]: DHCPREQUEST(br-lan) 192.168.8.105 f2:4c:1d:7e:3a:91',
     'Mon Oct  5 21:31:12 2026 daemon.info dnsmasq-dhcp[1]: DHCPACK(br-lan) 192.168.8.105 f2:4c:1d:7e:3a:91 Galaxy-S25',
-    'Mon Oct  5 21:35:41 2026 daemon.notice hostapd: phy1-ap0: AP-STA-CONNECTED 3c:22:fb:61:0e:8d auth_alg=sae',
+    'Mon Oct  5 21:35:41 2026 daemon.notice hostapd: phy1-ap0: AP-STA-CONNECTED 3c:22:fb:00:0e:8d auth_alg=sae',
   ].join('\r\n'),
   ls: '\x1b[1;34mbin\x1b[0m  \x1b[1;34metc\x1b[0m  \x1b[1;34mlib\x1b[0m  \x1b[1;34mrom\x1b[0m  \x1b[1;34mroot\x1b[0m  \x1b[1;34mtmp\x1b[0m  \x1b[1;34musr\x1b[0m  \x1b[1;34mwww\x1b[0m',
   pwd: '/root',
