@@ -94,12 +94,15 @@ export function leafNode(groups: ProxyGroup[]): { node?: string; delayMs?: numbe
 
 // ---- facts ----
 
+/** What the check reads of the plugin's status: the rest changes on every refresh. */
+export type ReachAgent = Pick<AgentInfo, 'modules' | 'capabilities' | 'dnsEnabled'>;
+
 export interface ReachInput {
   mac: string;
   /** As typed or pasted; normalized here. */
   host: string;
   /** The plugin when it runs (getAgentStatus "ok"), else null. */
-  agent: AgentInfo | null;
+  agent: ReachAgent | null;
   /** Proxy plugins found on the router (detectedPlugins). */
   proxies: ProxyPlugin[];
   /** ms; tests pin it. */
@@ -198,7 +201,7 @@ export function macFilteredOf(filters: MacFilter[], mac: string, ssid: string | 
   return filters.filter((f) => denied(f) || (excluded(f) && (ssid ? f.ssid === ssid : noWay))).map((f) => f.ssid);
 }
 
-async function deviceFacts(conn: RouterConnection, client: Client, agent: AgentInfo | null): Promise<ReachDeviceFacts> {
+async function deviceFacts(conn: RouterConnection, client: Client, agent: ReachAgent | null): Promise<ReachDeviceFacts> {
   const on = (module: string) => !!agent?.modules.includes(module);
   const [wireless, firewall, clock, quotas, limits] = await Promise.all([
     client.connection === 'wired' ? NO_CONFIG : uci.get(conn, 'wireless').catch(() => NO_CONFIG),
@@ -233,7 +236,7 @@ async function dnsFacts(
   conn: RouterConnection,
   mac: string,
   host: string,
-  agent: AgentInfo | null,
+  agent: ReachAgent | null,
   nowSec: number,
 ): Promise<ReachDnsFacts> {
   const logged = !!agent && agent.capabilities.includes('dns') && agent.dnsEnabled;

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 
 import type { RouterConnection } from '@/api/connection/types';
 import { detectedPlugins, type ProxyPlugin } from '@/api/services/proxy';
-import { collectReach, type ReachFacts } from '@/api/services/reach';
+import { collectReach, type ReachAgent, type ReachFacts } from '@/api/services/reach';
 import { useActiveRouter } from '@/features/routers/ActiveRouterProvider';
 import { useAgentStatus } from '@/hooks/agent-queries';
 import { useCapabilities } from '@/hooks/router-queries';
@@ -44,7 +44,12 @@ export function useReach(target: ReachTarget | null): ReachRun {
   const caps = useCapabilities();
   const [round, setRound] = useState(0);
   const [run, setRun] = useState<Run | null>(null);
-  const agent = status.data?.state === 'ok' ? status.data.info : null;
+  const info = status.data?.state === 'ok' ? status.data.info : null;
+  // Keyed on what the check reads: every status refetch brings a new object (storage, last commit, live
+  // lease), which must not restart a running check.
+  const agentKey = info
+    ? JSON.stringify({ modules: info.modules, capabilities: info.capabilities, dnsEnabled: info.dnsEnabled })
+    : null;
   const agentKnown = status.data !== undefined || status.isError;
   // A router whose capabilities cannot be read is checked without proxies.
   const proxies = caps.data ? detectedPlugins(caps.data).join(',') : caps.isError ? '' : undefined;
@@ -56,13 +61,14 @@ export function useReach(target: ReachTarget | null): ReachRun {
     const finish = (r: Pick<Run, 'facts' | 'diagnosis' | 'error'>) => {
       if (alive) setRun({ round, target, conn: connection, finishedAt: Date.now(), ...r });
     };
+    const agent = agentKey ? (JSON.parse(agentKey) as ReachAgent) : null;
     collectReach(connection, { mac: target.mac, host: target.host, agent, proxies: plugins })
       .then((facts) => finish({ facts, diagnosis: diagnoseReach(facts) }))
       .catch((error: unknown) => finish({ error }));
     return () => {
       alive = false;
     };
-  }, [round, target, connection, agent, agentKnown, proxies]);
+  }, [round, target, connection, agentKey, agentKnown, proxies]);
 
   const current = run && run.round === round && run.target === target && run.conn === connection ? run : null;
   return {
