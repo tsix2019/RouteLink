@@ -145,3 +145,15 @@
 - routelinkd：`core/wanaddr.c`、`core/anomaly.c` 加 ctest，经 `scripts/agent-test.sh` 在 ASan/UBSan 下跑；`test/agent/*.agent.ts` 在插件测试路由器上验证 `wan_addresses` 和事件输出。
 - i18n：所有新字符串同时进 `en` 和 `zh-CN`，`i18n.test.ts` 把关。
 - 每个 PR 过 `scripts/verify.sh`。
+
+## 计划阶段的修正（2026-12-30）
+
+写实施计划时对照代码和上游源码，以下几处与上文不同，以计划为准：
+
+- **A**：MAC 规则另把"第 4 字节为 00""后三字节等差"视为虚构，否则误报约 50 处。演示 LAN `192.168.8.*`、访客网段 `192.168.3.*` 等进白名单，每条写明原因。读数测试就近放在各 service 测试里；负载也算进"CPU"一项（没有 `/proc/stat` 时资源卡片用它顶替），iwinfo 的 0 dBm 视为没有读数。
+- **B**：`luci.upnp` 的方法是 `delete_rule {token}`，`token` 为租约文件行号（从 1 起），撤销前先重读找到当前行号。非 fw4 表里的 `accept` 不构成入口（同一钩子上 fw4 的链照样处理），"其他程序"只列 DNAT。fw4 把 `src '*'` 规则写在 `input` / `forward` 钩子链本身，也要扫。读不到内核规则时每条标第四种状态 `unchecked`；OpenWrt 默认放行（udp 68 / 546 / 500）不列出。读规则用 `/usr/sbin/nft -j -t`。撤销是行右侧按钮，不做左滑。
+- **C**：邻居表读 `ip -4 neigh show`（`getHostHints` 分不出"只在邻居表里"）。新增冲突 `static-reserved`（网络地址、广播地址、路由器自身地址）。设置静态 IP 时只有 `danger` 级冲突要求再次确认，落在动态池内仍只是提示。
+- **D**：路由器上的 HTTPS 检查用 `httpProbe`（先 `/usr/bin/curl -sI`，没有则 `/bin/uclient-fetch --spider`），不复用 `runTool`。回包字节从 `/proc/net/nf_conntrack`（`grep -F`）读，只支持 IPv4；读不到时退回 LuCI 列表，回包情况标"未知"。没人查过该域名时以路由器自己的 nslookup 为准。MAC 过滤只看主路由。
+- **E**：`events` 遇到不认识的 `types` 会整次报 `INVALID_ARGUMENT`，所以时间线不传 `types`，在 App 里过滤；只有按能力确认插件支持时才可传新类型名。断线记录（`wan_down` / `redial` 原因）与 WAN 事件重复，时间线只显示断线一行，隐藏其前后 60 秒内的 WAN 事件。
+- **F**：地址在每次 netinfo 刷新时从已有的 `network.interface dump` 读取；变化稳定 60 秒才记录（一次重拨里 IPv4 和前缀先后到达），记录保留首次发现的时间。新增原因 3 `initial`（历史为空时的第一条，不写事件）。`wan_addresses` 的 `reason` 以字符串输出（`redial` / `changed` / `initial`）。AI 脱敏实际改的是 `scrubText`：IPv6 地址和前缀也打码，并修正 `maskIp` 对 `2001:db8::1` 的错误输出。版本号由 G 升。
+- **G**：连接数用分钟记录里的 `conns` 峰值。只做 AP 的路由器不检测；网关兼 AP 时照常检测无线设备。事件实际共 19 种。G 不改 ACL（没有新方法）。`conns_high` 没有高危。重启后预热：读最近 6 小时的分钟记录，并从事件日志恢复 1 小时内的冷却。推送给 Home Assistant 的事件也加 `anomaly` 类型。设备上的异常列表放在插件设备流量页 `network/traffic/[mac].tsx`。G 负责把插件和 LuCI 包版本升到 1.2.0。
