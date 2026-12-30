@@ -90,4 +90,21 @@ describe('reach texts', () => {
     expect(lines[3]).toBe('[OK] Device: Online and not blocked; The device is online');
     expect(lines[4]).toMatch(/^\[Problem\] DNS lookup: The name is blocked .*; Router's own lookup: 198\.51\.100\.7$/);
   });
+
+  it('leaves other devices’ lookups out of the shared text', () => {
+    const facts = blockedFacts();
+    const other = { ...facts.dns.device[0], mac: 'AA:BB:CC:00:00:02' };
+    facts.dns.device = [];
+    facts.dns.others = [other, { ...other, ts: TS - 60 }];
+    facts.names = { 'AA:BB:CC:00:00:02': 'Tablet' };
+    const diagnosis = diagnoseReach(facts);
+    const dns = diagnosis.steps.find((s) => s.id === 'dns')!;
+    // Still on screen.
+    expect(dns.evidence.filter((e) => e.kind === 'record')).toHaveLength(2);
+    const text = reachText(T, 'en', { router: 'Home', at: TS, facts, diagnosis });
+    expect(text).not.toMatch(/Tablet|AA:BB:CC:00:00:02/);
+    const line = text.split('\n').find((l) => l.includes('DNS lookup:'))!;
+    expect(line).toContain('Lookups by other devices: 2 (not shared)');
+    expect(line).not.toContain('0.0.0.0');
+  });
 });

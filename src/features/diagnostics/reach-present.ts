@@ -152,6 +152,9 @@ export function reachHeadline(t: AppT, d: ReachDiagnosis | undefined, running: b
   };
 }
 
+/** Other devices' lookups show who looked up what: on screen only, the shared text just counts them. */
+const othersRecord = (e: ReachEvidence) => e.kind === 'record' && !e.own;
+
 /** Same layout as the one-click diagnosis (diagnosisText): title, headline, a blank line, a line per step. */
 export function reachText(
   t: AppT,
@@ -169,7 +172,12 @@ export function reachText(
   const body = r.diagnosis.steps
     .map((s) => {
       const label = t(`diagnostics:reach.step.${s.id}`);
-      const facts = [reachSummaryText(t, s), ...s.evidence.map((e) => reachEvidenceText(t, e, nameOf))];
+      const others = s.evidence.filter(othersRecord).length;
+      const facts = [
+        reachSummaryText(t, s),
+        ...s.evidence.filter((e) => !othersRecord(e)).map((e) => reachEvidenceText(t, e, nameOf)),
+        ...(others ? [t('diagnostics:reach.shareText.othersLeftOut', { count: others })] : []),
+      ];
       const line = t('diagnostics:share.line', { label, facts: facts.join(t('diagnostics:share.separator')) });
       return `${t(`diagnostics:reach.shareText.status.${s.status}`)} ${line}`;
     })

@@ -472,6 +472,8 @@
     },
     "shareText": {
       "title": "RouteLink site access check · {{device}} → {{host}} · {{router}} · {{time}}",
+      "othersLeftOut_one": "Lookups by other devices: {{count}} (not shared)",
+      "othersLeftOut_other": "Lookups by other devices: {{count}} (not shared)",
       "status": {
         "ok": "[OK]",
         "warn": "[Warning]",

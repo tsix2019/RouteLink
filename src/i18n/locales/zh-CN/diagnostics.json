@@ -472,6 +472,8 @@
     },
     "shareText": {
       "title": "RouteLink 访问诊断 · {{device}} → {{host}} · {{router}} · {{time}}",
+      "othersLeftOut_one": "其他设备的查询：{{count}} 条（不在分享内容里）",
+      "othersLeftOut_other": "其他设备的查询：{{count}} 条（不在分享内容里）",
       "status": {
         "ok": "[正常]",
         "warn": "[留意]",
