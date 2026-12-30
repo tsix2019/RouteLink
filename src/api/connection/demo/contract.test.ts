@@ -27,6 +27,7 @@ import {
   type History,
 } from '../../services/agent';
 import { getClients } from '../../services/clients';
+import { checkStaticIp, getDhcpLedger } from '../../services/dhcp-ledger';
 import { createGuestChanges, deleteGuestChanges, getGuestState, guestWifiChanges } from '../../services/guest';
 import { getConnections, groupBySource, ReverseDns } from '../../services/conntrack';
 import {
@@ -161,6 +162,33 @@ describe('demo router: read services', () => {
     expect(clients.find((c) => c.name === 'NAS')).toMatchObject({ isStatic: true, connection: 'wired' });
     expect(clients.find((c) => c.name === 'Smart-Plug')).toMatchObject({ isBlocked: true });
     expect(clients.find((c) => c.name === 'iPhone-16-Pro')?.vendor).toBe('Apple');
+  });
+
+  it('DHCP ledger: the LAN pool, the NAS reservation inside it, and conflicts for taken addresses', async () => {
+    const { conn } = demo();
+    const clients = await getClients(conn);
+    const nas = clients.find((c) => c.name === 'NAS')!;
+    const tv = clients.find((c) => c.name === 'Living-Room-TV')!;
+    const phone = clients.find((c) => c.name === 'iPhone-16-Pro')!;
+    const ledger = await getDhcpLedger(conn);
+    expect(ledger.neighborsChecked).toBe(true);
+    expect(ledger.unplaced).toEqual([]);
+    expect(ledger.pools).toHaveLength(1);
+    const [lan] = ledger.pools;
+    // 13 devices online with a lease; the NAS's is its reservation, so 12 count.
+    expect(lan).toMatchObject({
+      iface: 'lan',
+      subnet: '192.168.8.0/24',
+      first: '192.168.8.100',
+      last: '192.168.8.249',
+      size: 150,
+      used: 12,
+    });
+    expect(lan.issues).toEqual([{ kind: 'static-in-pool', level: 'info', ip: nas.staticIp, mac: nas.mac, others: [] }]);
+    expect(lan.entries.find((e) => e.mac === nas.mac)?.sources).toEqual(['static', 'lease', 'neighbor']);
+    expect(checkStaticIp(ledger, nas.staticIp!, tv.mac)).toMatchObject({ kind: 'static-duplicate', others: [nas.mac] });
+    expect(checkStaticIp(ledger, phone.ipv4!, tv.mac)).toMatchObject({ kind: 'static-taken', others: [phone.mac] });
+    expect(checkStaticIp(ledger, '192.168.8.200', tv.mac)).toBeNull();
   });
 
   it('radios, scan, services and logs', async () => {

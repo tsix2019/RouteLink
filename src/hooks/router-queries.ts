@@ -6,6 +6,7 @@ import { demoRateHistory } from '@/api/connection/demo/history';
 import type { RouterConnection } from '@/api/connection/types';
 import { getGroupClients, type GroupClients } from '@/api/group';
 import { getClients } from '@/api/services/clients';
+import { getDhcpLedger } from '@/api/services/dhcp-ledger';
 import { kernelLog, systemLog } from '@/api/services/logs';
 import { getDeviceCounters, getInterfaces, pickWan } from '@/api/services/network';
 import { listProcesses } from '@/api/services/processes';
@@ -152,6 +153,8 @@ export const useProcesses = () => useRouterQuery(['processes'], listProcesses, {
 export const useSystemLog = () => useRouterQuery(['logs', 'system'], systemLog);
 export const useKernelLog = () => useRouterQuery(['logs', 'kernel'], kernelLog);
 export const useCapabilities = () => useRouterQuery(['capabilities'], detectCapabilities, { staleTime: Infinity });
+/** DHCP pools, known addresses and static IP conflicts; only read where a screen asks for it. */
+export const useDhcpLedger = (enabled = true) => useRouterQuery(['dhcp-ledger'], getDhcpLedger, { enabled });
 
 /** Rate history per router + WAN device survives screen changes for the whole app session. */
 const trackers = new Map<string, RateTracker>();
