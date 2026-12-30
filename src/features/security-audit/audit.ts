@@ -1,3 +1,4 @@
+import type { Exposure, ExposureEntry } from '@/api/services/exposure';
 import type { AuditSnapshot } from '@/api/services/security-audit';
 import { parsePortRange, wanZoneNames, type Firewall, type FirewallZone, type TrafficRule } from '@/api/services/firewall';
 import type { UciSection } from '@/api/uci';
@@ -17,7 +18,8 @@ export type FindingId =
   | 'upnp'
   | 'port-forward'
   | 'release-eol'
-  | 'clock';
+  | 'clock'
+  | 'kernel-only';
 
 export type FixRoute = '/network/firewall' | '/wireless/tools/security' | '/more/timezone' | '/more/firmware';
 
@@ -87,6 +89,13 @@ export function exposingRules(fw: Firewall): { rule: TrafficRule; ports: number[
 export const serviceLabel = (port: number) => `${SENSITIVE[port]} (${port})`;
 
 /** dropbear instances that are on and accept passwords (its defaults: PasswordAuth and RootPasswordAuth on). */
+/**
+ * Ways in the live firewall has and the settings don't: another program added them. UPnP mappings
+ * without a lease file entry and OpenWrt's defaults are left out.
+ */
+export const unmanagedEntries = (e: Exposure): ExposureEntry[] =>
+  e.entries.filter((x) => x.state === 'kernel-only' && x.origin !== 'upnp' && !x.builtin);
+
 export const passwordSshServers = (dropbear: UciSection[]) =>
   dropbear.filter(
     (d) =>
@@ -184,6 +193,20 @@ export function auditRouter(s: AuditSnapshot): AuditResult {
   if (s.upnp !== null) {
     checked += 1;
     if (s.upnp) findings.push({ id: 'upnp', level: 'warn', params: {} });
+  }
+  if (s.exposure?.kernelChecked) {
+    checked += 1;
+    const unmanaged = unmanagedEntries(s.exposure);
+    if (unmanaged.length) {
+      findings.push({
+        id: 'kernel-only',
+        level: 'warn',
+        params: {
+          n: String(unmanaged.length),
+          list: [...new Set(unmanaged.map((e) => `${e.proto.toUpperCase()} ${e.extPort}`))].join(', '),
+        },
+      });
+    }
   }
 
   const release = releaseNumber(s.release);

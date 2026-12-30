@@ -58,6 +58,7 @@ const snapshot = (s: Partial<AuditSnapshot> = {}): AuditSnapshot => ({
   upnpSections: [],
   clockOffsetSec: 3,
   ntp: { section: 'ntp', enabled: true },
+  exposure: null,
   ...s,
 });
 const noKey = { appKeyInstalled: false };
@@ -204,8 +205,9 @@ describe('fixing the demo router', () => {
     now += 1000;
 
     const after = auditRouter(await getAuditSnapshot(conn));
-    expect(after.findings.map((f) => f.id)).toEqual(['port-forward']);
-    expect(after.score).toBe(100);
+    // The BitTorrent client's own DNAT rule stays: the checkup only points it out.
+    expect(after.findings.map((f) => f.id)).toEqual(['kernel-only', 'port-forward']);
+    expect(after.score).toBe(90);
     expect(after.score).toBeGreaterThan(result.score);
     expect((await conn.call<Record<string, { running?: boolean }>>('rc', 'list')).miniupnpd?.running).toBe(false);
   });
