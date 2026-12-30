@@ -13,7 +13,9 @@ import { ConnectionBanner } from '@/features/routers/ConnectionBanner';
 import { RouterSwitcherCapsule } from '@/features/routers/RouterSwitcherCapsule';
 import { useRebootConfirm } from '@/features/routers/useRebootConfirm';
 import { TabletopLayout } from '@/features/overview/TabletopLayout';
+import { RecentActivityCard } from '@/features/timeline/RecentActivityCard';
 import { TodayTrafficCard } from '@/features/traffic/TodayTrafficCard';
+import { useRefreshTimeline } from '@/hooks/agent-queries';
 import {
   useCapabilities,
   useClients,
@@ -97,7 +99,8 @@ export default function Overview() {
     if (route) nav.push(route as Parameters<typeof nav.push>[0]);
   }, [nav]);
 
-  const refresh = () => Promise.all([system.refetch(), interfaces.refetch(), clients.refetch()]);
+  const refreshTimeline = useRefreshTimeline();
+  const refresh = () => Promise.all([system.refetch(), interfaces.refetch(), clients.refetch(), refreshTimeline()]);
 
   const actions = (
     <GlassCard key="actions" title={t('overview:actions.title')} icon="bolt" contentStyle={styles.actions}>
@@ -174,6 +177,7 @@ export default function Overview() {
               <Columns minWidth={300}>
                 {status}
                 <TodayTrafficCard />
+                <RecentActivityCard />
                 {actions}
               </Columns>
             </>
@@ -205,6 +209,7 @@ export default function Overview() {
         {status[0]}
         {status[1]}
         <NetworkCheckCard />
+        <RecentActivityCard />
         {status[2]}
         <SystemCard system={system.data} />
         {actions}

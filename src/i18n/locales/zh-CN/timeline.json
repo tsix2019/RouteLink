@@ -1,0 +1,70 @@
+{
+  "title": "时间线",
+  "group": {
+    "all": "全部",
+    "presence": "上下线",
+    "wifi": "Wi-Fi",
+    "wan": "外网",
+    "limits": "流量配额",
+    "anomaly": "流量异常",
+    "system": "插件"
+  },
+  "filter": {
+    "group": "类别",
+    "device": "设备",
+    "allDevices": "全部设备"
+  },
+  "day": {
+    "today": "今天",
+    "yesterday": "昨天",
+    "earlier": "前一天",
+    "later": "后一天"
+  },
+  "empty": "这一天没有动态。",
+  "truncated": "这一天的动态太多，只显示最近的 {{n}} 条。",
+  "showMore": "再显示 {{n}} 行",
+  "type": {
+    "device_new": "首次出现",
+    "device_online": "上线",
+    "device_offline": "下线",
+    "wifi_connect": "连上 Wi-Fi",
+    "wifi_disconnect": "断开 Wi-Fi",
+    "wan_down": "WAN 断开",
+    "wan_up": "WAN 连上",
+    "outage": "断网",
+    "wan_address": "WAN 地址变化",
+    "quota_warn": "流量配额已用 80%",
+    "quota_exceeded": "流量配额用完",
+    "quota_reset": "流量配额进入新周期",
+    "traffic_spike": "流量突增",
+    "upload_high": "持续高上行",
+    "conns_high": "并发连接偏高",
+    "daemon_start": "插件启动",
+    "time_jump": "系统时间校正",
+    "commit_failed": "数据写入失败",
+    "data_recovered": "数据已恢复"
+  },
+  "detail": {
+    "withNote": "{{label}} · {{note}}",
+    "outage": "{{cause}} · {{duration}}",
+    "outageOngoing": "{{cause}} · 进行中",
+    "wanRedial": "重新拨号后换了地址",
+    "wanChanged": "运行中更换了地址",
+    "spike": "流量突增：15 分钟内 {{bytes}}",
+    "upload": "持续高上行：1 小时上传 {{bytes}}",
+    "conns": "同时 {{n}} 个连接",
+    "timeJump": "系统时间校正了 {{duration}}"
+  },
+  "merged": "{{labels}} ×{{n}}",
+  "severe": "高危",
+  "card": {
+    "title": "最近动态",
+    "empty": "最近 7 天没有动态。",
+    "error": "无法读取最近动态"
+  },
+  "device": {
+    "title": "最近动态",
+    "all": "全部动态",
+    "empty": "最近 7 天这台设备没有动态。"
+  }
+}
