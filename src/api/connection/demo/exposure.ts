@@ -109,10 +109,15 @@ export function demoNftRuleset(s: DemoState): string {
     const src = str(f.src);
     const protos = protocols(f.proto);
     const ext = str(f.src_dport);
-    if ((str(f.target) || 'DNAT').toUpperCase() !== 'DNAT' || !wan.includes(src) || !protos.length || !ext) continue;
+    if ((str(f.target) || 'DNAT').toUpperCase() !== 'DNAT' || !wan.includes(src) || !protos.length) continue;
     const internal = str(f.dest_port);
-    const dnat = { dnat: { family: 'ip', addr: str(f.dest_ip), ...(internal ? { port: portValue(internal) } : {}) } };
-    fw(`dstnat_${src}`, [match(meta('nfproto'), 'ipv4'), ...portMatch(protos, ext), COUNTER, dnat], `!fw4: ${str(f.name) || f['.name']}`);
+    const port = internal ? { port: portValue(internal) } : {};
+    // No dest_ip: to the router itself. No src_dport: every port (a DMZ host).
+    const verdict: Expr = str(f.dest_ip)
+      ? { dnat: { family: 'ip', addr: str(f.dest_ip), ...port } }
+      : { redirect: internal ? port : null };
+    const ports = ext ? portMatch(protos, ext) : [match(meta('l4proto'), protos.length === 1 ? protos[0] : { set: protos })];
+    fw(`dstnat_${src}`, [match(meta('nfproto'), 'ipv4'), ...ports, COUNTER, verdict], `!fw4: ${str(f.name) || f['.name']}`);
   }
   for (const z of wan) {
     fw(`input_${z}`, [{ jump: { target: `reject_from_${z}` } }]);

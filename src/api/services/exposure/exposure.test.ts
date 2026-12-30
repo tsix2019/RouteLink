@@ -71,6 +71,60 @@ describe('configExposure', () => {
       'rule tcp 8080→router:8080 [r6]',
     ]);
   });
+
+  it('reads a forward without an outside port as every port (DMZ), and one without an address as to the router', () => {
+    const items = configExposure(
+      parseFirewall({
+        wan: FIREWALL.wan,
+        dmz: sec('dmz', 'redirect', 1, { name: 'DMZ', src: 'wan', dest: 'lan', dest_ip: '192.0.2.60', target: 'DNAT' }),
+        web: sec('web', 'redirect', 2, { name: 'Web-UI', src: 'wan', proto: 'tcp', src_dport: '8081', dest_port: '80', target: 'DNAT' }),
+        bad: sec('bad', 'redirect', 3, { name: 'Bad', src: 'wan', proto: 'tcp', src_dport: 'http', dest_ip: '192.0.2.61', target: 'DNAT' }),
+      }),
+    );
+    expect(items.map((i) => `${i.kind} ${i.proto} ${i.extPort}→${i.target}:${i.intPort} [${i.section}]`)).toEqual([
+      'forward tcp 1-65535→192.0.2.60:1-65535 [dmz]',
+      'forward udp 1-65535→192.0.2.60:1-65535 [dmz]',
+      'forward tcp 8081→router:80 [web]',
+    ]);
+  });
+});
+
+describe('DMZ and redirect-to-router forwards against fw4', () => {
+  const fw = parseFirewall({
+    wan: FIREWALL.wan,
+    dmz: sec('dmz', 'redirect', 1, { name: 'DMZ', src: 'wan', dest: 'lan', dest_ip: '192.0.2.60', target: 'DNAT' }),
+    web: sec('web', 'redirect', 2, { name: 'Web-UI', src: 'wan', proto: 'tcp', src_dport: '8081', dest_port: '80', target: 'DNAT' }),
+    ssh: sec('ssh', 'redirect', 3, { name: 'SSH-Alt', src: 'wan', proto: 'tcp', src_dport: '2200', target: 'DNAT' }),
+  });
+  /** What fw4 compiles them to: no port match for the DMZ, `redirect` where there is no address. */
+  const ruleset = {
+    nftables: [
+      { table: { family: 'inet', name: 'fw4', handle: 1 } },
+      ...[
+        [
+          { match: { op: '==', left: { meta: { key: 'nfproto' } }, right: 'ipv4' } },
+          { match: { op: '==', left: { meta: { key: 'l4proto' } }, right: { set: ['tcp', 'udp'] } } },
+          { dnat: { family: 'ip', addr: '192.0.2.60' } },
+        ],
+        [
+          { match: { op: '==', left: { payload: { protocol: 'tcp', field: 'dport' } }, right: 8081 } },
+          { redirect: { port: 80 } },
+        ],
+        [{ match: { op: '==', left: { payload: { protocol: 'tcp', field: 'dport' } }, right: 2200 } }, { redirect: null }],
+      ].map((expr, i) => ({ rule: { family: 'inet', table: 'fw4', chain: 'dstnat_wan', handle: 10 + i, expr } })),
+    ],
+  };
+
+  it('lines both sides up', async () => {
+    const conn = new FixtureConnection('none').onCgiExec(() => JSON.stringify(ruleset));
+    const e = await getExposure(conn, { firewall: fw, upnpd: null });
+    expect(brief(e.entries)).toEqual([
+      'consistent firewall forward tcp 1-65535→192.0.2.60:1-65535',
+      'consistent firewall forward udp 1-65535→192.0.2.60:1-65535',
+      'consistent firewall forward tcp 2200→router:2200',
+      'consistent firewall forward tcp 8081→router:80',
+    ]);
+  });
 });
 
 describe('getExposure', () => {

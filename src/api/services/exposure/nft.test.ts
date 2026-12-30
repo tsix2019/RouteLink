@@ -261,6 +261,37 @@ describe('parseNftExposure', () => {
     });
   });
 
+  it('reads a redirect in dstnat as a DNAT to the router, to the same port when it names none', () => {
+    const r = parseNftExposure(
+      fw4([
+        { chain: 'dstnat_wan', expr: [dport('tcp', 8081), { redirect: { port: 80 } }] },
+        { chain: 'dstnat_wan', expr: [dport('tcp', 2200), { redirect: null }] },
+        { chain: 'dstnat_wan', expr: [dport('udp', { range: [5000, 5010] }), { redirect: {} }] },
+      ]),
+      ['wan'],
+    );
+    expect(brief(r.items)).toEqual(
+      [
+        'firewall forward tcp 8081→router:80',
+        'firewall forward tcp 2200→router:2200',
+        'firewall forward udp 5000-5010→router:5000-5010',
+      ].sort(),
+    );
+  });
+
+  it('reads a DNAT without a port match (DMZ) as every port', () => {
+    const r = parseNftExposure(
+      fw4([
+        {
+          chain: 'dstnat_wan',
+          expr: [{ match: { op: '==', left: { meta: { key: 'l4proto' } }, right: 'tcp' } }, { dnat: { family: 'ip', addr: '192.0.2.60' } }],
+        },
+      ]),
+      ['wan'],
+    );
+    expect(brief(r.items)).toEqual(['firewall forward tcp 1-65535→192.0.2.60:1-65535']);
+  });
+
   describe('restrictions and bad input', () => {
     it('marks limit and ether saddr as restricted', () => {
       const r = parseNftExposure(

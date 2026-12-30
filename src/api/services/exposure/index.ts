@@ -4,6 +4,7 @@ import { getFirewall, wanZoneNames, type Firewall } from '../firewall';
 import { exec } from '../proxy/types';
 import { parseNftExposure } from './nft';
 import {
+  ALL_PORTS,
   exposureKey,
   normalizePort,
   type Exposure,
@@ -62,13 +63,17 @@ function protosOf(list: string[]): ExposureProto[] {
 
 export type ConfigItem = ExposureItem & { section: string };
 
-/** The ways in the firewall settings open: enabled WAN (or '*') port forwards and ACCEPT rules with tcp/udp. */
+/**
+ * The ways in the firewall settings open: enabled WAN (or '*') port forwards and ACCEPT rules with tcp/udp.
+ * A forward without src_dport takes every port (a DMZ host); one without dest_ip goes to the router
+ * (fw4 compiles it to `redirect`).
+ */
 export function configExposure(fw: Firewall): ConfigItem[] {
   const wan = wanZoneNames(fw);
   const fromWan = (src: string | undefined) => src === '*' || (!!src && wan.has(src));
   const out: ConfigItem[] = [];
   for (const f of fw.forwards) {
-    const ext = normalizePort(f.externalPort);
+    const ext = f.externalPort.trim() ? normalizePort(f.externalPort.trim()) : ALL_PORTS;
     if (!f.enabled || !fromWan(f.srcZone) || !ext) continue;
     const int = (f.internalPort && normalizePort(f.internalPort)) || ext;
     for (const proto of protosOf(f.protocols)) {
@@ -76,7 +81,7 @@ export function configExposure(fw: Firewall): ConfigItem[] {
         kind: 'forward',
         proto,
         extPort: ext,
-        target: f.internalIp,
+        target: f.internalIp.trim() || 'router',
         intPort: int,
         restricted: restrictedBy(f.extra),
         section: f.section,
@@ -86,7 +91,7 @@ export function configExposure(fw: Firewall): ConfigItem[] {
   }
   for (const r of fw.rules) {
     if (!r.enabled || r.managed || !fromWan(r.src) || r.target !== 'ACCEPT') continue;
-    const ports = r.destPort ? r.destPort.split(/\s+/).map(normalizePort) : ['1-65535'];
+    const ports = r.destPort ? r.destPort.split(/\s+/).map(normalizePort) : [ALL_PORTS];
     const targets = r.dest === undefined ? ['router'] : r.destIp.length ? r.destIp : [`zone:${r.dest}`];
     // To the router, dest_ip picks which of its addresses.
     const restricted = r.srcIp.length > 0 || restrictedBy(r.extra) || (r.dest === undefined && r.destIp.length > 0);

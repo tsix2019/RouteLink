@@ -85,6 +85,25 @@ describe('demo router: exposure', () => {
     });
   });
 
+  it('compiles a DMZ forward and a forward to the router the way fw4 does, so both line up', async () => {
+    const conn = demo();
+    await stageAndApply(
+      conn,
+      [
+        uci.add('firewall', 'redirect', { name: 'DMZ', src: 'wan', dest: 'lan', dest_ip: '192.0.2.60', target: 'DNAT' }),
+        uci.add('firewall', 'redirect', { name: 'Web-UI', src: 'wan', proto: 'tcp', src_dport: '8081', dest_port: '80', target: 'DNAT' }),
+      ],
+      { mode: 'direct' },
+    );
+    const e = await getExposure(conn);
+    expect(brief(e.entries.filter((x) => x.name === 'DMZ' || x.name === 'Web-UI'))).toEqual([
+      'consistent firewall forward tcp 1-65535',
+      'consistent firewall forward udp 1-65535',
+      'consistent firewall forward tcp 8081',
+    ]);
+    expect(e.entries.find((x) => x.name === 'Web-UI')).toMatchObject({ target: 'router', intPort: '80' });
+  });
+
   it('lists no UPnP mappings once UPnP is off', async () => {
     const conn = demo();
     await stageAndApply(conn, [uci.set('upnpd', 'config', { enabled: '0' })], { mode: 'direct' });

@@ -1,4 +1,4 @@
-import { exposureKey, normalizePort, type ExposureKind, type ExposureProto, type KernelItem } from './types';
+import { ALL_PORTS, exposureKey, normalizePort, type ExposureKind, type ExposureProto, type KernelItem } from './types';
 
 /**
  * The ways in that the live ruleset (`nft --terse --json list ruleset`) opens. fw4: its WAN zone chains (input_,
@@ -10,7 +10,6 @@ import { exposureKey, normalizePort, type ExposureKind, type ExposureProto, type
 type Hook = 'input' | 'forward' | 'dstnat';
 const HOOKS: Hook[] = ['input', 'forward', 'dstnat'];
 const MAX_DEPTH = 8;
-const ALL_PORTS = '1-65535';
 
 type Expr = Record<string, unknown>;
 interface Rule {
@@ -151,7 +150,12 @@ function verdictOf(key: string | undefined, value: unknown): Verdict | undefined
     const port = normalizePort(d.port);
     return port ? { kind: 'dnat', addr: d.addr, port } : { kind: 'dnat', addr: d.addr };
   }
-  if (['drop', 'reject', 'return', 'queue', 'snat', 'masquerade', 'redirect'].includes(key ?? '')) return { kind: 'stop' };
+  // A DNAT to the router itself: fw4 writes it for a port forward without dest_ip.
+  if (key === 'redirect') {
+    const port = normalizePort(obj(value)?.port);
+    return port ? { kind: 'dnat', addr: 'router', port } : { kind: 'dnat', addr: 'router' };
+  }
+  if (['drop', 'reject', 'return', 'queue', 'snat', 'masquerade'].includes(key ?? '')) return { kind: 'stop' };
   return undefined;
 }
 

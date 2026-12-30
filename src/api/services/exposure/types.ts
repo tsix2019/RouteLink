@@ -54,6 +54,9 @@ export interface Exposure {
   upnpEnabled: boolean;
 }
 
+/** A rule or forward that names no port opens all of them. */
+export const ALL_PORTS = '1-65535';
+
 /** What lines a setting up with the live rule it compiles to. */
 export const exposureKey = (i: ExposureItem) => [i.kind, i.proto, i.extPort, i.target, i.intPort].join('|');
 
