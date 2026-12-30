@@ -45,7 +45,8 @@
     "remote-command": "The command failed on the router: {{message}}",
     "remote-route": "{{message}} is not a valid subnet route",
     "remote-network-id": "A ZeroTier network ID is 16 hexadecimal characters",
-    "remote-no-lan": "The LAN interface has no IPv4 address to advertise"
+    "remote-no-lan": "The LAN interface has no IPv4 address to advertise",
+    "upnp-revoke": "Couldn't revoke the UPnP mapping: {{message}}"
   },
   "offlineNamed": "Can't reach {{name}}",
   "relogin": {

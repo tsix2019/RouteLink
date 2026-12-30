@@ -45,7 +45,8 @@
     "remote-command": "路由器上的命令执行失败：{{message}}",
     "remote-route": "{{message}} 不是有效的子网路由",
     "remote-network-id": "ZeroTier 网络 ID 是 16 位十六进制字符",
-    "remote-no-lan": "LAN 接口没有可宣告的 IPv4 地址"
+    "remote-no-lan": "LAN 接口没有可宣告的 IPv4 地址",
+    "upnp-revoke": "撤销 UPnP 映射失败：{{message}}"
   },
   "offlineNamed": "无法连接「{{name}}」",
   "relogin": {
