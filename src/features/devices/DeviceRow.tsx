@@ -40,7 +40,7 @@ export function DeviceRow({ client, onPress, selected }: { client: Client; onPre
       }
       right={
         <View style={styles.right}>
-          {client.wifi && client.online ? <SignalBars dbm={client.wifi.signal} /> : null}
+          {client.wifi?.signal !== undefined && client.online ? <SignalBars dbm={client.wifi.signal} /> : null}
           <StatusDot status={client.online ? 'online' : 'offline'} />
         </View>
       }

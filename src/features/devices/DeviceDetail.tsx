@@ -96,7 +96,7 @@ export function DeviceContent({ client, clients }: { client: Client; clients: Cl
             <AppText variant="subhead" tone="secondary">
               {`${client.online ? t('online') : t('offline')} · ${linkText}`}
             </AppText>
-            {wifi && client.online ? <SignalBars dbm={wifi.signal} size={14} /> : null}
+            {wifi?.signal !== undefined && client.online ? <SignalBars dbm={wifi.signal} size={14} /> : null}
             {client.isStatic ? <Badge label={t('devices:badge.static')} tone="accent" /> : null}
             {client.isBlocked ? <Badge label={t('devices:badge.blocked')} tone="danger" /> : null}
           </View>
@@ -121,7 +121,7 @@ export function DeviceContent({ client, clients }: { client: Client; clients: Cl
             { label: t('devices:detail.staticIp'), value: client.staticIp },
             {
               label: t('devices:detail.signal'),
-              value: wifi && client.online ? `${wifi.signal} dBm` : undefined,
+              value: wifi?.signal !== undefined && client.online ? `${wifi.signal} dBm` : undefined,
             },
             {
               label: t('devices:detail.rates'),
@@ -157,7 +157,7 @@ export function DeviceContent({ client, clients }: { client: Client; clients: Cl
             icon="antenna"
             title={t('devices:detail.signalRow')}
             subtitle={ap ? `${ap.name} · ${wifi.band}` : undefined}
-            value={client.online ? `${wifi.signal} dBm` : undefined}
+            value={client.online && wifi.signal !== undefined ? `${wifi.signal} dBm` : undefined}
             chevron
             onPress={() => openPage(signalHref)}
             testID="device-signal"

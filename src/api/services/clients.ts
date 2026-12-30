@@ -19,7 +19,8 @@ export interface WifiIface {
 
 export interface Station {
   mac: string;
-  signal: number;
+  /** dBm; unset when the driver reports none. */
+  signal?: number;
   noise?: number;
   inactiveMs: number;
   connectedSec?: number;
@@ -65,7 +66,8 @@ export interface Client {
     ifname: string;
     ssid: string;
     band: Band;
-    signal: number;
+    /** dBm; unset when the driver reports none. */
+    signal?: number;
     rxRate?: number;
     txRate?: number;
     connectedSec?: number;
@@ -142,10 +144,13 @@ export function parseWifiIfaces(radios: Record<string, RawRadio>): WifiIface[] {
   );
 }
 
+/** iwinfo puts 0 dBm where the driver gives no signal: that is no reading, not a perfect one. */
+const dbm = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) && v < 0 ? v : undefined);
+
 export function parseStations(raw: { results?: Record<string, unknown>[] } | undefined): Station[] {
   return (raw?.results ?? []).map((s) => ({
     mac: String(s.mac),
-    signal: Number(s.signal ?? 0),
+    signal: dbm(s.signal),
     noise: typeof s.noise === 'number' && s.noise !== 0 ? s.noise : undefined,
     inactiveMs: Number(s.inactive ?? 0),
     connectedSec: s.connected_time === undefined ? undefined : Number(s.connected_time),

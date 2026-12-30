@@ -41,6 +41,11 @@ const clients: Client[] = [
 ];
 
 describe('signalRows', () => {
+  it('leaves out clients whose driver reports no signal', () => {
+    const blind = client('Printer', 'AA:00:00:00:00:07', { wifi: { ifname: 'phy0-ap0', ssid: 'Home', band: '2.4G' } });
+    expect(signalRows([...clients, blind]).map((r) => r.name)).toEqual(['TV', 'Phone', 'Laptop']);
+  });
+
   it('lists online clients with Wi-Fi details, graded, with the AP they are on', () => {
     const rows = signalRows(clients, '192.168.1.20');
     expect(rows.map((r) => r.name)).toEqual(['TV', 'Phone', 'Laptop']);
