@@ -75,7 +75,7 @@ static void load_zones(zone_map *m)
 	uci_free_context(ctx);
 }
 
-enum { IF_NAME, IF_UP, IF_L3, IF_V4, IF_V6, IF_V6PFX, IF_ROUTE, __IF_MAX };
+enum { IF_NAME, IF_UP, IF_L3, IF_V4, IF_V6, IF_V6PFX, IF_V6DEL, IF_ROUTE, __IF_MAX };
 static const struct blobmsg_policy if_policy[__IF_MAX] = {
 	[IF_NAME] = { "interface", BLOBMSG_TYPE_STRING },
 	[IF_UP] = { "up", BLOBMSG_TYPE_BOOL },
@@ -83,6 +83,7 @@ static const struct blobmsg_policy if_policy[__IF_MAX] = {
 	[IF_V4] = { "ipv4-address", BLOBMSG_TYPE_ARRAY },
 	[IF_V6] = { "ipv6-address", BLOBMSG_TYPE_ARRAY },
 	[IF_V6PFX] = { "ipv6-prefix-assignment", BLOBMSG_TYPE_ARRAY },
+	[IF_V6DEL] = { "ipv6-prefix", BLOBMSG_TYPE_ARRAY },
 	[IF_ROUTE] = { "route", BLOBMSG_TYPE_ARRAY },
 };
 
@@ -129,6 +130,7 @@ typedef struct {
 	rl_netinfo *ni;
 	zone_map zones;
 	bool ok;
+	bool v4_default; /* ni->wan_addr.v4 came from the interface with the IPv4 default route */
 } dump_ctx;
 
 /* address/mask entries: the host address is always the router's; the network is LAN when lan is set. */
@@ -162,6 +164,57 @@ static void add_addrs(rl_netinfo *ni, struct blob_attr *list, bool lan, bool pre
 	}
 }
 
+/* An interface of a WAN zone, or one netifd made for it ("wan_6": the DHCPv6 of a PPPoE WAN). */
+static bool wan_member(const zone_map *m, const char *name)
+{
+	char base[RL_IFACE_NAMELEN];
+	size_t n = strlen(name);
+	if (zone_kind(m, name) == 1)
+		return true;
+	if (n < 3 || n - 2 >= sizeof(base) || name[n - 2] != '_' || (name[n - 1] != '4' && name[n - 1] != '6'))
+		return false;
+	memcpy(base, name, n - 2);
+	base[n - 2] = '\0';
+	return zone_kind(m, base) == 1;
+}
+
+static bool first_v4(struct blob_attr *list, rl_ip *out)
+{
+	struct blob_attr *cur;
+	int rem;
+	blobmsg_for_each_attr(cur, list, rem) {
+		struct blob_attr *tb[__A_MAX];
+		blobmsg_parse(addr_policy, __A_MAX, tb, blobmsg_data(cur), blobmsg_len(cur));
+		if (tb[A_ADDR] && rl_ip_parse(blobmsg_get_string(tb[A_ADDR]), out) && out->family == 4)
+			return true;
+	}
+	return false;
+}
+
+/* The WAN's IPv4 (the interface with the IPv4 default route wins over the others) and delegated prefixes. */
+static void wan_addrs(dump_ctx *d, struct blob_attr **tb)
+{
+	rl_wanaddr_snap *s = &d->ni->wan_addr;
+	struct blob_attr *cur;
+	int rem;
+	rl_ip ip, gw;
+	if (tb[IF_V4] && first_v4(tb[IF_V4], &ip)) {
+		bool v4_default = default_nexthop(tb[IF_ROUTE], 4, &gw);
+		rl_wanaddr_set_v4(s, &ip, v4_default && !d->v4_default);
+		d->v4_default |= v4_default;
+	}
+	if (tb[IF_V6DEL])
+		blobmsg_for_each_attr(cur, tb[IF_V6DEL], rem) {
+			struct blob_attr *at[__A_MAX];
+			blobmsg_parse(addr_policy, __A_MAX, at, blobmsg_data(cur), blobmsg_len(cur));
+			if (!at[A_ADDR] || !at[A_MASK] || !rl_ip_parse(blobmsg_get_string(at[A_ADDR]), &ip))
+				continue;
+			uint32_t len = blobmsg_get_u32(at[A_MASK]);
+			if (len <= 128)
+				rl_wanaddr_offer_prefix(s, &ip, (uint8_t)len);
+		}
+}
+
 static void dump_cb(struct ubus_request *req, int type, struct blob_attr *msg)
 {
 	dump_ctx *d = req->priv;
@@ -191,6 +244,8 @@ static void dump_cb(struct ubus_request *req, int type, struct blob_attr *msg)
 			if (ni->n_wan_names < RL_MAX_WAN_NAMES)
 				snprintf(ni->wan_names[ni->n_wan_names++], RL_IFACE_NAMELEN, "%s", name);
 		}
+		if (up && wan_member(&d->zones, name))
+			wan_addrs(d, tb);
 		if (!up || !l3)
 			continue;
 		if (kind == 1) {

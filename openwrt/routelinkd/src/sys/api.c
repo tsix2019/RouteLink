@@ -1348,7 +1348,7 @@ static int m_reset(struct ubus_context *ctx, struct ubus_object *obj, struct ubu
 		scope = RL_RESET_DNS;
 	else if (!strcmp(s, "all"))
 		scope = RL_RESET_TRAFFIC | RL_RESET_EVENTS | RL_RESET_DEVICES | RL_RESET_SIGNAL | RL_RESET_LATENCY |
-			RL_RESET_DNS;
+			RL_RESET_DNS | RL_RESET_WAN;
 	else
 		return UBUS_STATUS_INVALID_ARGUMENT;
 	rl_daemon_reset(D, scope);
