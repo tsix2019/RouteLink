@@ -2,7 +2,8 @@ import { exposureKey, normalizePort, type ExposureKind, type ExposureProto, type
 
 /**
  * The ways in that the live ruleset (`nft --terse --json list ruleset`) opens. fw4: its WAN zone chains (input_,
- * forward_, dstnat_<zone>) and the rules for src '*' in its hook chains. Other tables: only DNAT in nat
+ * forward_, dstnat_<zone>), the rules for src '*' in its hook chains and miniupnpd's DNAT chain, which
+ * miniupnpd's package hooks into fw4's dstnat chain (`jump upnp_prerouting`). Other tables: only DNAT in nat
  * prerouting chains; an accept in another table's input chain does not get a packet past fw4's own.
  */
 
@@ -55,8 +56,16 @@ function addrText(v: unknown): string | null {
   return p && typeof p.addr === 'string' && typeof p.len === 'number' ? `${p.addr}/${p.len}` : null;
 }
 
-function readL4Proto(m: Expr, c: Conditions, positive: boolean) {
-  const protos = elements(m.right).filter((p): p is ExposureProto => p === 'tcp' || p === 'udp');
+const namedProto = (p: unknown): ExposureProto | undefined => (p === 'tcp' || p === 'udp' ? p : undefined);
+/** The IPv4 header's protocol byte, as a number (or "0x6"). */
+const IP_PROTO: Record<number, ExposureProto> = { 6: 'tcp', 17: 'udp' };
+const numberedProto = (p: unknown): ExposureProto | undefined =>
+  typeof p === 'number' || typeof p === 'string' ? IP_PROTO[Number(p)] : undefined;
+
+function readL4Proto(m: Expr, c: Conditions, positive: boolean, proto = namedProto) {
+  const protos = elements(m.right)
+    .map(proto)
+    .filter((p): p is ExposureProto => !!p);
   if (!positive || !protos.length) c.skip = true;
   else c.protos = protos;
 }
@@ -67,6 +76,11 @@ function readMatch(m: Expr, c: Conditions, hook: Hook) {
   const payload = obj(left?.payload);
   const meta = obj(left?.meta);
   if (payload) {
+    // A raw match: miniupnpd tests the IPv4 protocol byte as `@nh,72,8`. Other raw payloads are skipped below.
+    if (payload.base === 'nh' && payload.offset === 72 && payload.len === 8) {
+      readL4Proto(m, c, positive, numberedProto);
+      return;
+    }
     const protocol = String(payload.protocol);
     const field = String(payload.field);
     if (protocol === 'tcp' || protocol === 'udp' || protocol === 'th') {
@@ -215,7 +229,8 @@ function walk(t: Table, chain: string, hook: Hook, inherited: Conditions, path: 
       }
       if (/^(reject|drop)_|^handle_reject$/.test(target)) continue;
     }
-    if (hookChain) continue;
+    // Except miniupnpd's DNAT chain: its package hooks `jump upnp_prerouting` into fw4's dstnat chain.
+    if (hookChain && !(hook === 'dstnat' && target.startsWith('upnp'))) continue;
     // miniupnpd's filter rules repeat its DNAT rules: only the latter are listed.
     if (target.startsWith('upnp') && hook !== 'dstnat') continue;
     walk(t, target, hook, c, [...path, chain], out);

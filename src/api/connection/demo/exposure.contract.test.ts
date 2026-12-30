@@ -71,6 +71,23 @@ describe('demo router: exposure', () => {
     expect(e.entries.some((x) => x.kind === 'upnp')).toBe(false);
   });
 
+  it("writes miniupnpd's rules where and as miniupnpd does: hooked into fw4's dstnat chain, raw protocol byte", async () => {
+    const out = JSON.parse(await demo().cgiExec(['/usr/sbin/nft', '--terse', '--json', 'list', 'ruleset'])) as {
+      nftables: { rule?: { chain: string; expr: Record<string, unknown>[] } }[];
+    };
+    const rules = out.nftables.flatMap((o) => (o.rule ? [o.rule] : []));
+    const jumps = (to: string) => rules.filter((r) => JSON.stringify(r.expr) === JSON.stringify([{ jump: { target: to } }]));
+    expect(jumps('upnp_prerouting').map((r) => r.chain)).toEqual(['dstnat']);
+    expect(jumps('upnp_forward').map((r) => r.chain)).toEqual(['forward']);
+    expect(rules.find((r) => r.chain === 'upnp_prerouting')?.expr).toEqual([
+      { match: { op: '==', left: { meta: { key: 'iif' } }, right: 'pppoe-wan' } },
+      { match: { op: '==', left: { payload: { base: 'nh', offset: 72, len: 8 } }, right: 17 } },
+      { match: { op: '==', left: { payload: { protocol: 'th', field: 'dport' } }, right: 3074 } },
+      { counter: { packets: 0, bytes: 0 } },
+      { dnat: { family: 'ip', addr: expect.any(String), port: 3074 } },
+    ]);
+  });
+
   it('runs nft only with the exact command line LuCI grants (rpcd matches all of it)', async () => {
     await expect(demo().cgiExec(['/usr/sbin/nft', '--terse', '--json', 'list', 'ruleset'])).resolves.toMatch(/^\{"nftables":/);
     await expect(demo().cgiExec(['/usr/sbin/nft', '-j', '-t', 'list', 'ruleset'])).rejects.toMatchObject({

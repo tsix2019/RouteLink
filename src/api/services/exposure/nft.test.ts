@@ -163,17 +163,81 @@ describe('parseNftExposure', () => {
       dnat('192.0.2.30', 3074),
     ];
 
-    it('reads miniupnpd-style rules (ip protocol match) as unrestricted', () => {
-      const viaFw4 = parseNftExposure(
-        fw4([
-          { chain: 'dstnat_wan', expr: [{ jump: { target: 'upnp_prerouting' } }] },
-          { chain: 'upnp_prerouting', expr: upnpRule() },
+    it('reads an ip protocol match as the protocol', () => {
+      const own = parseNftExposure(withOther([upnpRule()], []), ['wan']);
+      expect(brief(own.items)).toEqual(['other forward tcp 3074→192.0.2.30:3074']);
+    });
+
+    /** `iif "eth1" @nh,72,8 <proto> th dport <port> dnat ip to <addr>:<port>`, as miniupnpd writes it. */
+    const nhProto = (right: unknown, op = '=='): Expr => ({
+      match: { op, left: { payload: { base: 'nh', offset: 72, len: 8 } }, right },
+    });
+    const miniupnpd = (proto: unknown, port: number, addr: string, op = '=='): Expr[] => [
+      { match: { op: '==', left: { meta: { key: 'iif' } }, right: 'eth1' } },
+      nhProto(proto, op),
+      dport('th', port),
+      { dnat: { family: 'ip', addr, port } },
+    ];
+    const upnpChains = (rules: Expr[][]) =>
+      fw4([
+        wanDispatch,
+        { chain: 'dstnat', expr: [{ jump: { target: 'upnp_prerouting' } }] },
+        ...rules.map((expr) => ({ chain: 'upnp_prerouting', expr })),
+      ]);
+
+    it("follows fw4's dstnat chain into miniupnpd's chain and reads its rules as unrestricted", () => {
+      const r = parseNftExposure(
+        upnpChains([
+          miniupnpd(6, 3074, '192.0.2.30'),
+          miniupnpd(17, 3075, '192.0.2.31'),
+          miniupnpd({ set: [6, 17] }, 3076, '192.0.2.32'),
         ]),
         ['wan'],
       );
-      expect(brief(viaFw4.items)).toEqual(['upnp upnp tcp 3074→192.0.2.30:3074']);
-      const own = parseNftExposure(withOther([upnpRule()], []), ['wan']);
-      expect(brief(own.items)).toEqual(['other forward tcp 3074→192.0.2.30:3074']);
+      expect(brief(r.items)).toEqual(
+        [
+          'upnp upnp tcp 3074→192.0.2.30:3074',
+          'upnp upnp udp 3075→192.0.2.31:3075',
+          'upnp upnp tcp 3076→192.0.2.32:3076',
+          'upnp upnp udp 3076→192.0.2.32:3076',
+        ].sort(),
+      );
+    });
+
+    it('skips a raw protocol byte that is not tcp/udp, or negated, and other raw payloads', () => {
+      const r = parseNftExposure(
+        upnpChains([
+          miniupnpd(1, 3077, '192.0.2.33'),
+          miniupnpd(6, 3078, '192.0.2.34', '!='),
+          [
+            { match: { op: '==', left: { payload: { base: 'th', offset: 16, len: 16 } }, right: 3079 } },
+            { dnat: { family: 'ip', addr: '192.0.2.35', port: 3079 } },
+          ],
+        ]),
+        ['wan'],
+      );
+      expect(r.items).toEqual([]);
+    });
+
+    it("does not follow other jumps from fw4's hook chains (miniupnpd's forward chain, custom chains)", () => {
+      const r = parseNftExposure(
+        fw4([
+          { chain: 'forward', expr: [{ jump: { target: 'upnp_forward' } }] },
+          {
+            chain: 'upnp_forward',
+            expr: [
+              { match: { op: '==', left: { payload: { protocol: 'ip', field: 'daddr' } }, right: '192.0.2.30' } },
+              nhProto(6),
+              dport('th', 3074),
+              ACCEPT,
+            ],
+          },
+          { chain: 'dstnat', expr: [{ jump: { target: 'custom' } }] },
+          { chain: 'custom', expr: [dport('tcp', 8090), { dnat: { family: 'ip', addr: '192.0.2.36', port: 80 } }] },
+        ]),
+        ['wan'],
+      );
+      expect(r.items).toEqual([]);
     });
 
     it('reads ip6 nexthdr as a protocol and a negated or non-tcp/udp one as no port', () => {

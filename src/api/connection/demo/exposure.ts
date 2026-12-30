@@ -116,24 +116,28 @@ export function demoNftRuleset(s: DemoState): string {
   for (const z of wan) {
     fw(`input_${z}`, [{ jump: { target: `reject_from_${z}` } }]);
     fw(`forward_${z}`, [match({ ct: { key: 'status' } }, 'dnat', 'in'), COUNTER, ACCEPT], '!fw4: Accept port forwards');
-    if (upnp) {
-      fw(`forward_${z}`, [{ jump: { target: 'upnp_forward' } }]);
-      fw(`dstnat_${z}`, [{ jump: { target: 'upnp_prerouting' } }]);
-    }
   }
   if (upnp) {
+    // miniupnpd's package hooks its chains into fw4's hook chains (nftables.d includes), not the zone chains.
+    fw('forward', [{ jump: { target: 'upnp_forward' } }]);
+    fw('dstnat', [{ jump: { target: 'upnp_prerouting' } }]);
     for (const line of s.upnpLeases) {
       const [proto, ext, ip, internal] = line.split(':');
-      const p = proto.toLowerCase();
+      // miniupnpd matches the IPv4 protocol byte (`@nh,72,8 0x11`) and the transport header's port.
+      const protoByte = match({ payload: { base: 'nh', offset: 72, len: 8 } }, proto.toLowerCase() === 'tcp' ? 6 : 17);
       fw('upnp_prerouting', [
-        match(meta('iifname'), WAN_DEVICE),
-        match(payload(p, 'dport'), Number(ext)),
+        match(meta('iif'), WAN_DEVICE),
+        protoByte,
+        match(payload('th', 'dport'), Number(ext)),
+        COUNTER,
         { dnat: { family: 'ip', addr: ip, port: Number(internal) } },
       ]);
       fw('upnp_forward', [
-        match(meta('iifname'), WAN_DEVICE),
+        match(meta('iif'), WAN_DEVICE),
+        match(meta('oif'), 'br-lan'),
         match(payload('ip', 'daddr'), ip),
-        match(payload(p, 'dport'), Number(internal)),
+        protoByte,
+        match(payload('th', 'dport'), Number(internal)),
         ACCEPT,
       ]);
     }
