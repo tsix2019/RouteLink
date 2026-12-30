@@ -97,9 +97,29 @@ describe('getExposure', () => {
     expect(e.entries.find((x) => x.extPort === '8443')).toMatchObject({ name: 'NAS-HTTPS', section: 'f1' });
     expect(e.entries.find((x) => x.extPort === '3074')).toMatchObject({
       name: 'Steam Deck',
-      lease: { file: LEASE_FILE, line: 1 },
+      lease: { ref: { via: 'file', file: LEASE_FILE, line: 1 } },
     });
     expect(conn.execs).toEqual([['/usr/sbin/nft', '--terse', '--json', 'list', 'ruleset']]);
+  });
+
+  it('reads the UPnP mappings through luci-app-upnp where it answers, each one revocable', async () => {
+    const conn = router().override(
+      'luci.upnp.get_status',
+      ok({
+        rules: [
+          { num: '1', proto: 'UDP', extport: 3074, intaddr: '192.0.2.30', intport: 3074, descr: 'Steam Deck', expires: 600 },
+          // No lease line for it (upnpd writes no lease file): luci-app-upnp lists it all the same.
+          { num: '2', proto: 'TCP', extport: 6881, intaddr: '192.0.2.50', intport: 6881 },
+        ],
+      }),
+    );
+    const e = await getExposure(conn);
+    expect(brief(e.entries.filter((x) => x.kind === 'upnp'))).toEqual([
+      'consistent upnp upnp udp 3074→192.0.2.30:3074',
+      'consistent upnp upnp tcp 6881→192.0.2.50:6881',
+    ]);
+    expect(e.entries.find((x) => x.extPort === '6881')?.lease?.ref).toEqual({ via: 'luci', token: 2 });
+    expect(conn.calls.some((c) => c.object === 'file' && c.method === 'read')).toBe(false);
   });
 
   it('only lists the settings when nft cannot be run (fw3, or no permission)', async () => {

@@ -10,18 +10,23 @@ import { serviceAction } from '../services';
 /** Where miniupnpd keeps its mappings when upnpd names no file (the package's default config). */
 export const DEFAULT_LEASE_FILE = '/var/run/miniupnpd.leases';
 
-/** A port a LAN device opened through UPnP IGD / NAT-PMP / PCP, as miniupnpd's lease file records it. */
+/** Where a mapping was read, which is also how revokeUpnp names it to the router. */
+export type UpnpLeaseRef =
+  /** A rule from luci-app-upnp's get_status: `token` is its `num`, what delete_rule takes. */
+  | { via: 'luci'; token: number }
+  /** A line (1-based) of miniupnpd's lease file, read directly where luci-app-upnp does not answer. */
+  | { via: 'file'; file: string; line: number };
+
+/** A port a LAN device opened through UPnP IGD / NAT-PMP / PCP. */
 export interface UpnpLease {
-  /** The lease file it is in. */
-  file: string;
-  /** 1-based line in that file: what luci-app-upnp's delete_rule removes. */
-  line: number;
+  ref: UpnpLeaseRef;
   proto: 'tcp' | 'udp';
   extPort: number;
   ip: string;
   intPort: number;
-  /** Unix seconds; unset when the mapping does not expire. */
+  /** Unix seconds; unset when the mapping does not expire (or no lease records it). */
   expiresAt?: number;
+  /** The description the device gave; empty when none is known. */
   description: string;
 }
 
@@ -49,8 +54,7 @@ export function parseUpnpLeases(text: string, file: string): UpnpLease[] {
     const intPort = Number(int);
     if ((p !== 'tcp' && p !== 'udp') || !validPort(extPort) || !validPort(intPort) || !isIPv4(ip)) return;
     const lease: UpnpLease = {
-      file,
-      line: i + 1,
+      ref: { via: 'file', file, line: i + 1 },
       proto: p,
       extPort,
       ip,
@@ -79,28 +83,94 @@ export async function readUpnpLeases(conn: RouterConnection, file: string): Prom
   return parseUpnpLeases(text, file);
 }
 
-const sameMapping = (a: UpnpLease, b: UpnpLease) =>
-  a.proto === b.proto && a.extPort === b.extPort && a.ip === b.ip && a.intPort === b.intPort;
+/**
+ * luci-app-upnp's `get_status`: one entry per DNAT rule in miniupnpd's chain (`num` counts them from 1),
+ * with `descr` and `expires` (seconds left) where a lease file line matches it. null: no rules list
+ * (an older luci-app-upnp that answers differently).
+ */
+export function parseUpnpStatus(data: unknown, nowMs: number): UpnpLease[] | null {
+  const rules = data && typeof data === 'object' ? (data as { rules?: unknown }).rules : undefined;
+  if (!Array.isArray(rules)) return null;
+  const out: UpnpLease[] = [];
+  for (const r of rules) {
+    if (!r || typeof r !== 'object') continue;
+    const x = r as Record<string, unknown>;
+    const token = Number(x.num);
+    const proto = String(x.proto).toLowerCase();
+    const extPort = Number(x.extport);
+    const intPort = Number(x.intport);
+    const ip = String(x.intaddr);
+    if (!Number.isInteger(token) || token < 1 || (proto !== 'tcp' && proto !== 'udp')) continue;
+    if (!validPort(extPort) || !validPort(intPort) || !isIPv4(ip)) continue;
+    const lease: UpnpLease = {
+      ref: { via: 'luci', token },
+      proto,
+      extPort,
+      ip,
+      intPort,
+      description: typeof x.descr === 'string' ? x.descr.trim() : '',
+    };
+    const left = Number(x.expires);
+    if (Number.isFinite(left) && left > 0) lease.expiresAt = Math.floor(nowMs / 1000) + Math.round(left);
+    out.push(lease);
+  }
+  return out;
+}
 
 /** luci-app-upnp is not installed, or this session may not call it. */
 const NO_LUCI_UPNP = new Set(['METHOD_NOT_FOUND', 'NOT_FOUND', 'PERMISSION_DENIED', 'ACCESS_DENIED']);
+const refused = (error: unknown) => error instanceof UbusError && NO_LUCI_UPNP.has(error.code);
 
 /**
- * Removes one mapping the way luci-app-upnp does: drop its line from the lease file and restart miniupnpd,
- * which restores the other mappings from the file. Lines move as miniupnpd adds and expires mappings, so
- * the file is read again first; a mapping that is already gone is left at that.
+ * The current mappings. Through luci-app-upnp where it answers: stock ACLs grant its get_status (which
+ * reads the lease file itself) but not the lease file. Otherwise straight from the lease file.
+ */
+export async function getUpnpLeases(conn: RouterConnection, upnpd: UciSection[], nowMs = Date.now()): Promise<UpnpLease[]> {
+  try {
+    const leases = parseUpnpStatus(await conn.call('luci.upnp', 'get_status', {}), nowMs);
+    if (leases) return leases;
+  } catch (error) {
+    if (!refused(error)) throw error;
+  }
+  return readUpnpLeases(conn, upnpLeaseFile(upnpd));
+}
+
+const sameMapping = (a: UpnpLease, b: UpnpLease) =>
+  a.proto === b.proto && a.extPort === b.extPort && a.ip === b.ip && a.intPort === b.intPort;
+
+async function deleteRule(conn: RouterConnection, token: number): Promise<void> {
+  const r = await conn.call<{ result?: string }>('luci.upnp', 'delete_rule', { token: String(token) });
+  if (r.result !== 'OK') throw new ActionError('upnp-revoke', r.result ?? 'no result');
+}
+
+/**
+ * Removes one mapping the way luci-app-upnp does (its delete_rule drops line `token` of the lease file and
+ * restarts miniupnpd, which restores the other mappings from the file). Numbers move as miniupnpd adds and
+ * expires mappings, so they are read again first; a mapping that is already gone is left at that.
  */
 export async function revokeUpnp(conn: RouterConnection, lease: UpnpLease): Promise<void> {
-  const current = (await readUpnpLeases(conn, lease.file)).find((l) => sameMapping(l, lease));
-  if (!current) return;
+  const { ref } = lease;
+  if (ref.via === 'luci') {
+    try {
+      const now = parseUpnpStatus(await conn.call('luci.upnp', 'get_status', {}), 0) ?? [];
+      const current = now.find((l) => sameMapping(l, lease));
+      if (current?.ref.via === 'luci') await deleteRule(conn, current.ref.token);
+    } catch (error) {
+      if (error instanceof UbusError && !refused(error)) throw new ActionError('upnp-revoke', error.message);
+      throw error;
+    }
+    return;
+  }
+  // Without get_status: the lease file's line, through luci-app-upnp if it takes it, else sed and a restart.
+  const current = (await readUpnpLeases(conn, ref.file)).find((l) => sameMapping(l, lease));
+  if (current?.ref.via !== 'file') return;
   try {
-    const r = await conn.call<{ result?: string }>('luci.upnp', 'delete_rule', { token: String(current.line) });
-    if (r.result && r.result !== 'OK') throw new ActionError('upnp-revoke', r.result);
+    await deleteRule(conn, current.ref.line);
     return;
   } catch (error) {
-    if (!(error instanceof UbusError && NO_LUCI_UPNP.has(error.code))) throw error;
+    if (!refused(error)) throw error;
   }
-  const r = await exec(conn, '/bin/sed', ['-i', '-e', `${current.line}d`, current.file]);
+  const r = await exec(conn, '/bin/sed', ['-i', '-e', `${current.ref.line}d`, current.ref.file]);
   if (r.code !== 0) throw new ActionError('upnp-revoke', r.stderr.trim() || `sed exited with ${r.code}`);
   await serviceAction(conn, 'miniupnpd', 'restart');
 }

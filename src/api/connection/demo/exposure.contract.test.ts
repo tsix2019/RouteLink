@@ -27,8 +27,31 @@ describe('demo router: exposure', () => {
     expect(e.entries.filter((x) => x.builtin)).toHaveLength(1);
     expect(e.entries.find((x) => x.origin === 'upnp')).toMatchObject({
       name: 'Switch Online',
-      lease: { file: '/var/run/miniupnpd.leases', line: 1 },
+      lease: { ref: { via: 'luci', token: 1 } },
     });
+    // get_status counts seconds left; the app puts them on the phone's clock.
+    const left = e.entries.find((x) => x.origin === 'upnp')!.lease!.expiresAt! - Date.now() / 1000;
+    expect(Math.abs(left - 3 * 3600)).toBeLessThan(60);
+  });
+
+  it("answers luci-app-upnp's get_status like its ucode: rule number, lease details, remaining seconds", async () => {
+    const conn = demo();
+    await expect(conn.call('luci.upnp', 'get_status', {})).resolves.toEqual({
+      rules: [
+        {
+          num: '1',
+          proto: 'UDP',
+          extport: 3074,
+          intaddr: expect.stringMatching(/^192\.168\./),
+          intport: 3074,
+          descr: 'Switch Online',
+          expires: 3 * 3600,
+        },
+      ],
+    });
+    await expect(conn.call('luci.upnp', 'delete_rule', { token: '1' })).resolves.toEqual({ result: 'OK' });
+    await expect(conn.call('luci.upnp', 'get_status', {})).resolves.toEqual({ rules: [] });
+    await expect(conn.call('luci.upnp', 'delete_rule', { token: '0' })).resolves.toEqual({ result: 'Bad request' });
   });
 
   it('revokes the UPnP mapping through luci-app-upnp', async () => {
@@ -69,6 +92,8 @@ describe('demo router: exposure', () => {
     const e = await getExposure(conn);
     expect(e.upnpEnabled).toBe(false);
     expect(e.entries.some((x) => x.kind === 'upnp')).toBe(false);
+    // miniupnpd's chain is gone with it.
+    await expect(conn.call('luci.upnp', 'get_status', {})).resolves.toEqual({ rules: [] });
   });
 
   it("writes miniupnpd's rules where and as miniupnpd does: hooked into fw4's dstnat chain, raw protocol byte", async () => {

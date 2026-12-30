@@ -1,7 +1,16 @@
 import { FixtureConnection, fail, ok } from '../../../../test/fixture-connection';
 import type { UciSection } from '../../uci';
 import { ActionError } from '../action-error';
-import { DEFAULT_LEASE_FILE, parseUpnpLeases, readUpnpLeases, revokeUpnp, upnpLeaseFile, type UpnpLease } from './upnp';
+import {
+  DEFAULT_LEASE_FILE,
+  getUpnpLeases,
+  parseUpnpLeases,
+  parseUpnpStatus,
+  readUpnpLeases,
+  revokeUpnp,
+  upnpLeaseFile,
+  type UpnpLease,
+} from './upnp';
 
 const FILE = '/var/run/miniupnpd.leases';
 const TEXT = [
@@ -14,8 +23,7 @@ const TEXT = [
 ].join('\n');
 
 const STEAM: UpnpLease = {
-  file: FILE,
-  line: 1,
+  ref: { via: 'file', file: FILE, line: 1 },
   proto: 'udp',
   extPort: 3074,
   ip: '192.0.2.30',
@@ -24,8 +32,7 @@ const STEAM: UpnpLease = {
   description: 'Steam Deck',
 };
 const MEDIA: UpnpLease = {
-  file: FILE,
-  line: 3,
+  ref: { via: 'file', file: FILE, line: 3 },
   proto: 'tcp',
   extPort: 9000,
   ip: '192.0.2.31',
@@ -33,7 +40,37 @@ const MEDIA: UpnpLease = {
   description: 'Media:Server',
 };
 
+/** What luci-app-upnp's get_status answers: one entry per rule in miniupnpd's chain, lease details where known. */
+const NOW_MS = 1_800_000_000_000;
+const STATUS = {
+  rules: [
+    { num: '1', proto: 'TCP', extport: 5000, intaddr: '192.0.2.40', intport: 5000 },
+    { num: '2', proto: 'UDP', extport: 3074, intaddr: '192.0.2.30', intport: 3074, descr: 'Steam Deck', expires: 3600 },
+    { num: '3', proto: 'ICMP', extport: 1, intaddr: '192.0.2.9', intport: 1 },
+    { num: 'x', proto: 'TCP', extport: 81, intaddr: '192.0.2.9', intport: 81 },
+    null,
+  ],
+};
+const STEAM_LUCI: UpnpLease = {
+  ref: { via: 'luci', token: 2 },
+  proto: 'udp',
+  extPort: 3074,
+  ip: '192.0.2.30',
+  intPort: 3074,
+  expiresAt: 1_800_003_600,
+  description: 'Steam Deck',
+};
+const CAMERA_LUCI: UpnpLease = {
+  ref: { via: 'luci', token: 1 },
+  proto: 'tcp',
+  extPort: 5000,
+  ip: '192.0.2.40',
+  intPort: 5000,
+  description: '',
+};
+
 const upnpd = (values: Record<string, string>): UciSection[] => [{ '.name': 'config', '.type': 'upnpd', ...values }];
+const names = (conn: FixtureConnection) => conn.calls.map((c) => `${c.object}.${c.method}`);
 
 describe('parseUpnpLeases', () => {
   it('reads protocol, ports, address, expiry and description (colons included) with each line number', () => {
@@ -42,6 +79,18 @@ describe('parseUpnpLeases', () => {
 
   it('reads nothing from an empty file', () => {
     expect(parseUpnpLeases('', FILE)).toEqual([]);
+  });
+});
+
+describe('parseUpnpStatus', () => {
+  it('maps get_status rules to leases with their rule number; remaining seconds become a unix time', () => {
+    expect(parseUpnpStatus(STATUS, NOW_MS)).toEqual([CAMERA_LUCI, STEAM_LUCI]);
+  });
+
+  it('has nothing to say without a rules list (an older luci-app-upnp)', () => {
+    expect(parseUpnpStatus({}, NOW_MS)).toBeNull();
+    expect(parseUpnpStatus(null, NOW_MS)).toBeNull();
+    expect(parseUpnpStatus({ rules: [] }, NOW_MS)).toEqual([]);
   });
 });
 
@@ -79,7 +128,82 @@ describe('readUpnpLeases', () => {
   });
 });
 
-describe('revokeUpnp', () => {
+describe('getUpnpLeases', () => {
+  const CONFIG = upnpd({ upnp_lease_file: FILE });
+
+  it('asks luci-app-upnp first (stock ACLs grant get_status, not the lease file)', async () => {
+    const conn = new FixtureConnection('none').override('luci.upnp.get_status', ok(STATUS));
+    await expect(getUpnpLeases(conn, CONFIG, NOW_MS)).resolves.toEqual([CAMERA_LUCI, STEAM_LUCI]);
+    expect(names(conn)).toEqual(['luci.upnp.get_status']);
+  });
+
+  it.each(['METHOD_NOT_FOUND', 'NOT_FOUND', 'PERMISSION_DENIED', 'ACCESS_DENIED'] as const)(
+    'reads the lease file when luci-app-upnp answers %s',
+    async (code) => {
+      const conn = new FixtureConnection('none')
+        .override('luci.upnp.get_status', fail(code))
+        .override('file.read', ok({ data: TEXT }));
+      await expect(getUpnpLeases(conn, CONFIG, NOW_MS)).resolves.toEqual([STEAM, MEDIA]);
+    },
+  );
+
+  it('reads the lease file when get_status has no rules list', async () => {
+    const conn = new FixtureConnection('none')
+      .override('luci.upnp.get_status', ok({}))
+      .override('file.read', ok({ data: TEXT }));
+    await expect(getUpnpLeases(conn, CONFIG, NOW_MS)).resolves.toEqual([STEAM, MEDIA]);
+  });
+
+  it('passes other errors on', async () => {
+    const conn = new FixtureConnection('none').override('luci.upnp.get_status', fail('TIMEOUT'));
+    await expect(getUpnpLeases(conn, CONFIG, NOW_MS)).rejects.toMatchObject({ code: 'TIMEOUT' });
+  });
+});
+
+describe('revokeUpnp through luci-app-upnp', () => {
+  // A mapping was added in front of it since the list was read: it is rule 3 now.
+  const MOVED = {
+    rules: [{ num: '1', proto: 'TCP', extport: 6000, intaddr: '192.0.2.41', intport: 6000 }, ...STATUS.rules],
+  };
+  const renumbered = (rules: typeof MOVED.rules) => rules.map((r, i) => (r ? { ...r, num: String(i + 1) } : r));
+
+  it('reads the rules again and deletes the number the mapping has now', async () => {
+    const conn = new FixtureConnection('none')
+      .override('luci.upnp.get_status', ok({ rules: renumbered(MOVED.rules) }))
+      .override('luci.upnp.delete_rule', ok({ result: 'OK' }));
+    await revokeUpnp(conn, STEAM_LUCI);
+    expect(conn.calls).toEqual([
+      { object: 'luci.upnp', method: 'get_status', params: {} },
+      { object: 'luci.upnp', method: 'delete_rule', params: { token: '3' } },
+    ]);
+  });
+
+  it('does nothing when the mapping is already gone', async () => {
+    const conn = new FixtureConnection('none').override('luci.upnp.get_status', ok({ rules: [] }));
+    await revokeUpnp(conn, STEAM_LUCI);
+    expect(names(conn)).toEqual(['luci.upnp.get_status']);
+  });
+
+  it('reports a refusal from delete_rule', async () => {
+    const conn = new FixtureConnection('none')
+      .override('luci.upnp.get_status', ok(STATUS))
+      .override('luci.upnp.delete_rule', ok({ result: 'Bad request' }));
+    const error = await revokeUpnp(conn, STEAM_LUCI).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ActionError);
+    expect(error).toMatchObject({ code: 'upnp-revoke', message: 'Bad request' });
+  });
+
+  it('reports other ubus failures as a failed revoke, and lets a refused call through', async () => {
+    const failing = new FixtureConnection('none')
+      .override('luci.upnp.get_status', ok(STATUS))
+      .override('luci.upnp.delete_rule', fail('UNKNOWN', 'luci.upnp.delete_rule'));
+    await expect(revokeUpnp(failing, STEAM_LUCI)).rejects.toMatchObject({ name: 'ActionError', code: 'upnp-revoke' });
+    const refused = new FixtureConnection('none').override('luci.upnp.get_status', fail('ACCESS_DENIED'));
+    await expect(revokeUpnp(refused, STEAM_LUCI)).rejects.toMatchObject({ name: 'UbusError', code: 'ACCESS_DENIED' });
+  });
+});
+
+describe('revokeUpnp from the lease file (no luci-app-upnp)', () => {
   // A mapping was added in front of it since the list was read: it is on line 2 now.
   const MOVED = `TCP:5000:192.0.2.40:5000:0:Camera\n${TEXT}`;
 
@@ -109,7 +233,7 @@ describe('revokeUpnp', () => {
   it('does nothing when the mapping is already gone', async () => {
     const conn = new FixtureConnection('none').override('file.read', ok({ data: 'TCP:5000:192.0.2.40:5000:0:Camera\n' }));
     await revokeUpnp(conn, STEAM);
-    expect(conn.calls.map((c) => `${c.object}.${c.method}`)).toEqual(['file.read']);
+    expect(names(conn)).toEqual(['file.read']);
   });
 
   it('reports a refusal from luci-app-upnp', async () => {

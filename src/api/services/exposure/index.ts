@@ -15,7 +15,7 @@ import {
   type ExposureState,
   type KernelItem,
 } from './types';
-import { readUpnpLeases, upnpLeaseFile, type UpnpLease } from './upnp';
+import { getUpnpLeases, type UpnpLease } from './upnp';
 
 export * from './types';
 export * from './upnp';
@@ -203,7 +203,7 @@ export async function getExposure(conn: RouterConnection, known: ExposureInputs 
   const upnpEnabled = !!upnpd?.some((s) => s['.type'] === 'upnpd' && s.enabled === '1');
   const [ruleset, leases] = await Promise.all([
     readNftRuleset(conn),
-    upnpEnabled && upnpd ? readUpnpLeases(conn, upnpLeaseFile(upnpd)).catch(() => []) : Promise.resolve([]),
+    upnpEnabled && upnpd ? getUpnpLeases(conn, upnpd).catch(() => []) : Promise.resolve([]),
   ]);
   const kernel = ruleset === null ? null : parseNftExposure(ruleset, wanZoneNames(firewall));
   const checked = !!kernel?.checked;

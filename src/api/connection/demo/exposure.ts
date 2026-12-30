@@ -2,9 +2,10 @@ import type { UciSection } from '../../uci';
 import type { DemoDevice, DemoState } from './state';
 
 /**
- * The security checkup's exposure list on the demo router: miniupnpd's lease file, the live ruleset as fw4
- * would compile the demo's firewall settings (so edits show up at once), miniupnpd's chains, and the table
- * a BitTorrent client on the NAS added for itself (the one way in the settings don't know).
+ * The security checkup's exposure list on the demo router: miniupnpd's lease file and luci-app-upnp's view
+ * of it, the live ruleset as fw4 would compile the demo's firewall settings (so edits show up at once),
+ * miniupnpd's chains, and the table a BitTorrent client on the NAS added for itself (the one way in the
+ * settings don't know).
  */
 
 type Handler = (state: DemoState, params: Record<string, unknown>, now: number) => unknown;
@@ -154,7 +155,27 @@ export function demoNftRuleset(s: DemoState): string {
 }
 
 export const exposureHandlers: Record<string, Handler> = {
-  // luci-app-upnp: drops that line of the lease file and restarts miniupnpd.
+  // luci-app-upnp's ucode: one entry per rule in miniupnpd's chain (none while it is off), numbered from 1,
+  // with the matching lease's description and the seconds it has left.
+  'luci.upnp.get_status': (s, _p, now) => ({
+    rules: upnpActive(s)
+      ? s.upnpLeases.map((line, i) => {
+          const [proto, ext, ip, internal, expiry, ...descr] = line.split(':');
+          const left = Number(expiry) - Math.floor(now / 1000);
+          return {
+            num: String(i + 1),
+            proto: proto.toUpperCase(),
+            extport: Number(ext),
+            intaddr: ip,
+            intport: Number(internal),
+            descr: descr.join(':'),
+            ...(Number(expiry) > 0 && left > 0 ? { expires: left } : {}),
+          };
+        })
+      : [],
+  }),
+  // luci-app-upnp: drops that line of the lease file and restarts miniupnpd. The demo's rules follow its
+  // lease lines one to one, so get_status's num names the same mapping.
   'luci.upnp.delete_rule': (s, p) => {
     const line = Number(p.token);
     if (!Number.isInteger(line) || line < 1) return { result: 'Bad request' };
