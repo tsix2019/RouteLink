@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { AgentInfo } from '@/api/services/agent';
 import { useDeviceLabels } from '@/features/traffic/labels';
-import { useAgentStatus, useTimeline } from '@/hooks/agent-queries';
+import { useAgentStatus, useRecentTimeline } from '@/hooks/agent-queries';
 import { useLang, useT } from '@/i18n';
 import { AppText } from '@/ui/AppText';
 import { Skeleton } from '@/ui/Feedback';
@@ -12,7 +12,7 @@ import { Icon } from '@/ui/Icon';
 import { useTheme } from '@/ui/theme/ThemeProvider';
 import { spacing } from '@/ui/theme/tokens';
 
-import { buildRows, recentRange, toItems } from './model';
+import { buildRows, toItems } from './model';
 import { describeRow, rowLook, rowTime } from './text';
 import { TIMELINE_PAGE, useToneColor } from './TimelineSection';
 
@@ -31,9 +31,9 @@ function RecentActivity({ info }: { info: AgentInfo }) {
   const { colors } = useTheme();
   const tone = useToneColor();
   const label = useDeviceLabels();
-  const timeline = useTimeline({ ...recentRange(), outages: info.capabilities.includes('latency'), max: 200 });
+  const timeline = useRecentTimeline({ outages: info.capabilities.includes('latency'), max: 200 });
   const rows = timeline.data
-    ? buildRows(toItems(timeline.data.events, timeline.data.outages)).slice(0, CARD_ROWS)
+    ? buildRows(toItems(timeline.data.events, timeline.data.outages, timeline.data.foldOutages)).slice(0, CARD_ROWS)
     : null;
   return (
     <Pressable accessibilityRole="button" onPress={() => nav.push(TIMELINE_PAGE)} testID="card-timeline">
@@ -41,7 +41,11 @@ function RecentActivity({ info }: { info: AgentInfo }) {
         title={t('timeline:card.title')}
         icon="calendar"
         accessory={<Icon name="chevronRight" size={16} color={colors.textTertiary} />}>
-        {!rows ? (
+        {timeline.isError ? (
+          <AppText variant="subhead" tone="secondary">
+            {t('timeline:card.error')}
+          </AppText>
+        ) : !rows ? (
           <Skeleton height={100} radius={12} />
         ) : rows.length ? (
           <View style={styles.rows}>

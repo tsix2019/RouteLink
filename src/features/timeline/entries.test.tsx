@@ -1,9 +1,11 @@
 /** The timeline's two entry points against the demo router: the overview card and the device section. */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 
 import { getDemoConnection, resetDemoConnection } from '@/api/connection/manager';
+import * as timelineService from '@/api/services/timeline';
+import { useRecentTimeline } from '@/hooks/agent-queries';
 import { ActiveRouterProvider } from '@/features/routers/ActiveRouterProvider';
 import { initI18n } from '@/i18n';
 import { useSettings } from '@/state/settings';
@@ -53,4 +55,37 @@ it("the device section lists the device's latest rows and opens its timeline", a
   expect(screen.queryAllByTestId(/^timeline-row-/).length).toBeLessThanOrEqual(3);
   await fireEvent.press(screen.getByTestId('device-timeline'));
   expect(mockPush).toHaveBeenCalledWith(`/more/timeline?mac=${encodeURIComponent(printer.mac)}`);
+});
+
+it('reads the last week at fetch time, so a refetch sees the clock move (not frozen by the compiler)', async () => {
+  const spy = jest.spyOn(timelineService, 'getTimeline');
+  const now = jest.spyOn(Date, 'now').mockReturnValue(1_800_000_000_000);
+  try {
+    const { result } = await renderHook(() => useRecentTimeline({ max: 10 }), { wrapper: ({ children }) => wrap(children) });
+    await waitFor(() => expect(result.current.data).toBeDefined(), { timeout: 30_000 });
+    const first = spy.mock.calls.at(-1)![1];
+    expect(first.end).toBe(1_800_000_060);
+    now.mockReturnValue(1_800_000_000_000 + 3_600_000);
+    await result.current.refetch();
+    const second = spy.mock.calls.at(-1)![1];
+    expect(second.end).toBe(1_800_003_660);
+    expect(second.end - second.start).toBe(7 * 86_400);
+  } finally {
+    now.mockRestore();
+    spy.mockRestore();
+  }
+});
+
+it('a failed read hides the device section and says so on the card', async () => {
+  const spy = jest.spyOn(timelineService, 'getTimeline').mockRejectedValue(new Error('boom'));
+  try {
+    await render(wrap(<RecentActivityCard />));
+    expect(await screen.findByText("Couldn't load recent activity", {}, { timeout: 30_000 })).toBeTruthy();
+    await render(wrap(<DeviceTimelineSection mac="AA:BB:CC:00:00:01" />));
+    await waitFor(() => expect(spy).toHaveBeenCalled());
+    expect(screen.queryByText('Loading…')).toBeNull();
+    expect(screen.queryByTestId('device-timeline')).toBeNull();
+  } finally {
+    spy.mockRestore();
+  }
 });

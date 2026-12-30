@@ -59,7 +59,8 @@
   "severe": "Severe",
   "card": {
     "title": "Recent activity",
-    "empty": "Nothing in the last 7 days."
+    "empty": "Nothing in the last 7 days.",
+    "error": "Couldn't load recent activity"
   },
   "device": {
     "title": "Recent activity",

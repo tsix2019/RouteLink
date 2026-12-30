@@ -14,6 +14,7 @@ import {
   type SummaryQuery,
 } from '@/api/services/agent';
 import { getTimeline, type TimelineQuery } from '@/api/services/timeline';
+import { recentRange } from '@/features/timeline/model';
 import { useActiveRouter } from '@/features/routers/ActiveRouterProvider';
 
 import { useRouterQuery } from './router-queries';
@@ -60,6 +61,16 @@ export const useAgentEvents = (q: EventsQuery | null) =>
 /** The unified timeline: a day (or the last week) of events and outages. */
 export const useTimeline = (q: TimelineQuery | null) =>
   useRouterQuery([AGENT_KEY, 'timeline', q], (c) => getTimeline(c, q!), { enabled: !!q, staleTime: 30_000 });
+
+/**
+ * The last 7 days of the timeline. The range is worked out when the query runs (not while rendering, where
+ * the React Compiler would keep it from the first render), and polled so a long-lived card stays current.
+ */
+export const useRecentTimeline = (q: { mac?: string; outages?: boolean; max: number }) =>
+  useRouterQuery([AGENT_KEY, 'timeline', 'recent', q], (c) => getTimeline(c, { ...recentRange(), ...q }), {
+    staleTime: 30_000,
+    refetchInterval: 60_000,
+  });
 
 /** Pull to refresh on the timeline: every cached day and range is read again. */
 export function useRefreshTimeline(): () => Promise<void> {

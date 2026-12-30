@@ -50,7 +50,7 @@
     "outageOngoing": "{{cause}} · 进行中",
     "wanRedial": "重新拨号后换了地址",
     "wanChanged": "运行中更换了地址",
-    "spike": "流量突增：15 分钟 {{bytes}}",
+    "spike": "流量突增：15 分钟内 {{bytes}}",
     "upload": "持续高上行：1 小时上传 {{bytes}}",
     "conns": "同时 {{n}} 个连接",
     "timeJump": "系统时间校正了 {{duration}}"
@@ -59,7 +59,8 @@
   "severe": "高危",
   "card": {
     "title": "最近动态",
-    "empty": "最近 7 天没有动态。"
+    "empty": "最近 7 天没有动态。",
+    "error": "无法读取最近动态"
   },
   "device": {
     "title": "最近动态",

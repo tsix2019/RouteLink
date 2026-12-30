@@ -60,9 +60,16 @@ export interface TimelineItem {
 /** wan_down / wan_up this close (seconds) to an outage that dropped the line are shown by the outage's row. */
 const OUTAGE_SLACK = 60;
 
-/** Events and outages as timeline items, newest first. */
-export function toItems(events: readonly AgentEvent[], outages: readonly Outage[] = []): TimelineItem[] {
-  const drops = outages.filter((o) => o.cause !== 'upstream');
+/**
+ * Events and outages as timeline items, newest first. `fold` lists the outages whose WAN events are folded
+ * away (default: `outages`); it can hold more than is shown, e.g. one that began before the range.
+ */
+export function toItems(
+  events: readonly AgentEvent[],
+  outages: readonly Outage[] = [],
+  fold: readonly Outage[] = outages,
+): TimelineItem[] {
+  const drops = fold.filter((o) => o.cause !== 'upstream');
   const inDrop = (ts: number) => drops.some((o) => ts >= o.start - OUTAGE_SLACK && ts <= o.end + OUTAGE_SLACK);
   const items: TimelineItem[] = [];
   for (const e of events) {
@@ -151,7 +158,7 @@ export function dayRange(offset: number, now: Date): { start: number; end: numbe
   };
 }
 
-/** The last 7 days up to the next full minute (one query key per minute): the overview card, a device's rows. */
+/** The last 7 days up to the next full minute: the overview card, a device's rows. Call it when fetching. */
 export function recentRange(nowMs = Date.now()): { start: number; end: number } {
   const end = Math.floor(nowMs / 60_000) * 60 + 60;
   return { start: end - 7 * 86_400, end };

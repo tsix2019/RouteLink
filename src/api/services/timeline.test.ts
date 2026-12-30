@@ -44,6 +44,7 @@ it('reads every page of the range, never with a type filter', async () => {
   expect(eventCalls(conn).every((c) => c.params?.types === undefined)).toBe(true);
   // Not asked for.
   expect(r.outages).toEqual([]);
+  expect(r.foldOutages).toEqual([]);
   expect(conn.calls.some((c) => c.method === 'outages')).toBe(false);
 });
 
@@ -58,8 +59,11 @@ it('adds the outages that start in the range, but never for one device', async (
   const conn = plugin(3);
   const r = await getTimeline(conn, { start: 1_000, end: 20_000, outages: true });
   expect(r.outages.map((o) => [o.start, o.cause])).toEqual([[9_000, 'redial']]);
+  // The one that began earlier still folds the WAN events inside the range.
+  expect(r.foldOutages.map((o) => o.start)).toEqual([9_000, 100]);
   const one = await getTimeline(conn, { start: 1_000, end: 20_000, outages: true, mac: MAC });
   expect(one.outages).toEqual([]);
+  expect(one.foldOutages).toEqual([]);
   expect(conn.calls.filter((c) => c.method === 'outages')).toHaveLength(1);
   expect(eventCalls(conn).at(-1)!.params).toMatchObject({ mac: MAC });
 });

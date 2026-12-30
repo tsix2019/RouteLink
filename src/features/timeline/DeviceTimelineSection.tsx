@@ -1,9 +1,9 @@
 import { useOpenPage } from '@/features/navigation/tabs';
-import { useAgentStatus, useTimeline } from '@/hooks/agent-queries';
+import { useAgentStatus, useRecentTimeline } from '@/hooks/agent-queries';
 import { useT } from '@/i18n';
 import { ListRow } from '@/ui/ListSection';
 
-import { buildRows, recentRange, toItems } from './model';
+import { buildRows, toItems } from './model';
 import { TIMELINE_PAGE, TimelineSection } from './TimelineSection';
 
 const DEVICE_ROWS = 3;
@@ -17,7 +17,9 @@ export function DeviceTimelineSection({ mac }: { mac: string }) {
 function DeviceTimeline({ mac }: { mac: string }) {
   const t = useT();
   const openPage = useOpenPage();
-  const timeline = useTimeline({ ...recentRange(), mac, max: 200 });
+  const timeline = useRecentTimeline({ mac, max: 200 });
+  // Unknown to the plugin or unreadable: no section rather than "Loading…" for good.
+  if (timeline.isError) return null;
   const rows = timeline.data ? buildRows(toItems(timeline.data.events)).slice(0, DEVICE_ROWS) : [];
   return (
     <TimelineSection

@@ -69,6 +69,13 @@ describe('toItems', () => {
     ]);
   });
 
+  it('folds the WAN events of an outage that began before the range (outage itself not shown)', () => {
+    const folded = [outage(900, 1030, 'redial')];
+    expect(toItems([ev(1025, 'wan_up')], [], folded)).toEqual([]);
+    // Without the fold list the event stays as its own row.
+    expect(toItems([ev(1025, 'wan_up')])).toHaveLength(1);
+  });
+
   it('ignores a plugin event that happens to be called outage', () => {
     expect(toItems([ev(5, 'outage')])).toEqual([]);
   });

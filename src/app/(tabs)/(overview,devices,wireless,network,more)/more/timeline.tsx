@@ -73,7 +73,7 @@ function Content({ info, now, initialMac }: { info: AgentInfo; now: Date; initia
   const rows = useMemo(
     () =>
       data
-        ? buildRows(filterItems(toItems(data.events, data.outages), { group: group === ALL ? undefined : group }))
+        ? buildRows(filterItems(toItems(data.events, data.outages, data.foldOutages), { group: group === ALL ? undefined : group }))
         : null,
     [data, group],
   );

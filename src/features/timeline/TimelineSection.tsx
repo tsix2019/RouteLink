@@ -81,6 +81,7 @@ export function TimelineSection({
           ) : undefined
         }
         onPress={merged ? () => toggle(row.key) : undefined}
+        expanded={merged ? expanded : undefined}
         testID={`timeline-row-${row.key}`}
       />,
     );

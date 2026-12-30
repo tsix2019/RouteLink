@@ -18,8 +18,10 @@ export interface TimelineQuery {
 export interface TimelineData {
   /** Newest first, every type: unknown names in `types` would fail the whole call on older plugins. */
   events: AgentEvent[];
-  /** Outages that start inside the range. */
+  /** Outages that start inside the range: the ones the timeline shows. */
   outages: Outage[];
+  /** Every outage the plugin returned for the range, also those that began before it: they fold the WAN events. */
+  foldOutages: Outage[];
   /** The range holds more events than `max`: the oldest are missing. */
   truncated: boolean;
 }
@@ -42,13 +44,12 @@ async function readEvents(conn: RouterConnection, q: TimelineQuery, max: number)
 }
 
 export async function getTimeline(conn: RouterConnection, q: TimelineQuery): Promise<TimelineData> {
-  const [ev, outages] = await Promise.all([
+  const [ev, all] = await Promise.all([
     readEvents(conn, q, q.max ?? TIMELINE_MAX),
     q.outages && !q.mac
-      ? agentOutages(conn, { start: q.start, end: q.end }).then((log) =>
-          log.outages.filter((o) => o.start >= q.start && o.start < q.end),
-        )
+      ? agentOutages(conn, { start: q.start, end: q.end }).then((log) => log.outages)
       : Promise.resolve([]),
   ]);
-  return { events: ev.events, outages, truncated: ev.truncated };
+  const outages = all.filter((o) => o.start >= q.start && o.start < q.end);
+  return { events: ev.events, outages, foldOutages: all, truncated: ev.truncated };
 }
