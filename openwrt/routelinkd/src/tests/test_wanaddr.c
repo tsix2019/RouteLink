@@ -7,6 +7,16 @@
 
 #define T0 1700000000
 
+static char dir[64], path[128];
+
+static void fresh(void)
+{
+	snprintf(dir, sizeof(dir), "/tmp/rl-wanaddr-XXXXXX");
+	if (!mkdtemp(dir))
+		abort();
+	snprintf(path, sizeof(path), "%s/wan_addr", dir);
+}
+
 /* A snapshot from strings (NULL: that part missing). */
 static rl_wanaddr_snap snap(const char *v4, const char *prefix, int len)
 {
@@ -206,6 +216,60 @@ static void flaps_and_downs(void)
 	T_EQ_I64(rl_wanaddr_due_in(&w, T0 + 800), -1);
 }
 
+static void history(void)
+{
+	rl_wanaddr w;
+	rl_wanaddr_list l;
+	uint8_t rec[RL_SERIES_REC_SIZE];
+	fresh();
+	rl_series *s = rl_series_open(path, RL_WANADDR_KIND, NULL);
+	T_ASSERT(s != NULL);
+	rl_wanaddr_init(&w);
+	T_EQ_I64(rl_wanaddr_load(&w, s), 0);
+	rl_wanaddr_snap a = snap("203.0.113.45", NULL, 0), b = snap("198.51.100.7", "2001:db8:2::", 56);
+	rl_wanaddr_encode(rec, T0, RL_WANADDR_INITIAL, &a);
+	T_EQ_I64(rl_series_append(s, rec), 0);
+	rl_wanaddr_encode(rec, T0 + 100, RL_WANADDR_REDIAL, &b);
+	T_EQ_I64(rl_series_append(s, rec), 0);
+	T_EQ_I64(rl_series_commit(s), 0);
+	rl_series_close(s);
+
+	/* after a restart the newest record is the baseline: the same addresses are no change */
+	s = rl_series_open(path, RL_WANADDR_KIND, NULL);
+	rl_wanaddr_init(&w);
+	T_EQ_I64(rl_wanaddr_load(&w, s), 1);
+	T_ASSERT(!rl_wanaddr_observe(&w, &b, T0 + 200, rec));
+	T_EQ_I64(rl_wanaddr_due_in(&w, T0 + 200), -1);
+
+	T_EQ_I64(rl_wanaddr_query(s, T0, T0 + 101, &l), 0);
+	T_EQ_U64(l.n, 2);
+	T_EQ_I64(l.items[0].ts, T0 + 100); /* newest first */
+	T_EQ_I64(l.items[0].reason, RL_WANADDR_REDIAL);
+	T_ASSERT(rl_wanaddr_snap_eq(&l.items[0].addr, &b));
+	T_EQ_I64(l.items[1].reason, RL_WANADDR_INITIAL);
+	rl_wanaddr_list_free(&l);
+	T_EQ_I64(rl_wanaddr_query(s, T0 + 1, T0 + 100, &l), 0);
+	T_EQ_U64(l.n, 0);
+	rl_wanaddr_list_free(&l);
+	T_EQ_I64(rl_wanaddr_query(s, T0, T0, &l), -1);
+	T_EQ_I64(rl_wanaddr_query(s, 0, RL_WANADDRQ_MAX_RANGE + 1, &l), -1);
+	T_EQ_I64(rl_wanaddr_query(NULL, T0, T0 + 1, &l), 0); /* not opened: nothing */
+	T_EQ_U64(l.n, 0);
+	rl_wanaddr_list_free(&l);
+
+	/* at most RL_WANADDRQ_MAX_ITEMS, the newest ones (pending records count too) */
+	for (int i = 0; i < RL_WANADDRQ_MAX_ITEMS + 5; i++) {
+		rl_wanaddr_encode(rec, T0 + 1000 + i, RL_WANADDR_CHANGED, &a);
+		rl_series_append(s, rec);
+	}
+	T_EQ_I64(rl_wanaddr_query(s, T0, T0 + 100000, &l), 0);
+	T_EQ_U64(l.n, RL_WANADDRQ_MAX_ITEMS);
+	T_EQ_I64(l.items[0].ts, T0 + 1000 + RL_WANADDRQ_MAX_ITEMS + 4);
+	T_EQ_I64(l.items[RL_WANADDRQ_MAX_ITEMS - 1].ts, T0 + 1005);
+	rl_wanaddr_list_free(&l);
+	rl_series_close(s);
+}
+
 int main(void)
 {
 	T_RUN(record_format);
@@ -213,5 +277,6 @@ int main(void)
 	T_RUN(first_record);
 	T_RUN(reasons);
 	T_RUN(flaps_and_downs);
+	T_RUN(history);
 	T_DONE();
 }

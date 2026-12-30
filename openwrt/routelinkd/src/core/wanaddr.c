@@ -173,3 +173,85 @@ int64_t rl_wanaddr_due_in(const rl_wanaddr *w, int64_t now)
 		return -1;
 	return w->held_until > now ? w->held_until - now : 0;
 }
+
+/* ---- restart and query ---- */
+
+typedef struct {
+	uint8_t rec[REC];
+	bool found;
+} last_ctx;
+
+static bool last_cb(const uint8_t *rec, void *ctx)
+{
+	last_ctx *l = ctx;
+	memcpy(l->rec, rec, REC);
+	l->found = true;
+	return true;
+}
+
+int rl_wanaddr_load(rl_wanaddr *w, rl_series *s)
+{
+	int64_t newest = rl_series_newest(s), ts;
+	last_ctx l = { .found = false };
+	rl_wanaddr_reason reason;
+	rl_wanaddr_snap snap;
+	if (newest == INT64_MIN)
+		return 0;
+	rl_series_scan(s, newest, newest + 1, last_cb, &l);
+	if (!l.found || !rl_wanaddr_decode(l.rec, &ts, &reason, &snap))
+		return 0;
+	w->last = snap;
+	w->have_last = true;
+	return 1;
+}
+
+typedef struct {
+	rl_wanaddr_item *ring; /* the newest RL_WANADDRQ_MAX_ITEMS so far */
+	size_t n, next;
+} query_ctx;
+
+static bool query_cb(const uint8_t *rec, void *ctx)
+{
+	query_ctx *q = ctx;
+	rl_wanaddr_item it;
+	if (!rl_wanaddr_decode(rec, &it.ts, &it.reason, &it.addr))
+		return true;
+	q->ring[q->next] = it;
+	q->next = (q->next + 1) % RL_WANADDRQ_MAX_ITEMS;
+	if (q->n < RL_WANADDRQ_MAX_ITEMS)
+		q->n++;
+	return true;
+}
+
+int rl_wanaddr_query(rl_series *s, int64_t start, int64_t end, rl_wanaddr_list *out)
+{
+	out->n = 0;
+	out->items = NULL;
+	if (!rl_range_ok(start, end, RL_WANADDRQ_MAX_RANGE))
+		return -1;
+	if (!s)
+		return 0;
+	query_ctx q = { .ring = calloc(RL_WANADDRQ_MAX_ITEMS, sizeof(rl_wanaddr_item)) };
+	if (!q.ring)
+		abort();
+	if (rl_series_scan(s, start, end, query_cb, &q) != 0) {
+		free(q.ring);
+		return -2;
+	}
+	out->items = malloc((q.n ? q.n : 1) * sizeof(rl_wanaddr_item));
+	if (!out->items)
+		abort();
+	/* newest first: back from the slot before next */
+	for (size_t i = 0; i < q.n; i++)
+		out->items[i] = q.ring[(q.next + RL_WANADDRQ_MAX_ITEMS - 1 - i) % RL_WANADDRQ_MAX_ITEMS];
+	out->n = q.n;
+	free(q.ring);
+	return 0;
+}
+
+void rl_wanaddr_list_free(rl_wanaddr_list *l)
+{
+	free(l->items);
+	l->items = NULL;
+	l->n = 0;
+}

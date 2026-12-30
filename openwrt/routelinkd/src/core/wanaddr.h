@@ -85,4 +85,27 @@ const char *rl_wanaddr_reason_name(rl_wanaddr_reason r);
 /* "203.0.113.45" and "2001:db8:1::/56"; "" for a missing part. */
 void rl_wanaddr_format(const rl_wanaddr_snap *s, char v4[RL_IP_STRLEN], char prefix[RL_WANADDR_PREFIX_STRLEN]);
 
+/* ---- restart and query ---- */
+
+/* Seeds the tracker with the newest record of s (after a restart). 1 when there was one, else 0. */
+int rl_wanaddr_load(rl_wanaddr *w, rl_series *s);
+
+typedef struct {
+	int64_t ts;
+	rl_wanaddr_reason reason;
+	rl_wanaddr_snap addr;
+} rl_wanaddr_item;
+
+typedef struct {
+	size_t n;
+	rl_wanaddr_item *items; /* newest first, at most RL_WANADDRQ_MAX_ITEMS */
+} rl_wanaddr_list;
+
+/*
+ * Records with start <= ts < end (disk and pending), newest first. s may be NULL (nothing recorded yet).
+ * 0; -1 for an invalid range (rl_range_ok, RL_WANADDRQ_MAX_RANGE); -2 when the file cannot be read.
+ */
+int rl_wanaddr_query(rl_series *s, int64_t start, int64_t end, rl_wanaddr_list *out);
+void rl_wanaddr_list_free(rl_wanaddr_list *l);
+
 #endif
