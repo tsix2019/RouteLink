@@ -1,3 +1,5 @@
+import { isIPv4 } from '@/utils/net';
+
 import type { RouterConnection } from '../connection/types';
 
 /** One tracked connection, in the direction it was opened. */
@@ -119,5 +121,95 @@ export class ReverseDns {
       if (name) out[a] = name;
     }
     return out;
+  }
+}
+
+/** One line of /proc/net/nf_conntrack: the original direction, the reply direction and the flags. */
+export interface RawConntrack {
+  family: 4 | 6;
+  protocol: string;
+  /** Seconds until the entry expires. */
+  timeout: number;
+  /** TCP state (ESTABLISHED, SYN_SENT, ...); undefined for other protocols. */
+  state?: string;
+  src: string;
+  dst: string;
+  sport?: number;
+  dport?: number;
+  /** Counters exist only with nf_conntrack_acct on. */
+  origPackets?: number;
+  origBytes?: number;
+  replyPackets?: number;
+  replyBytes?: number;
+  /** Nothing came back yet. */
+  unreplied: boolean;
+  assured: boolean;
+}
+
+const numOrUndefined = (v: string | undefined) => (v === undefined || !/^\d+$/.test(v) ? undefined : Number(v));
+
+/**
+ * The kernel's own table, which, unlike `luci getConntrackList`, keeps the two directions apart:
+ * "ipv4 2 tcp 6 7438 ESTABLISHED src=... dst=... sport=... dport=... packets=... bytes=... src=... ... [ASSURED] ...".
+ */
+export function parseNfConntrack(text: string): RawConntrack[] {
+  const out: RawConntrack[] = [];
+  for (const line of text.split('\n')) {
+    const tokens = line.trim().split(/\s+/);
+    if (tokens.length < 6 || (tokens[0] !== 'ipv4' && tokens[0] !== 'ipv6')) continue;
+    const sides: Record<string, string>[] = [{}, {}];
+    let side = -1;
+    let state: string | undefined;
+    for (const token of tokens.slice(5)) {
+      const eq = token.indexOf('=');
+      if (eq < 0) {
+        if (side < 0 && /^[A-Z_]+$/.test(token)) state = token;
+        continue;
+      }
+      const key = token.slice(0, eq);
+      if (key === 'src') side++;
+      if (side >= 0 && side < 2 && !(key in sides[side])) sides[side][key] = token.slice(eq + 1);
+    }
+    const [orig, reply] = sides;
+    if (!orig.src || !orig.dst) continue;
+    out.push({
+      family: tokens[0] === 'ipv6' ? 6 : 4,
+      protocol: tokens[2],
+      timeout: Number(tokens[4]) || 0,
+      state,
+      src: orig.src,
+      dst: orig.dst,
+      sport: numOrUndefined(orig.sport),
+      dport: numOrUndefined(orig.dport),
+      origPackets: numOrUndefined(orig.packets),
+      origBytes: numOrUndefined(orig.bytes),
+      replyPackets: numOrUndefined(reply.packets),
+      replyBytes: numOrUndefined(reply.bytes),
+      unreplied: tokens.includes('[UNREPLIED]'),
+      assured: tokens.includes('[ASSURED]'),
+    });
+  }
+  return out;
+}
+
+/**
+ * The connections a LAN device opened (IPv4), read on the router with grep so only its lines travel.
+ * Null when the table cannot be read (no permission for `file exec`, no procfs); grep's exit code 1 means
+ * no line matched.
+ */
+export async function getDeviceConntrack(conn: RouterConnection, ip: string): Promise<RawConntrack[] | null> {
+  if (!isIPv4(ip)) return null;
+  try {
+    const r = await conn.call<{ code?: number; stdout?: string }>(
+      'file',
+      'exec',
+      { command: '/bin/grep', params: ['-F', `src=${ip} `, '/proc/net/nf_conntrack'] },
+      { timeoutMs: 15_000 },
+    );
+    const code = r.code ?? 0;
+    if (code === 1) return [];
+    return code === 0 ? parseNfConntrack(r.stdout ?? '') : null;
+  } catch {
+    return null;
   }
 }
