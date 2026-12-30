@@ -2641,3 +2641,17 @@ rm -rf /e/tmp/routelink-b-exposure
 
 - **设计覆盖**：配置侧（启用、src wan/`*`、redirect + ACCEPT rule、tcpudp 展开、`a-b`、受限）→ Task 3；内核侧（fw4 WAN 链及跳转、非 fw4 表）→ Task 2（与设计的差异见 §0.3、§0.4）；UPnP 租约（`upnp_lease_file`、默认路径、`cgiRead`、行格式）→ Task 1；合并与三种状态 → Task 3（加 `unchecked`，§0.5）；读不到 nft → Task 3 测试 + Task 6 `noKernel`；撤销（`luci.upnp` 或删行 + 重启，`RiskConfirm`，撤销后重读）→ Task 1、Task 6；界面分区、设备名、来源、徽标、跳转转发编辑页 → Task 6（不做左滑，§0.9）；`kernel-only` 记警告 → Task 5；演示三条 → Task 4；夹具、契约测试、i18n、verify → Task 2/4/5/6/7。
 - **类型一致**：`UpnpLease`、`ExposureEntry`、`Exposure`、`KernelItem`、`ConfigItem` 的字段在 Task 1–6 中一致；`getExposure(conn, { firewall, upnpd })` 在 Task 3 定义、Task 5 使用；`NFT` 在 Task 3 定义、Task 4 使用；`useRevokeUpnp` 在 Task 6 定义并使用；`unmanagedEntries` 在 Task 5 定义并使用。
+
+## 执行记录（2026-12-30）
+
+对照 openwrt/luci、openwrt/packages、miniupnp 上游源码复核后，实现与上文有以下不同，以代码为准：
+
+| 项目 | 结论 |
+|---|---|
+| 读规则集的命令 | rpcd / cgi-io 按完整命令行匹配 ACL；默认只放行 `luci-mod-status-firewall` 里的 `/usr/sbin/nft --terse --json list ruleset`。§0.8 的 `-j -t` 在默认路由器上会被拒，改成 `--terse --json`（`--terse` 即 `-t`）。 |
+| miniupnpd 的规则 | 它的 `jump upnp_prerouting` 在 fw4 的 `dstnat` 钩子链里（不在 `dstnat_wan`），规则形如 `iif "…" @nh,72,8 0x6 th dport N dnat ip to A:P`。遍历从 `dstnat` 钩子链只跟 `upnp*` 跳转，并把 `@nh,72,8` 读成 IPv4 协议号。夹具和演示改成这个形状。 |
+| UPnP 映射的来源 | luci-app-upnp 的 ACL 只给 `luci.upnp get_status` / `delete_rule`，读不了租约文件，也不能执行 `sed`。改为先用 `get_status`（规则 + 租约匹配，`num` 作为 `delete_rule` 的 `token`），没有 `luci.upnp` 时才读租约文件。 |
+| 撤销的保护 | `delete_rule` 删的是租约文件第 `num` 行，`num` 却是内核规则的序号。只有这条和同一次 `get_status` 里所有规则都有租约匹配、且内核里没有对不上租约的 UPnP 规则时才给"撤销"；撤销前重读再核对一次，不满足就拒绝（`upnp-revoke-unmatched`）。 |
+| DMZ 和转到路由器本机 | 没有 `src_dport` 的转发按 `1-65535`，没有 `dest_ip` 的转发目标记为路由器本机；fw4 表里的 `redirect` 当作转到本机的 DNAT。其他程序的 `redirect`（透明代理、DNS 劫持）不算入口。 |
+| 其他程序的 DNAT | 只匹配局域网接口（如 `iifname "br-lan"`）的不算入口；WAN 设备从 fw4 钩子链的分派规则里学到，支持 `eth*` 这类通配。 |
+| 集成测试 | 改为要求 `kernelChecked` 为真（CI 的三个镜像都是 fw4 + LuCI）。没有在本地对共享路由器跑。 |
