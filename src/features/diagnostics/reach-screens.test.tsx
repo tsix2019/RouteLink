@@ -109,7 +109,7 @@ describe('site access check', () => {
   it('says the check failed instead of showing no result', async () => {
     mockParams = { mac: '02:00:00:00:00:99', host: 'www.example.com' };
     await render(wrap(<ReachCheck />));
-    await waitFor(() => expect(screen.getByText('Couldn’t run the check')).toBeTruthy(), { timeout: 8_000 });
+    await waitFor(() => expect(screen.getByText("Couldn't run the check")).toBeTruthy(), { timeout: 8_000 });
     expect(screen.queryByText('No result yet')).toBeNull();
     expect(screen.getByText(/^The check could not finish: /)).toBeTruthy();
   }, 20_000);
