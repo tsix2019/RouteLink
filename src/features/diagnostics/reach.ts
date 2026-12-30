@@ -185,11 +185,13 @@ export function judgeConnection(f: ReachConnFacts): ReachStep {
   return make('connection', f.list.some((c) => c.replied) ? ['ok', 'replied'] : ['bad', 'noReply'], evidence);
 }
 
+const isRejected = (m: ProxyConnection) => /^REJECT/i.test(m.chains[0] ?? '');
+
 function proxyVerdict(list: ReachProxyFacts[], mine: ProxyConnection[]): Verdict {
   if (list.some((p) => p.running === false)) return ['bad', 'proxyDown'];
-  if (mine.some((m) => /^REJECT/i.test(m.chains[0] ?? ''))) return ['bad', 'proxyRejected'];
+  if (mine.some(isRejected)) return ['bad', 'proxyRejected'];
   // Connections that go direct do not depend on the node.
-  if (mine.length && mine.every((m) => m.chains[0] === 'DIRECT')) return ['ok', 'proxyOk'];
+  if (mine.length && mine.every((m) => /^DIRECT$/i.test(m.chains[0] ?? ''))) return ['ok', 'proxyOk'];
   if (list.some((p) => p.delayMs === null)) return ['bad', 'nodeTimeout'];
   if (list.some((p) => (p.delayMs ?? 0) > SLOW_NODE_MS)) return ['warn', 'nodeSlow'];
   return ['ok', 'proxyOk'];
@@ -199,9 +201,11 @@ function proxyVerdict(list: ReachProxyFacts[], mine: ProxyConnection[]): Verdict
 export function judgeProxy(list: ReachProxyFacts[], deviceIp?: string): ReachStep | null {
   if (!list.length) return null;
   const mine = list.flatMap((p) => p.matches.filter((m) => !deviceIp || m.sourceIp === deviceIp));
+  // The evidence shows few connections: rejected ones first, so the one behind the verdict is there.
+  const shown = [...mine.filter(isRejected), ...mine.filter((m) => !isRejected(m))];
   const evidence: ReachEvidence[] = [
     ...list.map((proxy): ReachEvidence => ({ kind: 'proxy', proxy })),
-    ...mine.slice(0, 3).map((conn): ReachEvidence => ({ kind: 'proxyConn', conn })),
+    ...shown.slice(0, 3).map((conn): ReachEvidence => ({ kind: 'proxyConn', conn })),
   ];
   return make('proxy', proxyVerdict(list, mine), evidence);
 }

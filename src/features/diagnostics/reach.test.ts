@@ -73,6 +73,26 @@ describe('diagnoseReach', () => {
   });
 });
 
+describe('a stock router with nothing but the basics', () => {
+  it('has no problem step from what it could not check', () => {
+    for (const source of [null, 'luci'] as const) {
+      for (const pinged of [null, ping(0)]) {
+        const f = healthy();
+        f.dns = { logged: false, device: [], others: [], router: { answers: [{ name: 'www.example.com', address: '198.51.100.7' }] } };
+        f.connections = {
+          targets: ['198.51.100.7'],
+          source,
+          list: source ? [{ protocol: 'tcp', dst: '198.51.100.7', dport: 443 }] : [],
+        };
+        f.egress = { wanUp: true, ping: pinged, http: { ran: false } };
+        const d = diagnoseReach(f);
+        expect(d.steps.filter((s) => s.status === 'bad')).toEqual([]);
+        expect(d.level).not.toBe('bad');
+      }
+    }
+  });
+});
+
 describe('device step', () => {
   const device = (o: Partial<ReachFacts['device']>) => {
     const f = healthy();
@@ -194,6 +214,16 @@ describe('proxy step', () => {
     expect(proxy({ delayMs: 1500 })).toEqual(['warn', 'nodeSlow']);
     // Going direct, the node does not matter.
     expect(proxy({ delayMs: null, matches: [conn(['DIRECT'])] })).toEqual(['ok', 'proxyOk']);
+    expect(proxy({ delayMs: null, matches: [conn(['direct'])] })).toEqual(['ok', 'proxyOk']);
+  });
+
+  it('shows the rejected connection even behind many others', () => {
+    const matches = [conn(['HK 01']), conn(['HK 01']), conn(['HK 01']), conn(['REJECT'])];
+    const s = judgeProxy([{ plugin: 'openclash', running: true, delayMs: 40, matches }], '192.168.1.20')!;
+    expect(s.summary).toBe('proxyRejected');
+    const shown = s.evidence.flatMap((e) => (e.kind === 'proxyConn' ? [e.conn.chains[0]] : []));
+    expect(shown).toHaveLength(3);
+    expect(shown[0]).toBe('REJECT');
   });
 });
 
