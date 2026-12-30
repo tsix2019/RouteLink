@@ -1,4 +1,5 @@
 import type { UciSection } from '../../uci';
+import { DEMO_REACH } from './control';
 import type { DemoState } from './state';
 
 /**
@@ -308,7 +309,7 @@ function httpHead(url: string | undefined) {
 
 /** What the Clash core reports under /connections: the laptop on GitHub through the proxy, Baidu direct. */
 function clashConnections(s: DemoState) {
-  const laptop = s.devices.find((d) => d.hostname === 'MacBook-Air');
+  const laptop = s.devices.find((d) => d.hostname === DEMO_REACH.ok);
   const conn = (id: string, host: string, ip: string, chains: string[], rule: string, rulePayload: string) => ({
     id,
     metadata: {

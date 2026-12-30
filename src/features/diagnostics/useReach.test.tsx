@@ -42,10 +42,18 @@ it('does not restart the check when only the plugin’s counters change', async 
   const { result, rerender } = await renderHook(() => useReach(target));
   await waitFor(() => expect(result.current.running).toBe(false));
   expect(collect).toHaveBeenCalledTimes(1);
-  expect(collect.mock.calls[0][1].agent).toEqual({ modules: ['traffic', 'dns'], capabilities: ['dns'], dnsEnabled: true });
+  expect(collect.mock.calls[0][1].agent).toEqual({
+    modules: ['traffic', 'dns'],
+    capabilities: ['dns'],
+    dnsEnabled: true,
+  });
 
   for (let i = 1; i <= 3; i++) {
-    mockStatus = ok({ storage: { usedBytes: 1000 + i, limitBytes: 10_000 }, lastCommit: 1_800_000_000 + i, liveUntil: i });
+    mockStatus = ok({
+      storage: { usedBytes: 1000 + i, limitBytes: 10_000 },
+      lastCommit: 1_800_000_000 + i,
+      liveUntil: i,
+    });
     await act(async () => {
       rerender({});
       await Promise.resolve();

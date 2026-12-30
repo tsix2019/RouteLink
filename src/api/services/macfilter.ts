@@ -14,9 +14,12 @@ export interface MacFilter {
   mode: MacFilterMode;
   /** Upper case, colon separated. */
   macs: string[];
+  /** The access point is switched off (`disabled '1'`); only set when it is. */
+  disabled?: boolean;
 }
 
 const MODES: MacFilterMode[] = ['disable', 'allow', 'deny'];
+const UCI_TRUE = ['1', 'true', 'yes', 'on'];
 
 const macList = (v: unknown): string[] => {
   const raw = (Array.isArray(v) ? v : typeof v === 'string' ? v.split(/\s+/) : []).map(String);
@@ -33,6 +36,7 @@ export function parseMacFilters(wireless: Record<string, UciSection>): MacFilter
       radio: String(s.device ?? ''),
       mode: MODES.includes(s.macfilter as MacFilterMode) ? (s.macfilter as MacFilterMode) : 'disable',
       macs: macList(s.maclist),
+      ...(UCI_TRUE.includes(String(s.disabled)) ? { disabled: true } : {}),
     }));
 }
 

@@ -206,28 +206,34 @@ function StepRow({ step, nameOf }: { step: ReachStep; nameOf: (mac: string) => s
   const { colors } = useTheme();
   const [open, setOpen] = useState(false);
   const mark = reachMark(step.status);
+  const title = t(`diagnostics:reach.step.${step.id}`);
+  const summary = reachSummaryText(t, step);
+  const status = t(`diagnostics:reach.status.${step.status}`);
+  // The evidence sits outside the button, so screen readers reach every line of it.
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ expanded: open }}
-      onPress={() => setOpen(!open)}
-      style={styles.step}
-      testID={`reach-step-${step.id}`}>
-      <View style={styles.stepHead}>
+    <View style={styles.step}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('diagnostics:reach.stepLabel', { step: title, status, summary })}
+        accessibilityHint={t(open ? 'diagnostics:reach.hideEvidence' : 'diagnostics:reach.showEvidence')}
+        accessibilityState={{ expanded: open }}
+        onPress={() => setOpen(!open)}
+        style={styles.stepHead}
+        testID={`reach-step-${step.id}`}>
         <StatusMark state={mark} />
         <View style={styles.flex}>
-          <AppText variant="body">{t(`diagnostics:reach.step.${step.id}`)}</AppText>
+          <AppText variant="body">{title}</AppText>
           <AppText variant="footnote" tone="secondary">
-            {reachSummaryText(t, step)}
+            {summary}
           </AppText>
         </View>
         {step.status !== 'ok' ? (
           <AppText variant="footnote" weight="600" style={{ color: statusColor(colors, mark) }}>
-            {t(`diagnostics:reach.status.${step.status}`)}
+            {status}
           </AppText>
         ) : null}
         <Icon name={open ? 'chevronDown' : 'chevronRight'} size={14} color={colors.textTertiary} />
-      </View>
+      </Pressable>
       {open
         ? step.evidence.map((e, i) => (
             <AppText key={`${e.kind}-${i}`} variant="footnote" tone="secondary" style={styles.evidence} selectable>
@@ -235,7 +241,7 @@ function StepRow({ step, nameOf }: { step: ReachStep; nameOf: (mac: string) => s
             </AppText>
           ))
         : null}
-    </Pressable>
+    </View>
   );
 }
 

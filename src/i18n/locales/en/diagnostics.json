@@ -360,6 +360,9 @@
     "failed": "The check could not finish: {{reason}}",
     "footer": "Only reads the router's state and logs; nothing is changed. To see this device's own DNS lookups, the RouteLink plugin needs DNS logging on.",
     "checked": "Device and site: {{device}} → {{host}}",
+    "stepLabel": "{{step}}: {{status}}. {{summary}}",
+    "showEvidence": "Shows the evidence",
+    "hideEvidence": "Hides the evidence",
     "headline": {
       "idle": "No result yet",
       "failed": "Couldn’t run the check",
@@ -391,7 +394,7 @@
       "limited": "A speed limit applies right now",
       "deviceOk": "Online and not blocked",
       "dnsBlocked": "The name is blocked (answered 0.0.0.0 or ::), usually by an ad filter",
-      "nxdomain": "The name does not exist (NXDOMAIN)",
+      "nxdomain": "The name doesn't exist, or a filter on the network answers that it doesn't (NXDOMAIN)",
       "dnsError": "The DNS server answered with an error",
       "noAddress": "Looked up, but no address came back",
       "fakeIp": "Got a proxy FakeIP address; the proxy takes it from here",

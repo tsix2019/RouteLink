@@ -1,8 +1,8 @@
 import type { DnsRecord } from '@/api/services/agent-control';
-import type { ReachFacts } from '@/api/services/reach';
+import { REACH_PING_COUNT, type ReachFacts } from '@/api/services/reach';
 import type { AppLanguage, AppT } from '@/i18n';
 import { formatClock, formatDayTime } from '@/utils/dates';
-import { formatBytes } from '@/utils/format';
+import { formatBitRate, formatBytes } from '@/utils/format';
 
 import { round1 } from './present';
 import type { ReachDiagnosis, ReachEvidence, ReachStatus, ReachStep } from './reach';
@@ -17,7 +17,7 @@ export const reachSummaryText = (t: AppT, step: ReachStep) => t(`diagnostics:rea
 
 /** kbit/s as the plugin stores limits; 0 is no limit. */
 const rate = (t: AppT, kbit: number) =>
-  kbit ? `${round1(kbit / 1000)} Mbps` : t('diagnostics:reach.evidence.unlimited');
+  kbit ? formatBitRate(kbit * 1000) : t('diagnostics:reach.evidence.unlimited');
 
 function recordResult(t: AppT, r: DnsRecord): string {
   if (r.rcode !== 'NOERROR') return r.rcode;
@@ -111,7 +111,7 @@ export function reachEvidenceText(t: AppT, e: ReachEvidence, nameOf: (mac: strin
           ms: round1(p.avg ?? 0),
         });
       if (p.error) return t('diagnostics:reach.evidence.pingError', { error: p.error });
-      return t('diagnostics:reach.evidence.pingLost', { sent: p.transmitted || 3 });
+      return t('diagnostics:reach.evidence.pingLost', { sent: p.transmitted || REACH_PING_COUNT });
     }
     case 'pingNotRun':
       return t('diagnostics:reach.evidence.pingNotRun');

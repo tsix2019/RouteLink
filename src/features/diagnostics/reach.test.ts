@@ -39,7 +39,9 @@ function healthy(): ReachFacts {
     connections: {
       targets: ['198.51.100.7'],
       source: 'raw',
-      list: [{ protocol: 'tcp', dst: '198.51.100.7', dport: 443, state: 'ESTABLISHED', replied: true, replyBytes: 7000 }],
+      list: [
+        { protocol: 'tcp', dst: '198.51.100.7', dport: 443, state: 'ESTABLISHED', replied: true, replyBytes: 7000 },
+      ],
     },
     proxies: [],
     egress: { wanUp: true, ping: ping(3), http: { ran: true, tool: 'curl', ok: true, status: 200, ms: 180 } },
@@ -78,7 +80,12 @@ describe('a stock router with nothing but the basics', () => {
     for (const source of [null, 'luci'] as const) {
       for (const pinged of [null, ping(0)]) {
         const f = healthy();
-        f.dns = { logged: false, device: [], others: [], router: { answers: [{ name: 'www.example.com', address: '198.51.100.7' }] } };
+        f.dns = {
+          logged: false,
+          device: [],
+          others: [],
+          router: { answers: [{ name: 'www.example.com', address: '198.51.100.7' }] },
+        };
         f.connections = {
           targets: ['198.51.100.7'],
           source,
@@ -116,7 +123,10 @@ describe('device step', () => {
     f.device.macFiltered = ['Guest'];
     expect(stepOf(f, 'device')).toMatchObject({
       status: 'ok',
-      evidence: [{ kind: 'online', online: true }, { kind: 'macFilter', ssids: ['Guest'] }],
+      evidence: [
+        { kind: 'online', online: true },
+        { kind: 'macFilter', ssids: ['Guest'] },
+      ],
     });
   });
 });
@@ -144,14 +154,19 @@ describe('DNS step', () => {
   });
 
   it('only shows other devices’ lookups, without concluding from them', () => {
-    const s = judgeDns({ ...healthy().dns, device: [], others: [rec({ mac: 'AA:BB:CC:00:00:02', answers: ['0.0.0.0'] })] }, false);
+    const s = judgeDns(
+      { ...healthy().dns, device: [], others: [rec({ mac: 'AA:BB:CC:00:00:02', answers: ['0.0.0.0'] })] },
+      false,
+    );
     expect([s.status, s.summary]).toEqual(['none', 'noDeviceLookup']);
     expect(s.evidence[0]).toMatchObject({ kind: 'record', own: false });
   });
 
   it('falls back to the router’s own lookup', () => {
     expect(dns({ device: [], logged: false })).toEqual(['ok', 'routerResolved']);
-    expect(judgeDns({ ...healthy().dns, device: [], logged: false }, false).evidence[0]).toEqual({ kind: 'needsDnsLog' });
+    expect(judgeDns({ ...healthy().dns, device: [], logged: false }, false).evidence[0]).toEqual({
+      kind: 'needsDnsLog',
+    });
     expect(judgeDns({ ...healthy().dns, device: [] }, false).evidence[0]).toEqual({ kind: 'noLookup' });
     expect(dns({ device: [], router: { answers: [], error: 'NXDOMAIN' } })).toEqual(['bad', 'routerFailed']);
     expect(dns({ device: [], router: { answers: [{ name: 'www.example.com', address: '0.0.0.0' }] } })).toEqual([
@@ -178,6 +193,25 @@ describe('connection step', () => {
       'none',
       'repliesUnknown',
     ]);
+  });
+
+  it('shows the connections the verdict rests on first', () => {
+    const f = healthy();
+    const unreplied = [1, 2, 3, 4, 5, 6].map((n) => ({
+      protocol: 'udp',
+      dst: '198.51.100.7',
+      dport: 1000 + n,
+      replied: false,
+    }));
+    f.connections.list = [
+      ...unreplied,
+      { protocol: 'tcp', dst: '198.51.100.7', dport: 443, replied: true, replyBytes: 7000 },
+    ];
+    const s = stepOf(f, 'connection');
+    expect([s.status, s.summary]).toEqual(['ok', 'replied']);
+    const shown = s.evidence.flatMap((e) => (e.kind === 'conn' ? [e.conn] : []));
+    expect(shown).toHaveLength(5);
+    expect(shown[0]).toMatchObject({ dport: 443, replied: true });
   });
 
   it('blames the far end when nothing comes back', () => {

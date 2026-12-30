@@ -181,7 +181,9 @@ export function judgeConnection(f: ReachConnFacts): ReachStep {
   const evidence: ReachEvidence[] = f.targets.length ? [{ kind: 'targets', ips: f.targets }] : [];
   if (!f.targets.length) return make('connection', ['none', 'noTarget'], evidence);
   if (!f.source) return make('connection', ['none', 'connNotChecked'], evidence);
-  evidence.push(...f.list.slice(0, 5).map((conn): ReachEvidence => ({ kind: 'conn', conn })));
+  // The evidence shows few connections: answered ones first, as an `ok` verdict rests on them.
+  const shown = [...f.list.filter((c) => c.replied), ...f.list.filter((c) => !c.replied)];
+  evidence.push(...shown.slice(0, 5).map((conn): ReachEvidence => ({ kind: 'conn', conn })));
   if (!f.list.length) return make('connection', ['none', 'noConnection'], evidence);
   if (f.source === 'luci') return make('connection', ['none', 'repliesUnknown'], evidence);
   return make('connection', f.list.some((c) => c.replied) ? ['ok', 'replied'] : ['bad', 'noReply'], evidence);

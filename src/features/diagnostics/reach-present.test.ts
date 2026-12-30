@@ -1,4 +1,4 @@
-import type { ReachFacts } from '@/api/services/reach';
+import { REACH_PING_COUNT, type ReachFacts } from '@/api/services/reach';
 import { i18n, initI18n, type AppT } from '@/i18n';
 import { formatClock } from '@/utils/dates';
 
@@ -23,7 +23,16 @@ function blockedFacts(): ReachFacts {
     device: { online: true, paused: false, macFiltered: [], parental: null },
     dns: {
       logged: true,
-      device: [{ ts: TS, mac: 'AA:BB:CC:00:00:01', name: 'www.example.com', type: 'A', rcode: 'NOERROR', answers: ['0.0.0.0'] }],
+      device: [
+        {
+          ts: TS,
+          mac: 'AA:BB:CC:00:00:01',
+          name: 'www.example.com',
+          type: 'A',
+          rcode: 'NOERROR',
+          answers: ['0.0.0.0'],
+        },
+      ],
       others: [],
       router: { answers: [{ name: 'www.example.com', address: '198.51.100.7' }] },
     },
@@ -50,24 +59,49 @@ describe('reach texts', () => {
     expect(reachHeadline(T, undefined, false, true)).toEqual({ state: 'fail', title: 'Couldn’t run the check' });
     expect(reachHeadline(T, undefined, true, true)).toEqual({ state: 'running', title: 'Checking…' });
     expect(reachSummaryText(T, d.steps[0])).toBe('Online and not blocked');
+    // dnsmasq-based filters (adblock, local=/x/) answer NXDOMAIN too.
+    expect(reachSummaryText(T, { ...d.steps[1], summary: 'nxdomain' })).toMatch(/or a filter on the network/);
   });
 
   it('writes the evidence', () => {
     const say = (e: ReachEvidence) => reachEvidenceText(T, e, (mac) => (mac === 'AA:BB:CC:00:00:02' ? 'Tablet' : mac));
     const record = blockedFacts().dns.device[0];
-    expect(say({ kind: 'record', record, own: true })).toBe(`${formatClock(TS)} looked up www.example.com (A): 0.0.0.0`);
-    expect(say({ kind: 'record', record: { ...record, mac: 'AA:BB:CC:00:00:02', rcode: 'NXDOMAIN', answers: [] }, own: false })).toBe(
-      `${formatClock(TS)} Tablet looked up www.example.com (A): NXDOMAIN`,
+    expect(say({ kind: 'record', record, own: true })).toBe(
+      `${formatClock(TS)} looked up www.example.com (A): 0.0.0.0`,
     );
+    expect(
+      say({
+        kind: 'record',
+        record: { ...record, mac: 'AA:BB:CC:00:00:02', rcode: 'NXDOMAIN', answers: [] },
+        own: false,
+      }),
+    ).toBe(`${formatClock(TS)} Tablet looked up www.example.com (A): NXDOMAIN`);
     expect(say({ kind: 'conn', conn: { protocol: 'tcp', dst: '198.51.100.7', dport: 443, replied: false } })).toBe(
       'TCP 198.51.100.7:443, no answer',
     );
-    expect(say({ kind: 'limit', download: 4000, upload: 0 })).toBe('Speed limit now: down 4 Mbps, up no limit');
+    expect(say({ kind: 'limit', download: 4000, upload: 0 })).toBe('Speed limit now: down 4.0 Mbps, up no limit');
+    expect(say({ kind: 'limit', download: 512, upload: 20_000 })).toBe('Speed limit now: down 512 Kbps, up 20.0 Mbps');
+    expect(say({ kind: 'ping', summary: { transmitted: 0, received: 0, lossPct: 100, replies: [] } })).toBe(
+      `Router ping: none of ${REACH_PING_COUNT} answered`,
+    );
     expect(
-      say({ kind: 'http', probe: { ran: true, tool: 'curl', ok: false, error: 'timeout', detail: 'curl exit 28', ms: 8000 } }),
+      say({
+        kind: 'http',
+        probe: { ran: true, tool: 'curl', ok: false, error: 'timeout', detail: 'curl exit 28', ms: 8000 },
+      }),
     ).toBe('Router HTTPS request failed: timed out');
     expect(
-      say({ kind: 'http', probe: { ran: true, tool: 'uclient-fetch', ok: false, error: 'other', detail: 'Failed to send request', ms: 90 } }),
+      say({
+        kind: 'http',
+        probe: {
+          ran: true,
+          tool: 'uclient-fetch',
+          ok: false,
+          error: 'other',
+          detail: 'Failed to send request',
+          ms: 90,
+        },
+      }),
     ).toBe('Router HTTPS request failed: Failed to send request');
     expect(
       say({ kind: 'proxy', proxy: { plugin: 'openclash', running: true, node: 'HK 01', delayMs: 38, matches: [] } }),
@@ -75,7 +109,14 @@ describe('reach texts', () => {
     expect(
       say({
         kind: 'proxyConn',
-        conn: { host: 'github.com', chains: ['HK 01', 'Auto', 'Proxy'], rule: 'DomainSuffix', rulePayload: 'github.com', upload: 0, download: 0 },
+        conn: {
+          host: 'github.com',
+          chains: ['HK 01', 'Auto', 'Proxy'],
+          rule: 'DomainSuffix',
+          rulePayload: 'github.com',
+          upload: 0,
+          download: 0,
+        },
       }),
     ).toBe('github.com → Proxy → Auto → HK 01 (rule DomainSuffix github.com)');
   });

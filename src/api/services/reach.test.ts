@@ -25,7 +25,15 @@ describe('normalizeReachHost', () => {
   });
 
   it('refuses what is not a domain name', () => {
-    for (const bad of ['', 'localhost', '192.0.2.1', 'bad host.com', '-a.example.com', '例子.com', `${'a'.repeat(64)}.com`]) {
+    for (const bad of [
+      '',
+      'localhost',
+      '192.0.2.1',
+      'bad host.com',
+      '-a.example.com',
+      '例子.com',
+      `${'a'.repeat(64)}.com`,
+    ]) {
       expect([bad, normalizeReachHost(bad)]).toEqual([bad, null]);
     }
   });
@@ -156,6 +164,17 @@ describe('macFilteredOf', () => {
   it('always lists a deny entry, whichever SSID the device is on', () => {
     expect(macFilteredOf([f('main', 'disable', []), f('guest', 'deny', [MAC])], MAC, 'main')).toEqual(['guest']);
     expect(macFilteredOf([f('main', 'allow', [MAC]), f('guest', 'deny', [MAC])], MAC, undefined)).toEqual(['guest']);
+  });
+
+  it('skips switched-off access points and names an SSID once', () => {
+    const off = { ...f('guest', 'deny', [MAC]), disabled: true };
+    expect(macFilteredOf([f('main', 'disable', []), off], MAC, 'main')).toEqual([]);
+    // Unknown SSID: a switched-off open access point is no way in.
+    const offOpen = { ...f('spare', 'disable', []), disabled: true };
+    expect(macFilteredOf([f('main', 'allow', [OTHER]), offOpen], MAC, undefined)).toEqual(['main']);
+    // Two bands with the same SSID.
+    const bands = [f('main', 'deny', [MAC]), { ...f('main', 'deny', [MAC]), section: 'main5', radio: 'radio1' }];
+    expect(macFilteredOf(bands, MAC, 'main')).toEqual(['main']);
   });
 
   it('lists nothing without access points', () => {

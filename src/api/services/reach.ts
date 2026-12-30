@@ -30,6 +30,8 @@ export const BLOCKED_ANSWERS: readonly string[] = ['0.0.0.0', '::'];
 /** How far back the plugin's DNS log is searched. */
 export const DNS_WINDOW_SEC = 30 * 60;
 const DNS_LIMIT = 50;
+/** Pings the router sends to the site. */
+export const REACH_PING_COUNT = 3;
 const MAX_TARGETS = 16;
 
 /** The host of a typed name or a pasted link, lower case; null when it is no domain name. */
@@ -193,15 +195,22 @@ const NO_CONFIG: Record<string, UciSection> = {};
 /**
  * SSIDs whose MAC filter keeps the device out. A deny entry always counts; an allow list only for the SSID
  * the device is on, or, when that is unknown (an offline device), when every access point blocks it.
+ * Switched-off access points do not count; an SSID on two bands is named once.
  */
-export function macFilteredOf(filters: MacFilter[], mac: string, ssid: string | undefined): string[] {
+export function macFilteredOf(all: MacFilter[], mac: string, ssid: string | undefined): string[] {
+  const filters = all.filter((f) => !f.disabled);
   const denied = (f: MacFilter) => f.mode === 'deny' && f.macs.includes(mac);
   const excluded = (f: MacFilter) => f.mode === 'allow' && !f.macs.includes(mac);
   const noWay = !ssid && filters.length > 0 && filters.every((f) => denied(f) || excluded(f));
-  return filters.filter((f) => denied(f) || (excluded(f) && (ssid ? f.ssid === ssid : noWay))).map((f) => f.ssid);
+  const kept = filters.filter((f) => denied(f) || (excluded(f) && (ssid ? f.ssid === ssid : noWay)));
+  return [...new Set(kept.map((f) => f.ssid))];
 }
 
-async function deviceFacts(conn: RouterConnection, client: Client, agent: ReachAgent | null): Promise<ReachDeviceFacts> {
+async function deviceFacts(
+  conn: RouterConnection,
+  client: Client,
+  agent: ReachAgent | null,
+): Promise<ReachDeviceFacts> {
   const on = (module: string) => !!agent?.modules.includes(module);
   const [wireless, firewall, clock, quotas, limits] = await Promise.all([
     client.connection === 'wired' ? NO_CONFIG : uci.get(conn, 'wireless').catch(() => NO_CONFIG),
@@ -321,7 +330,7 @@ async function egressFacts(conn: RouterConnection, host: string): Promise<ReachE
         return w ? w.up && w.ipv4.length + w.ipv6.length > 0 : undefined;
       })
       .catch(() => undefined),
-    runTool(conn, 'ping', host, { count: 3 })
+    runTool(conn, 'ping', host, { count: REACH_PING_COUNT })
       .then((r) => (r.tool === 'ping' ? r.summary : null))
       .catch(() => null),
     httpProbe(conn, host).catch((): HttpProbe => ({ ran: false })),

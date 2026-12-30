@@ -72,7 +72,11 @@ describe('site access check', () => {
       timeout: 8_000,
     });
     expect(screen.getAllByText(/^The name is blocked/).length).toBeGreaterThan(0);
-    await fireEvent.press(screen.getByTestId('reach-step-dns'));
+    const step = screen.getByTestId('reach-step-dns');
+    expect(step.props.accessibilityLabel).toMatch(/^DNS lookup: Problem\. The name is blocked/);
+    expect(step.props.accessibilityHint).toBe('Shows the evidence');
+    await fireEvent.press(step);
+    expect(screen.getByTestId('reach-step-dns').props.accessibilityHint).toBe('Hides the evidence');
     expect(screen.getAllByText(/looked up www\.example\.com \(A\): 0\.0\.0\.0$/).length).toBeGreaterThan(0);
 
     const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
