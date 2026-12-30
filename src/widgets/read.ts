@@ -2,7 +2,7 @@ import type { RouterConnection } from '@/api/connection/types';
 import { isConnectivityError } from '@/api/http/errors';
 import { getClients, type Client } from '@/api/services/clients';
 import { getDeviceCounters, getInterfaces, pickWan } from '@/api/services/network';
-import { getSystem, getTemperature, loadRatio } from '@/api/services/system';
+import { getSystem, getTemperature, loadRatio, memoryShare } from '@/api/services/system';
 
 import { DEVICE_NAMES, type WidgetData } from './data';
 
@@ -69,7 +69,7 @@ export async function readWidgetData(
     ...(clients ? deviceSummary(clients) : {}),
     ...rates,
     cpu: loadRatio(system) ?? undefined,
-    memory: system.memory.total ? system.memory.used / system.memory.total : undefined,
+    memory: memoryShare(system),
     temperature: temperature ?? undefined,
     uptimeSec: system.uptimeSec,
     wanUp: wan?.up,

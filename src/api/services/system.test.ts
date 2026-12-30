@@ -1,6 +1,6 @@
 import { FixtureConnection, fail, ok } from '../../../test/fixture-connection';
 import { NativeError } from '../http/errors';
-import { getSystem, getTemperature, loadRatio, reboot } from './system';
+import { getSystem, getTemperature, loadRatio, memoryShare, parseSystem, reboot } from './system';
 
 describe('getSystem (OpenWrt 24.10 fixture)', () => {
   it('parses board and info in one request', async () => {
@@ -14,9 +14,9 @@ describe('getSystem (OpenWrt 24.10 fixture)', () => {
     expect(s.target).toBe('x86/64');
     expect(s.model).toBe('13th Gen Intel(R) Core(TM) i5-13500H'); // x86: no board model, CPU name instead
     expect(s.uptimeSec).toBe(488);
-    expect(s.load[1]).toBeCloseTo(2560 / 65536);
-    expect(s.memory.total).toBe(8187625472);
-    expect(s.memory.used).toBe(8187625472 - 7228305408);
+    expect(s.load?.[1]).toBeCloseTo(2560 / 65536);
+    expect(s.memory?.total).toBe(8187625472);
+    expect(s.memory?.used).toBe(8187625472 - 7228305408);
     expect(s.storage.root).toEqual({ total: 1055762868 * 1024, used: 31741688 * 1024 });
     expect(s.cpuCores).toBeGreaterThan(0);
   });
@@ -57,6 +57,28 @@ describe('getSystem (OpenWrt 24.10 fixture)', () => {
   });
 });
 
+describe('parseSystem without readings', () => {
+  it('leaves load and memory unset instead of reporting 0', () => {
+    const s = parseSystem({}, {});
+    expect(s.load).toBeUndefined();
+    expect(s.memory).toBeUndefined();
+    expect(loadRatio({ ...s, cpuCores: 4 })).toBeNull();
+    expect(memoryShare(s)).toBeUndefined();
+  });
+
+  it('needs a total and an available (or free) figure for memory', () => {
+    expect(parseSystem({}, { memory: { total: 1000 } }).memory).toBeUndefined();
+    expect(parseSystem({}, { memory: { available: 400 } }).memory).toBeUndefined();
+    expect(parseSystem({}, { memory: { total: 1000, free: 400 } }).memory).toMatchObject({ used: 600 });
+    expect(memoryShare(parseSystem({}, { memory: { total: 1000, available: 250 } }))).toBe(0.75);
+  });
+
+  it('ignores a short or broken load array', () => {
+    expect(parseSystem({}, { load: [65536] }).load).toBeUndefined();
+    expect(parseSystem({}, { load: [65536, NaN, 0] }).load).toBeUndefined();
+  });
+});
+
 describe('getTemperature', () => {
   it('is null on stock OpenWrt (ACL denied)', async () => {
     await expect(getTemperature(new FixtureConnection())).resolves.toBeNull();
@@ -65,6 +87,11 @@ describe('getTemperature', () => {
   it('reads the hottest sensor and converts millidegrees', async () => {
     const conn = new FixtureConnection().override('luci.getTempInfo', ok({ cpu: 48500, wifi: { value: 51000 } }));
     await expect(getTemperature(conn)).resolves.toBe(51);
+  });
+
+  it('is null, not 0, when the answer holds no reading', async () => {
+    const conn = new FixtureConnection().override('luci.getTempInfo', ok({}));
+    await expect(getTemperature(conn)).resolves.toBeNull();
   });
 });
 

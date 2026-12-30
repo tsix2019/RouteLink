@@ -1,4 +1,4 @@
-import { FixtureConnection } from '../../../test/fixture-connection';
+import { FixtureConnection, ok } from '../../../test/fixture-connection';
 import { DemoConnection } from '../connection/demo/connection';
 import {
   cpuUsage,
@@ -83,6 +83,14 @@ describe('ResourceTracker', () => {
     expect(tr.cpuAvailable).toBe(false);
   });
 
+  it('keeps memory and load unknown when the router leaves them out', () => {
+    const tr = new ResourceTracker();
+    const p = tr.push(1_000, { stat: null, statDenied: true })!;
+    expect(p).toMatchObject({ cpu: null, memory: null });
+    expect(p.memUsed).toBeUndefined();
+    expect(p.load).toBeUndefined();
+  });
+
   it('keeps the newest `capacity` points', () => {
     const tr = new ResourceTracker(3);
     for (let i = 0; i < 5; i++) tr.push(i * 1_000, reading(null, 100 * i, true));
@@ -120,8 +128,14 @@ describe('readResources', () => {
     const r = await readResources(new FixtureConnection());
     expect(r.stat).toBeNull();
     expect(r.statDenied).toBe(true);
-    expect(r.memory.total).toBe(8187625472);
-    expect(r.load[1]).toBeCloseTo(2560 / 65536);
+    expect(r.memory?.total).toBe(8187625472);
+    expect(r.load?.[1]).toBeCloseTo(2560 / 65536);
+  });
+
+  it('passes on missing memory and load', async () => {
+    const r = await readResources(new FixtureConnection().override('system.info', ok({ uptime: 5 })), false);
+    expect(r.memory).toBeUndefined();
+    expect(r.load).toBeUndefined();
   });
 
   it('does not ask for /proc/stat once it is known to be denied', async () => {
@@ -141,7 +155,7 @@ describe('readResources', () => {
       tracker.push(t, await readResources(conn));
       t += 2_000;
     }
-    tracker.series.forEach((p) => memory.push(p.memUsed));
+    tracker.series.forEach((p) => memory.push(p.memUsed!));
     expect(tracker.cpuAvailable).toBe(true);
     expect(tracker.series).toHaveLength(9);
     const cpu = tracker.series.map((p) => p.cpu!);
