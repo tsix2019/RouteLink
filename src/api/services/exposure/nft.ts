@@ -1,7 +1,7 @@
 import { exposureKey, normalizePort, type ExposureKind, type ExposureProto, type KernelItem } from './types';
 
 /**
- * The ways in that the live ruleset (`nft -j -t list ruleset`) opens. fw4: its WAN zone chains (input_,
+ * The ways in that the live ruleset (`nft --terse --json list ruleset`) opens. fw4: its WAN zone chains (input_,
  * forward_, dstnat_<zone>) and the rules for src '*' in its hook chains. Other tables: only DNAT in nat
  * prerouting chains; an accept in another table's input chain does not get a packet past fw4's own.
  */
@@ -49,7 +49,7 @@ const elements = (right: unknown): unknown[] => {
   return Array.isArray(set) ? set : [right];
 };
 function addrText(v: unknown): string | null {
-  // "@name": a named set, whose elements -t leaves out.
+  // "@name": a named set, whose elements --terse leaves out.
   if (typeof v === 'string') return v.startsWith('@') ? null : v;
   const p = obj(obj(v)?.prefix);
   return p && typeof p.addr === 'string' && typeof p.len === 'number' ? `${p.addr}/${p.len}` : null;

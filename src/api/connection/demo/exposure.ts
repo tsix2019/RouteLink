@@ -51,7 +51,7 @@ const addrMatch = (field: 'saddr' | 'daddr', list: string[]): Expr[] =>
   list.length ? [match(payload('ip', field), list.length === 1 ? list[0] : { set: list })] : [];
 const upnpActive = (s: DemoState) => s.uci.upnpd?.config?.enabled === '1' && !!s.services.miniupnpd?.running;
 
-/** What `nft -j -t list ruleset` prints on the demo router. */
+/** What `nft --terse --json list ruleset` prints on the demo router. */
 export function demoNftRuleset(s: DemoState): string {
   const out: unknown[] = [
     { metainfo: { version: '1.1.1', release_name: 'Commodore Bullmoose #2', json_schema_version: 1 } },

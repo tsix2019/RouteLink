@@ -23,8 +23,12 @@ export { parseNftExposure } from './nft';
 
 /** cgi-io runs argv[0] with execv: older versions do not search PATH. */
 export const NFT = '/usr/sbin/nft';
-/** -t leaves out set elements, which can run into megabytes (banIP, adblock). */
-const NFT_ARGS = ['-j', '-t', 'list', 'ruleset'];
+/**
+ * Exactly what luci-mod-status's ACL grants (`/usr/sbin/nft --terse --json list ruleset`): rpcd and cgi-io
+ * match the whole command line, so `-j -t` would be refused. --terse leaves out set elements, which can
+ * run into megabytes (banIP, adblock).
+ */
+export const NFT_ARGS: readonly string[] = ['--terse', '--json', 'list', 'ruleset'];
 
 /** Options that only let some senders, times or rates through. */
 const RESTRICTING = new Set([
@@ -166,12 +170,12 @@ export function mergeExposure(config: ConfigItem[], leases: UpnpLease[], kernel:
   return [...entries.values()].map((e) => ({ ...e, builtin: isBuiltin(e) })).sort(byAttention);
 }
 
-/** `nft -j` output, or null: fw3 (no nft), no permission, or nft failed (cgi-exec then answers with error text). */
+/** `nft --json` output, or null: fw3 (no nft), no permission, or nft failed (cgi-exec then answers with error text). */
 async function readNftRuleset(conn: RouterConnection): Promise<unknown> {
   try {
     const text = conn.cgiExec
       ? await conn.cgiExec([NFT, ...NFT_ARGS], { timeoutMs: 20_000 })
-      : (await exec(conn, NFT, NFT_ARGS, 20_000)).stdout;
+      : (await exec(conn, NFT, [...NFT_ARGS], 20_000)).stdout;
     return JSON.parse(text) as unknown;
   } catch {
     return null;

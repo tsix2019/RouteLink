@@ -99,7 +99,7 @@ describe('getExposure', () => {
       name: 'Steam Deck',
       lease: { file: LEASE_FILE, line: 1 },
     });
-    expect(conn.execs).toEqual([['/usr/sbin/nft', '-j', '-t', 'list', 'ruleset']]);
+    expect(conn.execs).toEqual([['/usr/sbin/nft', '--terse', '--json', 'list', 'ruleset']]);
   });
 
   it('only lists the settings when nft cannot be run (fw3, or no permission)', async () => {
@@ -116,7 +116,7 @@ describe('getExposure', () => {
     expect(e.kernelChecked).toBe(true);
     expect(conn.calls.find((c) => c.object === 'file' && c.method === 'exec')?.params).toEqual({
       command: '/usr/sbin/nft',
-      params: ['-j', '-t', 'list', 'ruleset'],
+      params: ['--terse', '--json', 'list', 'ruleset'],
     });
   });
 

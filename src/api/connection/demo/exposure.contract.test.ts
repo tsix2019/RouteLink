@@ -71,6 +71,13 @@ describe('demo router: exposure', () => {
     expect(e.entries.some((x) => x.kind === 'upnp')).toBe(false);
   });
 
+  it('runs nft only with the exact command line LuCI grants (rpcd matches all of it)', async () => {
+    await expect(demo().cgiExec(['/usr/sbin/nft', '--terse', '--json', 'list', 'ruleset'])).resolves.toMatch(/^\{"nftables":/);
+    await expect(demo().cgiExec(['/usr/sbin/nft', '-j', '-t', 'list', 'ruleset'])).rejects.toMatchObject({
+      code: 'PERMISSION_DENIED',
+    });
+  });
+
   it('serves files through cgi-download like file read', async () => {
     await expect(demo().cgiRead('/var/run/miniupnpd.leases')).resolves.toMatch(/^UDP:3074:[\d.]+:3074:\d+:Switch Online\n$/);
     await expect(demo().cgiRead('/etc/shadow')).rejects.toMatchObject({ code: 'NOT_FOUND' });
