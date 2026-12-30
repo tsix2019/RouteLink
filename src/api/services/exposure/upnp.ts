@@ -12,8 +12,12 @@ export const DEFAULT_LEASE_FILE = '/var/run/miniupnpd.leases';
 
 /** Where a mapping was read, which is also how revokeUpnp names it to the router. */
 export type UpnpLeaseRef =
-  /** A rule from luci-app-upnp's get_status: `token` is its `num`, what delete_rule takes. */
-  | { via: 'luci'; token: number }
+  /**
+   * A rule from luci-app-upnp's get_status: `token` is its `num`, what delete_rule takes. delete_rule
+   * removes lease file line `num`, so that only names this mapping while every rule has its lease line
+   * (`revocable`): then rules and lines are in the same order.
+   */
+  | { via: 'luci'; token: number; revocable: boolean }
   /** A line (1-based) of miniupnpd's lease file, read directly where luci-app-upnp does not answer. */
   | { via: 'file'; file: string; line: number };
 
@@ -86,27 +90,35 @@ export async function readUpnpLeases(conn: RouterConnection, file: string): Prom
   return parseUpnpLeases(text, file);
 }
 
-/**
- * luci-app-upnp's `get_status`: one entry per DNAT rule in miniupnpd's chain (`num` counts them from 1),
- * with `descr` and `expires` (seconds left) where a lease file line matches it. null: no rules list
- * (an older luci-app-upnp that answers differently).
- */
-export function parseUpnpStatus(data: unknown, nowMs: number): UpnpLease[] | null {
+/** One get_status rule; `leased`: a lease file line matches it (get_status then sets `expires`). */
+interface StatusRule {
+  lease: UpnpLease | null;
+  leased: boolean;
+}
+
+function statusRules(data: unknown, nowMs: number): StatusRule[] | null {
   const rules = data && typeof data === 'object' ? (data as { rules?: unknown }).rules : undefined;
   if (!Array.isArray(rules)) return null;
-  const out: UpnpLease[] = [];
-  for (const r of rules) {
-    if (!r || typeof r !== 'object') continue;
+  return rules.flatMap((r): StatusRule[] => {
+    if (!r || typeof r !== 'object') return [];
     const x = r as Record<string, unknown>;
+    // descr may be empty for a matched lease; expires is set whenever one matches.
+    const leased = x.expires !== undefined && x.expires !== null && x.expires !== '' && Number.isFinite(Number(x.expires));
     const token = Number(x.num);
     const proto = String(x.proto).toLowerCase();
     const extPort = Number(x.extport);
     const intPort = Number(x.intport);
     const ip = String(x.intaddr);
-    if (!Number.isInteger(token) || token < 1 || (proto !== 'tcp' && proto !== 'udp')) continue;
-    if (!validPort(extPort) || !validPort(intPort) || !isIPv4(ip)) continue;
+    const valid =
+      Number.isInteger(token) &&
+      token >= 1 &&
+      (proto === 'tcp' || proto === 'udp') &&
+      validPort(extPort) &&
+      validPort(intPort) &&
+      isIPv4(ip);
+    if (!valid) return [{ lease: null, leased }];
     const lease: UpnpLease = {
-      ref: { via: 'luci', token },
+      ref: { via: 'luci', token, revocable: false },
       proto,
       extPort,
       ip,
@@ -114,11 +126,31 @@ export function parseUpnpStatus(data: unknown, nowMs: number): UpnpLease[] | nul
       description: typeof x.descr === 'string' ? x.descr.trim() : '',
     };
     const left = Number(x.expires);
-    if (Number.isFinite(left) && left > 0) lease.expiresAt = Math.floor(nowMs / 1000) + Math.round(left);
-    out.push(lease);
-  }
-  return out;
+    if (leased && left > 0) lease.expiresAt = Math.floor(nowMs / 1000) + Math.round(left);
+    return [{ lease, leased }];
+  });
 }
+
+/** Every rule get_status listed has its lease line, so `num` is also the line delete_rule removes. */
+const linedUp = (rules: StatusRule[]) => rules.every((r) => r.leased);
+
+/**
+ * luci-app-upnp's `get_status`: one entry per DNAT rule in miniupnpd's chain (`num` counts them from 1),
+ * with `descr` and `expires` (seconds left) where a lease file line matches it. Rules without a lease
+ * line are left out (the live ruleset lists them as not in settings); while there is one, no mapping is
+ * revocable. null: no rules list (an older luci-app-upnp that answers differently).
+ */
+export function parseUpnpStatus(data: unknown, nowMs: number): UpnpLease[] | null {
+  const rules = statusRules(data, nowMs);
+  if (!rules) return null;
+  const revocable = linedUp(rules);
+  return rules.flatMap((r) =>
+    r.lease && r.leased && r.lease.ref.via === 'luci' ? [{ ...r.lease, ref: { ...r.lease.ref, revocable } }] : [],
+  );
+}
+
+/** Whether revokeUpnp can remove it without risking another mapping. */
+export const canRevoke = (lease: UpnpLease) => lease.ref.via === 'file' || lease.ref.revocable;
 
 /** luci-app-upnp is not installed, or this session may not call it. */
 const NO_LUCI_UPNP = new Set(['METHOD_NOT_FOUND', 'NOT_FOUND', 'PERMISSION_DENIED', 'ACCESS_DENIED']);
@@ -141,6 +173,9 @@ export async function getUpnpLeases(conn: RouterConnection, upnpd: UciSection[],
 const sameMapping = (a: UpnpLease, b: UpnpLease) =>
   a.proto === b.proto && a.extPort === b.extPort && a.ip === b.ip && a.intPort === b.intPort;
 
+const NOT_LINED_UP =
+  "miniupnpd's rules don't match its lease file, so LuCI could remove another mapping; revoke it in LuCI or turn UPnP off";
+
 async function deleteRule(conn: RouterConnection, token: number): Promise<void> {
   const r = await conn.call<{ result?: string }>('luci.upnp', 'delete_rule', { token: String(token) });
   if (r.result !== 'OK') throw new ActionError('upnp-revoke', r.result ?? 'no result');
@@ -155,9 +190,12 @@ export async function revokeUpnp(conn: RouterConnection, lease: UpnpLease): Prom
   const { ref } = lease;
   if (ref.via === 'luci') {
     try {
-      const now = parseUpnpStatus(await conn.call('luci.upnp', 'get_status', {}), 0) ?? [];
-      const current = now.find((l) => sameMapping(l, lease));
-      if (current?.ref.via === 'luci') await deleteRule(conn, current.ref.token);
+      const rules = statusRules(await conn.call('luci.upnp', 'get_status', {}), 0) ?? [];
+      const current = rules.find((r) => r.lease && sameMapping(r.lease, lease));
+      if (!current?.lease || current.lease.ref.via !== 'luci') return;
+      // delete_rule removes lease line `num`: only safe while rules and lease lines line up.
+      if (!current.leased || !linedUp(rules)) throw new ActionError('upnp-revoke', NOT_LINED_UP);
+      await deleteRule(conn, current.lease.ref.token);
     } catch (error) {
       if (error instanceof UbusError && !refused(error)) throw new ActionError('upnp-revoke', error.message);
       throw error;

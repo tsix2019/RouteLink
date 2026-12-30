@@ -107,7 +107,7 @@ describe('mergeExposure', () => {
   });
 
   it('attaches a lease to the live UPnP rule it names, and lists a rule nothing names as not in settings', () => {
-    const lease = { ref: { via: 'luci' as const, token: 1 }, proto: 'udp' as const, extPort: 3074, ip: '192.0.2.30', intPort: 3074, description: 'Console' };
+    const lease = { ref: { via: 'luci' as const, token: 1, revocable: true }, proto: 'udp' as const, extPort: 3074, ip: '192.0.2.30', intPort: 3074, description: 'Console' };
     const live = (extPort: string, target: string) => ({
       kind: 'upnp' as const,
       proto: 'udp' as const,
@@ -192,24 +192,33 @@ describe('getExposure', () => {
     expect(conn.execs).toEqual([['/usr/sbin/nft', '--terse', '--json', 'list', 'ruleset']]);
   });
 
-  it('reads the UPnP mappings through luci-app-upnp where it answers, each one revocable', async () => {
-    const conn = router().override(
-      'luci.upnp.get_status',
-      ok({
-        rules: [
-          { num: '1', proto: 'UDP', extport: 3074, intaddr: '192.0.2.30', intport: 3074, descr: 'Steam Deck', expires: 600 },
-          // No lease line for it (upnpd writes no lease file): luci-app-upnp lists it all the same.
-          { num: '2', proto: 'TCP', extport: 6881, intaddr: '192.0.2.50', intport: 6881 },
-        ],
-      }),
-    );
-    const e = await getExposure(conn);
-    expect(brief(e.entries.filter((x) => x.kind === 'upnp'))).toEqual([
-      'consistent upnp upnp udp 3074→192.0.2.30:3074',
-      'consistent upnp upnp tcp 6881→192.0.2.50:6881',
-    ]);
-    expect(e.entries.find((x) => x.extPort === '6881')?.lease?.ref).toEqual({ via: 'luci', token: 2 });
-    expect(conn.calls.some((c) => c.object === 'file' && c.method === 'read')).toBe(false);
+  describe('UPnP through luci-app-upnp', () => {
+    const steam = { num: '1', proto: 'UDP', extport: 3074, intaddr: '192.0.2.30', intport: 3074, descr: 'Steam Deck', expires: 600 };
+    const torrent = { num: '2', proto: 'TCP', extport: 6881, intaddr: '192.0.2.50', intport: 6881, descr: 'Torrent', expires: 900 };
+    const withStatus = (rules: unknown[]) => router().override('luci.upnp.get_status', ok({ rules }));
+
+    it('reads the mappings from get_status, each revocable when every rule has its lease line', async () => {
+      const conn = withStatus([steam, torrent]);
+      const e = await getExposure(conn);
+      expect(brief(e.entries.filter((x) => x.kind === 'upnp'))).toEqual([
+        'consistent upnp upnp udp 3074→192.0.2.30:3074',
+        'consistent upnp upnp tcp 6881→192.0.2.50:6881',
+      ]);
+      expect(e.entries.find((x) => x.extPort === '6881')?.lease?.ref).toEqual({ via: 'luci', token: 2, revocable: true });
+      expect(conn.calls.some((c) => c.object === 'file' && c.method === 'read')).toBe(false);
+    });
+
+    it('lists a rule without a lease line as not in settings, and then offers no revoke at all', async () => {
+      // upnpd writes no lease file for it: luci-app-upnp lists it, but its num names no lease line.
+      const { descr: _d, expires: _x, ...bare } = torrent;
+      const e = await getExposure(withStatus([steam, bare]));
+      expect(brief(e.entries.filter((x) => x.kind === 'upnp'))).toEqual([
+        'kernel-only upnp upnp tcp 6881→192.0.2.50:6881',
+        'consistent upnp upnp udp 3074→192.0.2.30:3074',
+      ]);
+      expect(e.entries.find((x) => x.extPort === '6881')?.lease).toBeUndefined();
+      expect(e.entries.find((x) => x.extPort === '3074')?.lease?.ref).toEqual({ via: 'luci', token: 1, revocable: false });
+    });
   });
 
   it('only lists the settings when nft cannot be run (fw3, or no permission)', async () => {

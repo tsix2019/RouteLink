@@ -12,7 +12,7 @@ import { RiskConfirm } from '@/ui/RiskConfirm';
 import { Badge } from '@/ui/Status';
 import { useToast } from '@/ui/Toast';
 
-import { editHref, entryTarget, entryTitle, visibleEntries } from './exposure-view';
+import { editHref, entryTarget, entryTitle, revocableLease, visibleEntries } from './exposure-view';
 
 /** "UDP 3074". */
 const portLabel = (e: ExposureEntry) => `${e.proto.toUpperCase()} ${e.extPort}`;
@@ -70,7 +70,7 @@ export function ExposureSection({ exposure }: { exposure: Exposure }) {
           ) : undefined
         }
         right={
-          e.lease ? (
+          revocableLease(e) ? (
             <GlassButton
               compact
               label={t('more:security.exposure.revoke')}
@@ -113,7 +113,7 @@ export function ExposureSection({ exposure }: { exposure: Exposure }) {
         confirmLabel={t('more:security.exposure.revoke')}
         onCancel={() => setPending(null)}
         onConfirm={() => {
-          const lease = pending?.lease;
+          const lease = pending && revocableLease(pending);
           setPending(null);
           if (lease) void run(lease);
         }}

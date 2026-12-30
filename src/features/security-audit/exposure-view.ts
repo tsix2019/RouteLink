@@ -1,4 +1,4 @@
-import type { Exposure, ExposureEntry } from '@/api/services/exposure';
+import { canRevoke, type Exposure, type ExposureEntry, type UpnpLease } from '@/api/services/exposure';
 
 /** How the "Open to the internet" list shows an entry. Pure. */
 
@@ -25,3 +25,6 @@ export function editHref(e: ExposureEntry): string | null {
   if (e.origin !== 'firewall' || !e.section || e.state === 'kernel-only') return null;
   return `/network/edit/${e.kind === 'forward' ? 'forward' : 'rule'}?section=${encodeURIComponent(e.section)}`;
 }
+
+/** The UPnP lease an entry's Revoke button removes; null where revoking could hit another mapping. */
+export const revocableLease = (e: ExposureEntry): UpnpLease | null => (e.lease && canRevoke(e.lease) ? e.lease : null);

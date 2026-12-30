@@ -27,7 +27,7 @@ describe('demo router: exposure', () => {
     expect(e.entries.filter((x) => x.builtin)).toHaveLength(1);
     expect(e.entries.find((x) => x.origin === 'upnp')).toMatchObject({
       name: 'Switch Online',
-      lease: { ref: { via: 'luci', token: 1 } },
+      lease: { ref: { via: 'luci', token: 1, revocable: true } },
     });
     // get_status counts seconds left; the app puts them on the phone's clock.
     const left = e.entries.find((x) => x.origin === 'upnp')!.lease!.expiresAt! - Date.now() / 1000;

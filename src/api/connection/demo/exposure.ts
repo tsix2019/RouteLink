@@ -174,7 +174,8 @@ export const exposureHandlers: Record<string, Handler> = {
             intaddr: ip,
             intport: Number(internal),
             descr: descr.join(':'),
-            ...(Number(expiry) > 0 && left > 0 ? { expires: left } : {}),
+            // Every demo rule comes from a lease line, so each has `expires` (0: no expiry, or due).
+            expires: Number(expiry) > 0 ? Math.max(0, left) : 0,
           };
         })
       : [],

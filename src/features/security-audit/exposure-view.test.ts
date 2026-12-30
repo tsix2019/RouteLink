@@ -1,6 +1,6 @@
 import type { Exposure, ExposureEntry } from '@/api/services/exposure';
 
-import { editHref, entryTarget, entryTitle, visibleEntries } from './exposure-view';
+import { editHref, entryTarget, entryTitle, revocableLease, visibleEntries } from './exposure-view';
 
 const entry = (e: Partial<ExposureEntry>): ExposureEntry => ({
   key: 'k',
@@ -39,5 +39,20 @@ describe('exposure view', () => {
     expect(editHref(entry({ kind: 'rule', section: 'cfg 1' }))).toBe('/network/edit/rule?section=cfg%201');
     expect(editHref(entry({ kind: 'upnp', origin: 'upnp', section: undefined }))).toBeNull();
     expect(editHref(entry({ origin: 'other', state: 'kernel-only', section: undefined }))).toBeNull();
+  });
+
+  it('offers revoke only for a UPnP lease the router can match to its lease line', () => {
+    const lease = (revocable: boolean) => ({
+      ref: { via: 'luci' as const, token: 1, revocable },
+      proto: 'udp' as const,
+      extPort: 3074,
+      ip: '192.0.2.30',
+      intPort: 3074,
+      description: '',
+    });
+    const upnp = { kind: 'upnp' as const, origin: 'upnp' as const, section: undefined };
+    expect(revocableLease(entry({ ...upnp, lease: lease(true) }))).toEqual(lease(true));
+    expect(revocableLease(entry({ ...upnp, lease: lease(false) }))).toBeNull();
+    expect(revocableLease(entry(upnp))).toBeNull();
   });
 });
