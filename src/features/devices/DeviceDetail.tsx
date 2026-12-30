@@ -2,12 +2,11 @@ import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { ActionError } from '@/api/services/action-error';
-import { staticIpChanges } from '@/api/services/client-actions';
 import type { Client } from '@/api/services/clients';
 import { deviceIcon } from '@/features/devices/deviceIcon';
 import { useOpenPage } from '@/features/navigation/tabs';
 import { PresenceAlertSection } from '@/features/presence/PresenceAlertSection';
+import { StaticIpPrompt } from '@/features/devices/StaticIpPrompt';
 import { useDeviceActions } from '@/features/devices/useDeviceActions';
 import { DeviceTrafficEntry } from '@/features/traffic/DeviceTrafficEntry';
 import { getParental } from '@/api/services/parental';
@@ -15,7 +14,6 @@ import { useRouterQuery } from '@/hooks/router-queries';
 import { useLang, useT } from '@/i18n';
 import { useSettings } from '@/state/settings';
 import { AppText } from '@/ui/AppText';
-import { describeError } from '@/ui/errorText';
 import { EmptyState } from '@/ui/Feedback';
 import { GlassCard } from '@/ui/GlassCard';
 import { Icon } from '@/ui/Icon';
@@ -278,29 +276,14 @@ export function DeviceContent({ client, clients }: { client: Client; clients: Cl
           actions.rename(client, name);
         }}
       />
-      <PromptSheet
+      <StaticIpPrompt
         visible={dialog === 'static'}
-        title={client.isStatic ? t('devices:actions.staticIpEdit') : t('devices:actions.staticIp')}
-        initialValue={client.staticIp ?? client.ipv4 ?? ''}
-        placeholder="192.168.1.100"
-        hint={`${t('devices:confirm.staticConsequence')} ${t('devices:confirm.applyConsequence')}`}
-        confirmLabel={t('save')}
-        inputProps={{
-          keyboardType: 'numbers-and-punctuation',
-          monospace: true,
-        }}
-        validate={(ip) => {
-          try {
-            staticIpChanges(client, ip, clients);
-            return undefined;
-          } catch (e) {
-            return e instanceof ActionError ? describeError(t, e).title : String(e);
-          }
-        }}
+        client={client}
+        clients={clients}
         onCancel={close}
-        onSubmit={(ip) => {
+        onSave={(ip) => {
           close();
-          actions.reserve(client, ip.trim(), clients);
+          actions.reserve(client, ip, clients);
         }}
       />
       <RiskConfirm

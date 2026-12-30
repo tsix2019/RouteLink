@@ -7,9 +7,11 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import type { ReactNode } from 'react';
 import RouteLinkNative from 'routelink-native';
 
-import { resetDemoConnection } from '@/api/connection/manager';
+import { getDemoConnection, resetDemoConnection } from '@/api/connection/manager';
+import { getClients } from '@/api/services/clients';
 import InterfaceScreen from '@/app/(tabs)/(overview,devices,wireless,network,more)/network/[iface]';
 import LedgerScreen from '@/app/(tabs)/(overview,devices,wireless,network,more)/network/ledger/[iface]';
+import { StaticIpPrompt } from '@/features/devices/StaticIpPrompt';
 import { ActiveRouterProvider } from '@/features/routers/ActiveRouterProvider';
 import { initI18n } from '@/i18n';
 import { useSettings } from '@/state/settings';
@@ -92,5 +94,37 @@ describe('ledger page', () => {
     mockParams = { iface: 'wan' };
     await render(wrap(<LedgerScreen />));
     await waitFor(() => expect(screen.getByText('DHCP is not enabled on this interface')).toBeTruthy());
+  });
+});
+
+describe('static IP prompt', () => {
+  async function setup() {
+    const list = await getClients(getDemoConnection());
+    const tv = list.find((c) => c.name === 'Living-Room-TV')!;
+    const phone = list.find((c) => c.name === 'iPhone-16-Pro')!;
+    const onSave = jest.fn();
+    await render(wrap(<StaticIpPrompt visible client={tv} clients={list} onCancel={jest.fn()} onSave={onSave} />));
+    return { phone, onSave };
+  }
+
+  it('saves a free address straight away', async () => {
+    const { onSave } = await setup();
+    await fireEvent.changeText(screen.getByTestId('prompt-input'), ' 192.168.8.200 ');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith('192.168.8.200'));
+  });
+
+  it('asks again before reserving an address another device holds', async () => {
+    const { phone, onSave } = await setup();
+    await fireEvent.changeText(screen.getByTestId('prompt-input'), phone.ipv4!);
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(
+        screen.getByText(`${phone.ipv4} is reserved for “Living-Room-TV”, but “iPhone-16-Pro” holds it with a lease`),
+      ).toBeTruthy(),
+    );
+    expect(onSave).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Save Anyway' }));
+    expect(onSave).toHaveBeenCalledWith(phone.ipv4);
   });
 });
