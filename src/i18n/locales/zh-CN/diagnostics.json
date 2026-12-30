@@ -359,8 +359,10 @@
     "share": "分享诊断结果",
     "failed": "诊断没能完成：{{reason}}",
     "footer": "只读取路由器上的状态和记录，不改任何设置。要看到这台设备自己的 DNS 查询，需要 RouteLink 插件并打开 DNS 记录。",
+    "checked": "设备和网站：{{device}} → {{host}}",
     "headline": {
       "idle": "还没有结果",
+      "failed": "没能完成诊断",
       "running": "正在诊断…",
       "ok": "没有发现问题",
       "warn": "需要留意：{{step}}",

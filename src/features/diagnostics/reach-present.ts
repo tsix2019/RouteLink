@@ -140,8 +140,15 @@ export interface ReachHeadline {
   detail?: string;
 }
 
-export function reachHeadline(t: AppT, d: ReachDiagnosis | undefined, running: boolean): ReachHeadline {
+/** `failed`: the check threw (the page shows why under the headline). */
+export function reachHeadline(
+  t: AppT,
+  d: ReachDiagnosis | undefined,
+  running: boolean,
+  failed = false,
+): ReachHeadline {
   if (running) return { state: 'running', title: t('diagnostics:reach.headline.running') };
+  if (failed) return { state: 'fail', title: t('diagnostics:reach.headline.failed') };
   if (!d) return { state: 'pending', title: t('diagnostics:reach.headline.idle') };
   if (!d.conclusion) return { state: 'ok', title: t('diagnostics:reach.headline.ok') };
   const step = t(`diagnostics:reach.step.${d.conclusion.id}`);

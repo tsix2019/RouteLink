@@ -47,6 +47,8 @@ describe('reach texts', () => {
     });
     expect(reachHeadline(T, undefined, true)).toEqual({ state: 'running', title: 'Checking…' });
     expect(reachHeadline(T, undefined, false)).toEqual({ state: 'pending', title: 'No result yet' });
+    expect(reachHeadline(T, undefined, false, true)).toEqual({ state: 'fail', title: 'Couldn’t run the check' });
+    expect(reachHeadline(T, undefined, true, true)).toEqual({ state: 'running', title: 'Checking…' });
     expect(reachSummaryText(T, d.steps[0])).toBe('Online and not blocked');
   });
 

@@ -96,6 +96,18 @@ describe('site access check', () => {
     await fireEvent.changeText(screen.getByTestId('reach-host'), 'https://www.example.com/page');
     await fireEvent.press(screen.getByTestId('reach-run'));
     await waitFor(() => expect(screen.getByText('Nothing wrong found')).toBeTruthy(), { timeout: 8_000 });
+    // Editing the form afterwards: the result still says what it was for.
+    await fireEvent.changeText(screen.getByTestId('reach-host'), 'www.example.org');
+    expect(screen.getByText(`Device and site: ${DEMO_REACH.ok} → www.example.com`)).toBeTruthy();
+    expect(screen.queryByText(/→ www\.example\.org/)).toBeNull();
+  }, 20_000);
+
+  it('says the check failed instead of showing no result', async () => {
+    mockParams = { mac: '02:00:00:00:00:99', host: 'www.example.com' };
+    await render(wrap(<ReachCheck />));
+    await waitFor(() => expect(screen.getByText('Couldn’t run the check')).toBeTruthy(), { timeout: 8_000 });
+    expect(screen.queryByText('No result yet')).toBeNull();
+    expect(screen.getByText(/^The check could not finish: /)).toBeTruthy();
   }, 20_000);
 
   it('has an entry in the Network tab', async () => {

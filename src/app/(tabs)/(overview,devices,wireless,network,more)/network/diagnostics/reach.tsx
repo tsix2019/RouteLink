@@ -51,7 +51,11 @@ export default function ReachCheck() {
   const list = clients.data ?? [];
   const client = list.find((c) => c.mac === mac);
   const host = normalizeReachHost(input);
-  const head = reachHeadline(t, reach.diagnosis, reach.running);
+  const head = reachHeadline(t, reach.diagnosis, reach.running, !!reach.error);
+  // The result belongs to the checked target, which the form may no longer show.
+  const checkedName = target
+    ? (reach.facts?.deviceName ?? list.find((c) => c.mac === target.mac)?.name ?? target.mac)
+    : '';
   const busy = !!target && reach.running;
   const nameOf = (m: string) => reach.facts?.names[m] ?? m;
 
@@ -146,6 +150,9 @@ export default function ReachCheck() {
                         {head.detail}
                       </AppText>
                     ) : null}
+                    <AppText variant="footnote" tone="secondary" testID="reach-checked">
+                      {t('diagnostics:reach.checked', { device: checkedName, host: target.host })}
+                    </AppText>
                     <AppText variant="footnote" tone="secondary">
                       {busy
                         ? t('diagnostics:reach.progress')

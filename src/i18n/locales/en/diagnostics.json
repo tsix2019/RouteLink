@@ -359,8 +359,10 @@
     "share": "Share the results",
     "failed": "The check could not finish: {{reason}}",
     "footer": "Only reads the router's state and logs; nothing is changed. To see this device's own DNS lookups, the RouteLink plugin needs DNS logging on.",
+    "checked": "Device and site: {{device}} → {{host}}",
     "headline": {
       "idle": "No result yet",
+      "failed": "Couldn’t run the check",
       "running": "Checking…",
       "ok": "Nothing wrong found",
       "warn": "Worth a look: {{step}}",
