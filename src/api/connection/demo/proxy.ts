@@ -300,6 +300,45 @@ function clashProxies(s: DemoState) {
   return { proxies };
 }
 
+/** `curl -sI` from the router (design D): names under .invalid do not resolve, every other site answers. */
+function httpHead(url: string | undefined) {
+  const host = /^https?:\/\/([^/:]+)/.exec(url ?? '')?.[1] ?? '';
+  return host.endsWith('.invalid') ? { code: 6, stdout: '000' } : { code: 0, stdout: '200' };
+}
+
+/** What the Clash core reports under /connections: the laptop on GitHub through the proxy, Baidu direct. */
+function clashConnections(s: DemoState) {
+  const laptop = s.devices.find((d) => d.hostname === 'MacBook-Air');
+  const conn = (id: string, host: string, ip: string, chains: string[], rule: string, rulePayload: string) => ({
+    id,
+    metadata: {
+      network: 'tcp',
+      type: 'Redir',
+      sourceIP: laptop!.ip,
+      destinationIP: ip,
+      sourcePort: '52101',
+      destinationPort: '443',
+      host,
+    },
+    upload: 18_200,
+    download: 942_000,
+    start: '2026-12-23T08:10:00Z',
+    chains,
+    rule,
+    rulePayload,
+  });
+  return {
+    downloadTotal: 0,
+    uploadTotal: 0,
+    connections: laptop?.online
+      ? [
+          conn('c1', 'github.com', '198.51.100.81', ['HK 01', 'Auto', 'Proxy'], 'DomainSuffix', 'github.com'),
+          conn('c2', 'www.baidu.com', '198.51.100.82', ['DIRECT'], 'GeoSite', 'cn'),
+        ]
+      : [],
+  };
+}
+
 const reply = (status: number, body: unknown = '') => ({
   code: 0,
   stdout: `${typeof body === 'string' ? body : JSON.stringify(body)}\n${status}`,
@@ -308,6 +347,7 @@ const reply = (status: number, body: unknown = '') => ({
 /** curl against the demo Clash controller on 127.0.0.1:9090, only while OpenClash runs. */
 function curl(s: DemoState, args: string[], now: number) {
   const url = args[args.length - 1];
+  if (args[0] === '-sI') return httpHead(url);
   const method = args[args.indexOf('-X') + 1] ?? 'GET';
   const auth = args.find((a) => a.startsWith('Authorization: Bearer '));
   const data = args.includes('-d') ? args[args.indexOf('-d') + 1] : undefined;
@@ -318,6 +358,7 @@ function curl(s: DemoState, args: string[], now: number) {
   const body = data ? (JSON.parse(data) as Record<string, unknown>) : {};
 
   if (method === 'GET' && m[2] === '/proxies') return reply(200, clashProxies(s));
+  if (method === 'GET' && m[2] === '/connections') return reply(200, clashConnections(s));
   if (method === 'PATCH' && m[2] === '/configs') {
     if (typeof body.mode === 'string') s.proxy.clash.mode = body.mode;
     return reply(204);

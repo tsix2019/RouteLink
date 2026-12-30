@@ -1,3 +1,4 @@
+import { DEMO_REACH, DEMO_REACH_ADDRESS } from './control';
 import { hash01 } from './random';
 import type { DemoState } from './state';
 
@@ -100,3 +101,60 @@ export function demoReverseDns(s: DemoState, addrs: unknown) {
   }
   return out;
 }
+
+interface Entry {
+  layer4: string;
+  src: string;
+  sport: number;
+  dst: string;
+  dport: number;
+  bytes: number;
+  packets: number;
+  timeout: number;
+}
+
+/** A luci-style entry as the kernel prints it: a quarter of the bytes out, the rest back through the WAN. */
+function rawLine(c: Entry): string {
+  const out = Math.round(c.bytes / 4);
+  const outPackets = Math.max(1, Math.round(c.packets / 3));
+  const tcp = c.layer4 === 'tcp';
+  return [
+    `ipv4     2 ${c.layer4.padEnd(8)} ${tcp ? 6 : 17} ${c.timeout}${tcp ? ' ESTABLISHED' : ''}`,
+    `src=${c.src} dst=${c.dst} sport=${c.sport} dport=${c.dport} packets=${outPackets} bytes=${out}`,
+    `src=${c.dst} dst=${WAN_IP} sport=${c.dport} dport=${c.sport} packets=${Math.max(1, c.packets - outPackets)} bytes=${c.bytes - out}`,
+    '[ASSURED] mark=0 zone=0 use=2',
+  ].join(' ');
+}
+
+/** /proc/net/nf_conntrack of the demo router; the normal device of the site access check reaches its site. */
+export function demoNfConntrack(s: DemoState, now: number): string[] {
+  const lines = (demoConntrack(s, now).result as unknown as Entry[]).map(rawLine);
+  const ok = s.devices.find((d) => d.hostname === DEMO_REACH.ok);
+  if (ok?.online) {
+    lines.push(
+      rawLine({
+        layer4: 'tcp',
+        src: ok.ip,
+        sport: 52_344,
+        dst: DEMO_REACH_ADDRESS,
+        dport: 443,
+        bytes: 184_000,
+        packets: 160,
+        timeout: 7_380,
+      }),
+    );
+  }
+  return lines;
+}
+
+type Exec = (s: DemoState, args: string[], now: number) => { code: number; stdout?: string; stderr?: string };
+
+/** `grep -F "src=<ip> " /proc/net/nf_conntrack` (services/conntrack.ts getDeviceConntrack). */
+export const conntrackCommands: Record<string, Exec> = {
+  '/bin/grep': (s, args, now) => {
+    if (args.length !== 3 || args[0] !== '-F' || args[2] !== '/proc/net/nf_conntrack')
+      return { code: 2, stderr: 'grep: unsupported\n' };
+    const lines = demoNfConntrack(s, now).filter((l) => l.includes(args[1]));
+    return lines.length ? { code: 0, stdout: `${lines.join('\n')}\n` } : { code: 1 };
+  },
+};

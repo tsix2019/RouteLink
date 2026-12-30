@@ -2,6 +2,9 @@
  * Contract for P3 (diagnostics): the demo router and its AP must serve every diagnostics screen. Add each
  * new service function here.
  */
+import { diagnoseReach } from '@/features/diagnostics/reach';
+
+import { detectCapabilities } from '../../capabilities';
 import { agentEvents, getAgentStatus, type AgentEventType } from '../../services/agent';
 import {
   agentLatency,
@@ -11,7 +14,10 @@ import {
   startRouterSpeedtest,
 } from '../../services/agent-diag';
 import { runTool } from '../../services/diag';
+import { detectedPlugins } from '../../services/proxy';
+import { collectReach } from '../../services/reach';
 import { DemoApConnection, DemoConnection } from './connection';
+import { DEMO_REACH, DEMO_REACH_ADDRESS } from './control';
 
 const NOW = 1_800_000_000_000;
 const now = NOW / 1000;
@@ -96,5 +102,56 @@ describe('demo diagnostics tools', () => {
     expect(nx.tool === 'nslookup' && nx.summary.error).toBe('NXDOMAIN');
     const bad = await runTool(conn, 'ping', 'nope.invalid');
     expect(bad.tool === 'ping' && bad.summary.error).toContain('bad address');
+  });
+});
+
+describe('demo site access check (design D)', () => {
+  async function reachOf(conn: DemoConnection, hostname: string, host = 'www.example.com') {
+    const status = await getAgentStatus(conn);
+    const facts = await collectReach(conn, {
+      mac: conn.state.devices.find((d) => d.hostname === hostname)!.mac,
+      host,
+      agent: status.state === 'ok' ? status.info : null,
+      proxies: detectedPlugins(await detectCapabilities(conn)),
+      now: () => NOW,
+    });
+    return { facts, d: diagnoseReach(facts) };
+  }
+  const steps = (d: ReturnType<typeof diagnoseReach>) => d.steps.map((s) => [s.id, s.status, s.summary]);
+
+  it('finds the blocked lookups of one device', async () => {
+    const { facts, d } = await reachOf(demo().conn, DEMO_REACH.blocked);
+    expect(facts.dns.device[0]).toMatchObject({ name: 'www.example.com', type: 'A', answers: ['0.0.0.0'] });
+    expect(d.conclusion).toMatchObject({ id: 'dns', summary: 'dnsBlocked' });
+    expect(steps(d)).toEqual([
+      ['device', 'ok', 'deviceOk'],
+      ['dns', 'bad', 'dnsBlocked'],
+      ['connection', 'none', 'noTarget'],
+      ['proxy', 'ok', 'proxyOk'],
+      ['egress', 'ok', 'httpOk'],
+    ]);
+  });
+
+  it('passes the normal device, its connection answered', async () => {
+    const { facts, d } = await reachOf(demo().conn, DEMO_REACH.ok, 'https://www.example.com/a');
+    expect(facts.host).toBe('www.example.com');
+    expect(facts.connections).toMatchObject({ targets: [DEMO_REACH_ADDRESS], source: 'raw' });
+    expect(facts.connections.list[0]).toMatchObject({ dst: DEMO_REACH_ADDRESS, dport: 443, replied: true });
+    expect(d.level).toBe('ok');
+    expect(steps(d).map((s) => s[1])).toEqual(['ok', 'ok', 'ok', 'ok', 'ok']);
+  });
+
+  it('blames the device that is blocked from the internet', async () => {
+    const { d } = await reachOf(demo().conn, 'Smart-Plug');
+    expect(d.conclusion).toMatchObject({ id: 'device', summary: 'paused' });
+  });
+
+  it('falls back to the router\u2019s own lookup without the plugin', async () => {
+    const { conn } = demo();
+    conn.state.agent.installed = false;
+    const { facts, d } = await reachOf(conn, DEMO_REACH.blocked);
+    expect(facts.dns.logged).toBe(false);
+    expect(d.steps[1]).toMatchObject({ status: 'ok', summary: 'routerResolved' });
+    expect(d.steps[1].evidence[0]).toEqual({ kind: 'needsDnsLog' });
   });
 });

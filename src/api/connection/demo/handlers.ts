@@ -6,7 +6,7 @@ import { agentHandlers } from './agent';
 import { controlAgentHandlers } from './control';
 import { diagAgentHandlers, diagCommands } from './diag';
 import { DEMO_LEASE_FILE, demoLeaseFile, exposureHandlers } from './exposure';
-import { demoConntrack, demoReverseDns } from './connections';
+import { conntrackCommands, demoConntrack, demoReverseDns } from './connections';
 import { addonHandlers, demoAddonFile, demoAddonList, demoSqmDevices } from './addons';
 import { demoProxyList, demoProxyProcesses, PROXY_FILES, proxyCommands } from './proxy';
 import { reportCommands } from './report';
@@ -91,6 +91,7 @@ const files: Record<
   },
   '/bin/kill': (s, args) => demoKill(s, args),
   ...diagCommands('gateway'),
+  ...conntrackCommands,
   ...maintenanceCommands,
   ...proxyCommands,
   ...storageCommands,
