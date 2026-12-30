@@ -113,4 +113,130 @@ describe('parseNftExposure', () => {
     );
     expect(brief(r.items)).toEqual(['firewall rule tcp 80→router:80']);
   });
+  describe('interfaces and protocol selectors', () => {
+    const iif = (name: string | string[], op = '=='): Expr => ({
+      match: { op, left: { meta: { key: 'iifname' } }, right: Array.isArray(name) ? { set: name } : name },
+    });
+    const dnat = (addr: string, port: number): Expr => ({ dnat: { addr, port } });
+    const withOther = (otherRules: Expr[][], fw4Rules: { chain: string; expr: Expr[] }[]) => ({
+      nftables: [
+        ...fw4(fw4Rules).nftables,
+        { table: { family: 'ip', name: 'hijack', handle: 2 } },
+        { chain: { family: 'ip', table: 'hijack', name: 'pre', type: 'nat', hook: 'prerouting', prio: -100 } },
+        ...otherRules.map((expr, i) => ({ rule: { family: 'ip', table: 'hijack', chain: 'pre', handle: 200 + i, expr } })),
+      ],
+    });
+    const wanDispatch = { chain: 'dstnat', expr: [iif('eth1'), { jump: { target: 'dstnat_wan' } }] };
+
+    it("lists another program's DNAT only when it can come from the WAN", () => {
+      const r = parseNftExposure(
+        withOther(
+          [
+            [iif('br-lan'), dport('udp', 53), dnat('192.0.2.2', 5353)],
+            [iif('eth1'), dport('tcp', 8081), dnat('192.0.2.21', 8081)],
+            [dport('tcp', 8082), dnat('192.0.2.22', 8082)],
+            [iif('br-lan', '!='), dport('tcp', 8083), dnat('192.0.2.23', 8083)],
+          ],
+          [wanDispatch],
+        ),
+        ['wan'],
+      );
+      expect(brief(r.items)).toEqual(
+        [
+          'other forward tcp 8081→192.0.2.21:8081',
+          'other forward tcp 8082→192.0.2.22:8082',
+          'other forward tcp 8083→192.0.2.23:8083',
+        ].sort(),
+      );
+    });
+
+    it('keeps an interface-matched DNAT when fw4 shows no WAN device', () => {
+      const r = parseNftExposure(withOther([[iif('br-lan'), dport('udp', 53), dnat('192.0.2.2', 5353)]], []), ['wan']);
+      expect(brief(r.items)).toEqual(['other forward udp 53→192.0.2.2:5353']);
+    });
+
+    const upnpRule = (extra: Expr[] = []): Expr[] => [
+      { match: { op: '==', left: { meta: { key: 'nfproto' } }, right: 'ipv4' } },
+      ...extra,
+      { match: { op: '==', left: { payload: { protocol: 'ip', field: 'protocol' } }, right: 'tcp' } },
+      dport('tcp', 3074),
+      dnat('192.0.2.30', 3074),
+    ];
+
+    it('reads miniupnpd-style rules (ip protocol match) as unrestricted', () => {
+      const viaFw4 = parseNftExposure(
+        fw4([
+          { chain: 'dstnat_wan', expr: [{ jump: { target: 'upnp_prerouting' } }] },
+          { chain: 'upnp_prerouting', expr: upnpRule() },
+        ]),
+        ['wan'],
+      );
+      expect(brief(viaFw4.items)).toEqual(['upnp upnp tcp 3074→192.0.2.30:3074']);
+      const own = parseNftExposure(withOther([upnpRule()], []), ['wan']);
+      expect(brief(own.items)).toEqual(['other forward tcp 3074→192.0.2.30:3074']);
+    });
+
+    it('reads ip6 nexthdr as a protocol and a negated or non-tcp/udp one as no port', () => {
+      const nexthdr = (op: string, right: unknown): Expr => ({
+        match: { op, left: { payload: { protocol: 'ip6', field: 'nexthdr' } }, right },
+      });
+      const r = parseNftExposure(
+        fw4([
+          { chain: 'input_wan', expr: [nexthdr('==', { set: ['tcp', 'udp'] }), dport('th', 99), ACCEPT] },
+          { chain: 'input_wan', expr: [nexthdr('!=', 'tcp'), dport('th', 98), ACCEPT] },
+          { chain: 'input_wan', expr: [nexthdr('==', 'icmpv6'), ACCEPT] },
+        ]),
+        ['wan'],
+      );
+      expect(brief(r.items)).toEqual(['firewall rule tcp 99→router:99', 'firewall rule udp 99→router:99']);
+    });
+
+    it('still marks a remote-host restricted mapping as restricted', () => {
+      const r = parseNftExposure(withOther([upnpRule([saddr('198.51.100.7')])], []), ['wan']);
+      expect(brief(r.items)).toEqual(['other forward tcp 3074→192.0.2.30:3074 restricted']);
+    });
+  });
+
+  describe('restrictions and bad input', () => {
+    it('marks limit and ether saddr as restricted', () => {
+      const r = parseNftExposure(
+        fw4([
+          { chain: 'input_wan', expr: [dport('tcp', 81), { limit: { rate: 5, per: 'second' } }, ACCEPT] },
+          {
+            chain: 'input_wan',
+            expr: [{ match: { op: '==', left: { payload: { protocol: 'ether', field: 'saddr' } }, right: '02:00:00:00:00:01' } }, dport('tcp', 82), ACCEPT],
+          },
+        ]),
+        ['wan'],
+      );
+      expect(brief(r.items)).toEqual(['firewall rule tcp 81→router:81 restricted', 'firewall rule tcp 82→router:82 restricted']);
+    });
+
+    it('skips a negated meta l4proto', () => {
+      const r = parseNftExposure(
+        fw4([{ chain: 'input_wan', expr: [{ match: { op: '!=', left: { meta: { key: 'l4proto' } }, right: 'tcp' } }, dport('th', 83), ACCEPT] }]),
+        ['wan'],
+      );
+      expect(r.items).toEqual([]);
+    });
+
+    it('does not throw on garbage entries or a rule without expr', () => {
+      const base = fw4([{ chain: 'input_wan', expr: [dport('tcp', 84), ACCEPT] }]);
+      const r = parseNftExposure(
+        {
+          nftables: [
+            ...base.nftables,
+            null,
+            'x',
+            7,
+            [],
+            { rule: { family: 'inet', table: 'fw4', chain: 'input_wan', handle: 999 } },
+            { rule: { family: 'inet', table: 'fw4', chain: 'input_wan', expr: [null, 'x', {}] } },
+          ],
+        },
+        ['wan'],
+      );
+      expect(brief(r.items)).toEqual(['firewall rule tcp 84→router:84']);
+    });
+  });
 });

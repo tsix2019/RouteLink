@@ -19,6 +19,8 @@ interface Rule {
 interface Table {
   origin: 'firewall' | 'other';
   chains: Map<string, Rule[]>;
+  /** Devices fw4 sends into a WAN zone's chains (learned from its hook chains). */
+  wanDevices: Set<string>;
 }
 /** What a rule, and the rules that jumped to it, ask of a packet. */
 interface Conditions {
@@ -29,6 +31,8 @@ interface Conditions {
   restricted: boolean;
   /** Matches an interface (in fw4's hook chains: dispatch to a zone chain). */
   iface: boolean;
+  /** Names a positive ingress interface match asks for; unset when there is none, or it is negated/unreadable. */
+  ifaces?: string[];
   /** Something the walk cannot read as a port being opened. */
   skip: boolean;
 }
@@ -51,6 +55,12 @@ function addrText(v: unknown): string | null {
   return p && typeof p.addr === 'string' && typeof p.len === 'number' ? `${p.addr}/${p.len}` : null;
 }
 
+function readL4Proto(m: Expr, c: Conditions, positive: boolean) {
+  const protos = elements(m.right).filter((p): p is ExposureProto => p === 'tcp' || p === 'udp');
+  if (!positive || !protos.length) c.skip = true;
+  else c.protos = protos;
+}
+
 function readMatch(m: Expr, c: Conditions, hook: Hook) {
   const positive = m.op === undefined || m.op === '==' || m.op === 'in';
   const left = obj(m.left);
@@ -70,6 +80,10 @@ function readMatch(m: Expr, c: Conditions, hook: Hook) {
         .filter((p): p is string => !!p);
       if (!positive || !ports.length) c.skip = true;
       else c.ports = ports;
+      return;
+    }
+    if ((protocol === 'ip' && field === 'protocol') || (protocol === 'ip6' && field === 'nexthdr')) {
+      readL4Proto(m, c, positive); // the same as meta l4proto
       return;
     }
     if (protocol === 'ip' || protocol === 'ip6') {
@@ -96,13 +110,15 @@ function readMatch(m: Expr, c: Conditions, hook: Hook) {
     const key = String(meta.key);
     if (key === 'nfproto') return;
     if (key === 'l4proto') {
-      const protos = elements(m.right).filter((p): p is ExposureProto => p === 'tcp' || p === 'udp');
-      if (!positive || !protos.length) c.skip = true;
-      else c.protos = protos;
+      readL4Proto(m, c, positive);
       return;
     }
     if (key === 'iifname' || key === 'iif' || key === 'oifname' || key === 'oif') {
       c.iface = true;
+      if (positive && (key === 'iifname' || key === 'iif')) {
+        const names = elements(m.right).filter((n): n is string => typeof n === 'string');
+        if (names.length) c.ifaces = names;
+      }
       return;
     }
     c.restricted = true; // time of day, marks, …
@@ -181,6 +197,8 @@ function walk(t: Table, chain: string, hook: Hook, inherited: Conditions, path: 
       continue;
     }
     if (verdict.kind === 'dnat') {
+      // Another program's DNAT that only matches LAN interfaces (a DNS hijack) is not a way in from the WAN.
+      if (t.origin === 'other' && c.ifaces && t.wanDevices.size && !c.ifaces.some((n) => t.wanDevices.has(n))) continue;
       if (hook === 'dstnat') emit(out, { ...base, targets: [verdict.addr], intPort: verdict.port });
       continue;
     }
@@ -216,6 +234,26 @@ function dedupe(items: KernelItem[]): KernelItem[] {
   return [...byKey.values()];
 }
 
+/** fw4's hook chains send a device's packets to a zone with `iifname "dev" jump input_<zone>` and the like. */
+function learnWanDevices(fw4: Table, wanZones: Set<string>): Set<string> {
+  const devices = new Set<string>();
+  const targets = new Set([...wanZones].flatMap((z) => HOOKS.map((h) => `${h}_${z}`)));
+  for (const hook of HOOKS) {
+    for (const rule of fw4.chains.get(hook) ?? []) {
+      const c: Conditions = { restricted: false, iface: false, skip: false };
+      let to: string | undefined;
+      for (const e of rule.expr) {
+        const [key, value] = Object.entries(e)[0] ?? [];
+        if (key === 'match') readMatch(obj(value) ?? {}, c, hook);
+        const v = verdictOf(key, value);
+        if (v?.kind === 'jump') to = v.target;
+      }
+      if (to && targets.has(to)) for (const n of c.ifaces ?? []) devices.add(n);
+    }
+  }
+  return devices;
+}
+
 const none = (): Conditions => ({ restricted: false, iface: false, skip: false });
 
 export function parseNftExposure(json: unknown, wanZones: Iterable<string>): { checked: boolean; items: KernelItem[] } {
@@ -226,7 +264,7 @@ export function parseNftExposure(json: unknown, wanZones: Iterable<string>): { c
     const id = `${String(family)} ${String(name)}`;
     const existing = tables.get(id);
     if (existing) return existing;
-    const t: Table = { origin: id === 'inet fw4' ? 'firewall' : 'other', chains: new Map() };
+    const t: Table = { origin: id === 'inet fw4' ? 'firewall' : 'other', chains: new Map(), wanDevices: new Set() };
     tables.set(id, t);
     return t;
   };
@@ -252,9 +290,12 @@ export function parseNftExposure(json: unknown, wanZones: Iterable<string>): { c
   }
   const fw4 = tables.get('inet fw4');
   if (!fw4) return { checked: false, items: [] };
+  const wan = new Set(wanZones);
+  const devices = learnWanDevices(fw4, wan);
+  for (const t of tables.values()) t.wanDevices = devices;
   const out: KernelItem[] = [];
   for (const hook of HOOKS) walk(fw4, hook, hook, none(), [], out);
-  for (const zone of wanZones) for (const hook of HOOKS) walk(fw4, `${hook}_${zone}`, hook, none(), [], out);
+  for (const zone of wan) for (const hook of HOOKS) walk(fw4, `${hook}_${zone}`, hook, none(), [], out);
   for (const n of natChains) if (n.table !== fw4) walk(n.table, n.chain, 'dstnat', none(), [], out);
   return { checked: true, items: dedupe(out) };
 }
