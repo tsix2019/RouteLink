@@ -1,5 +1,5 @@
 import type { AuditSnapshot } from '@/api/services/security-audit';
-import { parsePortRange, type Firewall, type FirewallZone, type TrafficRule } from '@/api/services/firewall';
+import { parsePortRange, wanZoneNames, type Firewall, type FirewallZone, type TrafficRule } from '@/api/services/firewall';
 import type { UciSection } from '@/api/uci';
 import { rateEncryption } from '@/features/wifi-tools/security';
 
@@ -63,10 +63,6 @@ function sensitivePorts(destPort: string | undefined): number[] {
   }
   return [...hits];
 }
-
-/** Zones that face the internet: masquerading ones, and the one named wan. */
-export const wanZoneNames = (fw: Firewall) =>
-  new Set(fw.zones.filter((z) => z.masq || z.name === 'wan').map((z) => z.name));
 
 /** Internet-facing zones whose input policy lets everything in to the router. */
 export const openWanZones = (fw: Firewall): FirewallZone[] => {
