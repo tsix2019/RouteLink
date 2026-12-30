@@ -58,6 +58,22 @@ export interface ProxyNodes {
   unavailable?: boolean;
 }
 
+/** A live connection as the proxy core sees it (OpenClash's controller), for the site access check. */
+export interface ProxyConnection {
+  /** The domain the client asked for (sniffed or from DNS). */
+  host: string;
+  sourceIp?: string;
+  destinationIp?: string;
+  network?: string;
+  /** The node first, then the groups that chose it ("HK 01", "Auto", "Proxy"); "DIRECT" / "REJECT" too. */
+  chains: string[];
+  rule?: string;
+  rulePayload?: string;
+  /** bytes */
+  upload: number;
+  download: number;
+}
+
 /** Latency per node id. */
 export type Delays = Record<string, number | null>;
 
@@ -78,6 +94,8 @@ export interface ProxyService {
   /** OpenClash: config files to choose from. */
   listConfigs?(conn: RouterConnection): Promise<string[]>;
   selectConfig?(conn: RouterConnection, name: string): Promise<void>;
+  /** OpenClash: the core's connections to `host` and its subdomains (design D, step 4). */
+  connectionsFor?(conn: RouterConnection, host: string): Promise<ProxyConnection[]>;
 }
 
 export const LOG_LINES = 200;

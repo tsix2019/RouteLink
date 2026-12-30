@@ -14,6 +14,7 @@ import {
   str,
   tailLog,
   type Delays,
+  type ProxyConnection,
   type ProxyGroup,
   type ProxyNodes,
   type ProxyService,
@@ -139,6 +140,35 @@ export function parseProxies(raw: unknown, mode?: string): ProxyGroup[] {
 /** The node a user would call "current": the first selector group's choice (GLOBAL's in global mode). */
 export function currentNode(groups: ProxyGroup[]): string | undefined {
   return (groups.find((g) => g.selectable) ?? groups[0])?.now;
+}
+
+const text = (v: unknown) => (typeof v === 'string' && v ? v : undefined);
+const bytes = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+
+/** `GET /connections`: the connections to `host` or one of its subdomains. */
+export function parseClashConnections(raw: unknown, host: string): ProxyConnection[] {
+  const want = host.toLowerCase();
+  const list = (raw as { connections?: unknown } | null)?.connections;
+  if (!Array.isArray(list)) return [];
+  return list.flatMap((item): ProxyConnection[] => {
+    const c = (item ?? {}) as Record<string, unknown>;
+    const m = (c.metadata ?? {}) as Record<string, unknown>;
+    const name = text(m.host)?.toLowerCase();
+    if (!name || (name !== want && !name.endsWith(`.${want}`))) return [];
+    return [
+      {
+        host: name,
+        sourceIp: text(m.sourceIP),
+        destinationIp: text(m.destinationIP),
+        network: text(m.network),
+        chains: Array.isArray(c.chains) ? c.chains.map(String) : [],
+        rule: text(c.rule),
+        rulePayload: text(c.rulePayload),
+        upload: bytes(c.upload),
+        download: bytes(c.download),
+      },
+    ];
+  });
 }
 
 async function load(conn: RouterConnection) {
@@ -278,6 +308,11 @@ async function selectConfig(conn: RouterConnection, name: string) {
   if (str(s.enable) === '1') await restart(conn);
 }
 
+async function connectionsFor(conn: RouterConnection, host: string): Promise<ProxyConnection[]> {
+  const s = await load(conn);
+  return parseClashConnections(await request(conn, controllerOf(s), 'GET', '/connections'), host);
+}
+
 export const openclash: ProxyService = {
   plugin: 'openclash',
   getStatus,
@@ -291,4 +326,5 @@ export const openclash: ProxyService = {
   testLatency,
   listConfigs,
   selectConfig,
+  connectionsFor,
 };
