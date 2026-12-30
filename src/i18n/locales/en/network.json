@@ -534,5 +534,40 @@
     "consequence": "The router's DNS restarts; name lookups stop for a few seconds.",
     "applied": "Applied",
     "message": "Note: {{code}}"
+  },
+  "ledger": {
+    "title": "Address Allocation",
+    "pool": "DHCP Pool",
+    "usage": "In use",
+    "range": "Range",
+    "used": "Dynamic leases",
+    "usedValue": "{{used}} of {{size}}",
+    "leasetime": "Lease time",
+    "subnet": "Subnet",
+    "staticOnly": "Static assignments only",
+    "issues": "Conflicts and Notes",
+    "noIssues": "No conflicts",
+    "issueCount": "Conflicts: {{count}}",
+    "addresses": "Known Addresses",
+    "noAddresses": "No addresses yet",
+    "noPool": "DHCP is not enabled on this interface",
+    "noNeighbors": "The neighbour table could not be read: addresses used without a lease are not listed.",
+    "footer": "Usage counts the dynamic leases inside the range. Static addresses are the DHCP reservations; an address seen only in the neighbour table has no lease.",
+    "quoted": "“{{name}}”",
+    "and": ", ",
+    "source": {
+      "static": "Static",
+      "lease": "Lease, {{left}} left",
+      "leaseInfinite": "Lease, no expiry",
+      "neighbor": "Neighbour table"
+    },
+    "issue": {
+      "takenLease": "{{ip}} is reserved for “{{name}}”, but {{other}} holds it with a lease",
+      "takenNeighbor": "{{ip}} is reserved for “{{name}}”, but {{other}} is using it",
+      "duplicate": "{{ip}} is reserved for both “{{name}}” and {{other}}",
+      "outside": "{{ip}}, reserved for “{{name}}”, is not in a LAN subnet with DHCP",
+      "reserved": "{{ip}}, reserved for “{{name}}”, is the network, broadcast or router address",
+      "inPool": "{{ip}}, reserved for “{{name}}”, is inside the dynamic range; DHCP won’t give it to anyone else"
+    }
   }
 }

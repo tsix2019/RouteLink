@@ -123,5 +123,10 @@
   },
   "split": {
     "none": "Pick a device to see it here"
+  },
+  "staticConflict": {
+    "title": "Reserve {{ip}} anyway?",
+    "consequence": "Saving it anyway can leave a device without a working address.",
+    "confirm": "Save Anyway"
   }
 }

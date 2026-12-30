@@ -534,5 +534,40 @@
     "consequence": "路由器的 DNS 会重新启动，域名解析中断几秒。",
     "applied": "已应用",
     "message": "提示：{{code}}"
+  },
+  "ledger": {
+    "title": "地址分配",
+    "pool": "DHCP 地址池",
+    "usage": "已用",
+    "range": "范围",
+    "used": "动态租约",
+    "usedValue": "{{used}} / {{size}}",
+    "leasetime": "租期",
+    "subnet": "网段",
+    "staticOnly": "只分配静态地址",
+    "issues": "冲突和提示",
+    "noIssues": "没有冲突",
+    "issueCount": "冲突 {{count}} 个",
+    "addresses": "已知地址",
+    "noAddresses": "还没有地址",
+    "noPool": "这个接口没有开启 DHCP",
+    "noNeighbors": "读不到邻居表：没有租约、直接使用的地址不会列出。",
+    "footer": "使用率只算地址池内的动态租约。静态地址来自 DHCP 静态分配；只在邻居表里出现的地址没有租约。",
+    "quoted": "「{{name}}」",
+    "and": "、",
+    "source": {
+      "static": "静态",
+      "lease": "租约，剩 {{left}}",
+      "leaseInfinite": "租约，不过期",
+      "neighbor": "邻居表"
+    },
+    "issue": {
+      "takenLease": "{{ip}} 已固定给「{{name}}」，但{{other}}正以租约占用",
+      "takenNeighbor": "{{ip}} 已固定给「{{name}}」，但{{other}}正在使用",
+      "duplicate": "{{ip}} 同时固定给了「{{name}}」和{{other}}",
+      "outside": "固定给「{{name}}」的 {{ip}} 不在开启 DHCP 的局域网网段内",
+      "reserved": "固定给「{{name}}」的 {{ip}} 是网络地址、广播地址或路由器自己的地址",
+      "inPool": "固定给「{{name}}」的 {{ip}} 在动态地址池内，DHCP 不会再分给别的设备"
+    }
   }
 }
