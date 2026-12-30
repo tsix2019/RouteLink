@@ -49,8 +49,8 @@ const list = (v: unknown): string[] =>
   (Array.isArray(v) ? v : typeof v === 'string' ? [v] : []).flatMap((x) => String(x).split(/\s+/)).filter(Boolean);
 const maskOf = (prefix: number) => intToIp(prefix === 0 ? 0 : (0xffffffff << (32 - prefix)) >>> 0);
 
-/** First IPv4 address of an interface section, whichever way it is written. */
-function address(s: UciSection): { ipaddr: string; prefix: number; style: LanConfig['style'] } | undefined {
+/** First IPv4 address of a uci interface section, whichever way it is written (ipaddr + netmask or CIDR). */
+export function sectionIpv4(s: UciSection): { ipaddr: string; prefix: number; style: LanConfig['style'] } | undefined {
   const first = list(s.ipaddr)[0];
   if (!first) return undefined;
   const style: LanConfig['style'] = Array.isArray(s.ipaddr) ? 'cidr-list' : first.includes('/') ? 'cidr' : 'netmask';
@@ -73,7 +73,7 @@ export function parseLanWan(
 ): { lan?: LanConfig; wan?: WanConfig } {
   const out: { lan?: LanConfig; wan?: WanConfig } = {};
   const lanSection = network.lan;
-  const lanAddress = lanSection ? address(lanSection) : undefined;
+  const lanAddress = lanSection ? sectionIpv4(lanSection) : undefined;
   if (lanAddress) {
     out.lan = { ...lanAddress };
     const pool = Object.values(dhcp).find((s) => s['.type'] === 'dhcp' && s.interface === 'lan');
@@ -99,7 +99,7 @@ export function parseLanWan(
       const value = text(w[key]);
       if (value) wan[key] = value;
     }
-    const a = address(w);
+    const a = sectionIpv4(w);
     if (a) {
       wan.ipaddr = a.ipaddr;
       wan.netmask = maskOf(a.prefix);
