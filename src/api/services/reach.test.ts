@@ -1,6 +1,7 @@
 import { FixtureConnection } from '../../../test/fixture-connection';
 import type { DnsRecord } from './agent-control';
 import type { LimitRule } from './agent-rules';
+import type { MacFilter } from './macfilter';
 import type { ProxyGroup } from './proxy';
 import {
   clockOf,
@@ -8,6 +9,7 @@ import {
   isFakeIp,
   leafNode,
   limitActive,
+  macFilteredOf,
   matchesHost,
   normalizeReachHost,
   targetsOf,
@@ -121,5 +123,42 @@ describe('collectReach', () => {
       collectReach(conn, { mac: 'AA:BB:CC:00:00:01', host: 'not a host', agent: null, proxies: [] }),
     ).rejects.toThrow('target-invalid');
     expect(conn.calls).toHaveLength(0);
+  });
+});
+
+describe('macFilteredOf', () => {
+  const MAC = '02:00:00:00:00:01';
+  const OTHER = '02:00:00:00:00:02';
+  const f = (ssid: string, mode: MacFilter['mode'], macs: string[]): MacFilter => ({
+    section: ssid,
+    ssid,
+    radio: 'radio0',
+    mode,
+    macs,
+  });
+
+  it('ignores an allow list on another SSID than the device’s', () => {
+    expect(macFilteredOf([f('main', 'disable', []), f('guest', 'allow', [OTHER])], MAC, 'main')).toEqual([]);
+    expect(macFilteredOf([f('main', 'disable', []), f('guest', 'allow', [OTHER])], MAC, 'guest')).toEqual(['guest']);
+  });
+
+  it('with an unknown SSID lists the allow lists only when no SSID lets the device in', () => {
+    const one = [f('main', 'disable', []), f('guest', 'allow', [OTHER])];
+    expect(macFilteredOf(one, MAC, undefined)).toEqual([]);
+    const both = [f('main', 'allow', [OTHER]), f('guest', 'allow', [OTHER])];
+    expect(macFilteredOf(both, MAC, undefined)).toEqual(['main', 'guest']);
+    expect(macFilteredOf([f('main', 'deny', [MAC]), f('guest', 'allow', [OTHER])], MAC, undefined)).toEqual([
+      'main',
+      'guest',
+    ]);
+  });
+
+  it('always lists a deny entry, whichever SSID the device is on', () => {
+    expect(macFilteredOf([f('main', 'disable', []), f('guest', 'deny', [MAC])], MAC, 'main')).toEqual(['guest']);
+    expect(macFilteredOf([f('main', 'allow', [MAC]), f('guest', 'deny', [MAC])], MAC, undefined)).toEqual(['guest']);
+  });
+
+  it('lists nothing without access points', () => {
+    expect(macFilteredOf([], MAC, undefined)).toEqual([]);
   });
 });

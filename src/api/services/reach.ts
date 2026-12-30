@@ -12,7 +12,7 @@ import { getRules, WEEKDAYS, type LimitRule } from './agent-rules';
 import { getClients, type Client } from './clients';
 import { getConnections, getDeviceConntrack, type RawConntrack } from './conntrack';
 import { httpProbe, runTool, type HttpProbe } from './diag';
-import { parseMacFilters } from './macfilter';
+import { parseMacFilters, type MacFilter } from './macfilter';
 import { getInterfaces, pickWan } from './network';
 import { activePeriod, parseSchedules } from './parental';
 import { PROXY_SERVICES, type ProxyConnection, type ProxyGroup, type ProxyPlugin } from './proxy';
@@ -187,6 +187,17 @@ export interface ReachFacts {
 const macOf = (mac: string) => normalizeMac(mac) ?? mac.toUpperCase();
 const NO_CONFIG: Record<string, UciSection> = {};
 
+/**
+ * SSIDs whose MAC filter keeps the device out. A deny entry always counts; an allow list only for the SSID
+ * the device is on, or, when that is unknown (an offline device), when every access point blocks it.
+ */
+export function macFilteredOf(filters: MacFilter[], mac: string, ssid: string | undefined): string[] {
+  const denied = (f: MacFilter) => f.mode === 'deny' && f.macs.includes(mac);
+  const excluded = (f: MacFilter) => f.mode === 'allow' && !f.macs.includes(mac);
+  const noWay = !ssid && filters.length > 0 && filters.every((f) => denied(f) || excluded(f));
+  return filters.filter((f) => denied(f) || (excluded(f) && (ssid ? f.ssid === ssid : noWay))).map((f) => f.ssid);
+}
+
 async function deviceFacts(conn: RouterConnection, client: Client, agent: AgentInfo | null): Promise<ReachDeviceFacts> {
   const on = (module: string) => !!agent?.modules.includes(module);
   const [wireless, firewall, clock, quotas, limits] = await Promise.all([
@@ -206,14 +217,12 @@ async function deviceFacts(conn: RouterConnection, client: Client, agent: AgentI
   const mac = macOf(client.mac);
   const schedule = parseSchedules(firewall).get(mac);
   const period = schedule?.enabled && clock ? activePeriod(schedule.periods, clock.weekday, clock.minute) : null;
-  const quota = quotas.find((q) => q.mac === mac);
-  const limit = limits.find((l) => l.mac === mac && limitActive(l, clock));
+  const quota = quotas.find((q) => macOf(q.mac) === mac);
+  const limit = limits.find((l) => macOf(l.mac) === mac && limitActive(l, clock));
   return {
     online: client.online,
     paused: client.isBlocked,
-    macFiltered: parseMacFilters(wireless)
-      .filter((f) => (f.mode === 'deny' ? f.macs.includes(mac) : f.mode === 'allow' && !f.macs.includes(mac)))
-      .map((f) => f.ssid),
+    macFiltered: macFilteredOf(parseMacFilters(wireless), mac, client.wifi?.ssid),
     parental: period ? { from: period.from, to: period.to } : null,
     ...(quota ? { quota: { state: quota.state, action: quota.action, pct: quota.pct } } : {}),
     ...(limit ? { limit: { download: limit.download, upload: limit.upload } } : {}),
@@ -326,13 +335,16 @@ export async function collectReach(conn: RouterConnection, input: ReachInput): P
   const client = clients.find((c) => macOf(c.mac) === mac);
   if (!client) throw new ActionError('device-unknown');
   const nowSec = Math.floor((input.now ?? Date.now)() / 1000);
-  const [device, dns, proxies, egress] = await Promise.all([
+  // The connections only wait for DNS, so they run alongside the slow proxy and egress probes.
+  const [device, { dns, connections }, proxies, egress] = await Promise.all([
     deviceFacts(conn, client, input.agent),
-    dnsFacts(conn, mac, host, input.agent, nowSec),
+    dnsFacts(conn, mac, host, input.agent, nowSec).then(async (d) => ({
+      dns: d,
+      connections: await connectionFacts(conn, client.ipv4, targetsOf(d)),
+    })),
     proxyFacts(conn, host, input.proxies),
     egressFacts(conn, host),
   ]);
-  const connections = await connectionFacts(conn, client.ipv4, targetsOf(dns));
   const names: Record<string, string> = {};
   for (const r of dns.others) names[r.mac] = clients.find((c) => macOf(c.mac) === r.mac)?.name ?? r.mac;
   return {
