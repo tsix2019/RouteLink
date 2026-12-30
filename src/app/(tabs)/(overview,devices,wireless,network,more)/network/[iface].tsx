@@ -5,19 +5,20 @@ import { StyleSheet, View } from 'react-native';
 import { reconnectInterface } from '@/api/services/network';
 import { useActiveRouter } from '@/features/routers/ActiveRouterProvider';
 import { hostOf } from '@/features/routers/login';
-import { useDeviceCounters, useInterfaces, useRouterMutation } from '@/hooks/router-queries';
+import { useDeviceCounters, useDhcpLedger, useInterfaces, useRouterMutation } from '@/hooks/router-queries';
 import { useLang, useT } from '@/i18n';
 import { describeError } from '@/ui/errorText';
 import { ErrorState, Skeleton } from '@/ui/Feedback';
 import { GlassButton } from '@/ui/GlassButton';
 import { GlassCard } from '@/ui/GlassCard';
 import { InfoGrid } from '@/ui/InfoGrid';
+import { ListRow, ListSection } from '@/ui/ListSection';
 import { RiskConfirm } from '@/ui/RiskConfirm';
 import { HeaderButton, Screen } from '@/ui/Screen';
 import { StatusDot } from '@/ui/Status';
 import { spacing } from '@/ui/theme/tokens';
 import { useToast } from '@/ui/Toast';
-import { formatBytes, formatDuration, formatLinkSpeed, protoLabel } from '@/utils/format';
+import { formatBytes, formatDuration, formatLinkSpeed, formatPercent, protoLabel } from '@/utils/format';
 
 /** One interface in full, with a reconnect (ifdown + ifup) at the bottom. */
 export default function InterfaceScreen() {
@@ -33,6 +34,8 @@ export default function InterfaceScreen() {
   const reconnect = useRouterMutation((conn, name: string) => reconnectInterface(conn, name), [['interfaces']]);
 
   const i = interfaces.data?.find((x) => x.name === iface);
+  // Only an interface with a static address can serve DHCP; the ledger is read for those alone.
+  const ledger = useDhcpLedger(i?.proto === 'static');
   const title = (iface ?? '').toUpperCase();
   if (!i) {
     return (
@@ -54,6 +57,10 @@ export default function InterfaceScreen() {
   const servesApp = !!router && !router.isDemo && i.ipv4.some((a) => a.address === hostOf(router.baseUrl));
 
   const editable = i.name === 'lan' || i.name === 'wan';
+  const pool = ledger.data?.pools.find((p) => p.iface === i.name);
+  const conflicts = pool
+    ? [...pool.issues, ...(ledger.data?.unplaced ?? [])].filter((x) => x.level === 'danger').length
+    : 0;
 
   return (
     <>
@@ -110,6 +117,19 @@ export default function InterfaceScreen() {
             ]}
           />
         </GlassCard>
+        {pool ? (
+          <ListSection>
+            <ListRow
+              icon="pin"
+              title={t('network:ledger.title')}
+              subtitle={conflicts ? t('network:ledger.issueCount', { count: conflicts }) : undefined}
+              value={pool.usage === undefined ? undefined : formatPercent(pool.usage)}
+              chevron
+              onPress={() => nav.push(`/network/ledger/${i.name}`)}
+              testID="iface-ledger"
+            />
+          </ListSection>
+        ) : null}
         {c ? (
           <GlassCard title={t('network:detail.trafficTitle')} icon="bolt">
             <InfoGrid
