@@ -35,29 +35,37 @@ export function findPhone(clients: readonly Client[], phoneIp: string | null | u
   return clients.find((c) => c.ipv4 === phoneIp);
 }
 
-/** Online clients with fresh Wi-Fi details (clients of an AP that does not answer have none). */
+/**
+ * Online clients with fresh Wi-Fi details (clients of an AP that does not answer have none) and a signal
+ * reading: a client whose driver reports no signal has nothing to grade.
+ */
 export function signalRows(clients: readonly Client[], phoneIp?: string | null): SignalRow[] {
   const phone = findPhone(clients, phoneIp);
-  return clients
-    .filter((c): c is Client & { wifi: NonNullable<Client['wifi']> } => c.online && !!c.wifi)
-    .map((c) => ({
-      mac: c.mac,
-      name: c.name,
-      client: c,
-      signal: c.wifi.signal,
-      noise: c.wifi.noise,
-      snr: snrOf(c.wifi.signal, c.wifi.noise),
-      grade: gradeSignal(c.wifi.signal, c.wifi.noise),
-      bars: signalBars(c.wifi.signal),
-      rxRate: c.wifi.rxRate,
-      txRate: c.wifi.txRate,
-      band: c.wifi.band,
-      ssid: c.wifi.ssid,
-      apId: c.ap?.routerId,
-      apName: c.ap?.name,
-      connectedSec: c.wifi.connectedSec,
-      isPhone: c.mac === phone?.mac,
-    }));
+  return clients.flatMap((c) => {
+    const wifi = c.wifi;
+    const signal = wifi?.signal;
+    if (!c.online || !wifi || signal === undefined) return [];
+    return [
+      {
+        mac: c.mac,
+        name: c.name,
+        client: c,
+        signal,
+        noise: wifi.noise,
+        snr: snrOf(signal, wifi.noise),
+        grade: gradeSignal(signal, wifi.noise),
+        bars: signalBars(signal),
+        rxRate: wifi.rxRate,
+        txRate: wifi.txRate,
+        band: wifi.band,
+        ssid: wifi.ssid,
+        apId: c.ap?.routerId,
+        apName: c.ap?.name,
+        connectedSec: wifi.connectedSec,
+        isPhone: c.mac === phone?.mac,
+      },
+    ];
+  });
 }
 
 const byName = (a: SignalRow, b: SignalRow) => a.name.localeCompare(b.name) || a.mac.localeCompare(b.mac);

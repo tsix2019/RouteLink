@@ -44,7 +44,7 @@ describe('background check', () => {
 
   it('leaves new devices to the plugin when one of its push channels sends them', async () => {
     const add = useRouters.getState().add;
-    const home = await add({ name: 'Lab', baseUrl: 'http://192.168.9.1', username: 'root', savePassword: true }, 'pw');
+    const home = await add({ name: 'Lab', baseUrl: 'http://10.0.9.1', username: 'root', savePassword: true }, 'pw');
     useSettings.getState().set({ notifyRouters: [home.id], language: 'en' });
     const notify = jest.fn(async (_title: string, _body: string) => undefined);
     const demo = new DemoConnection(2026, () => 1_800_000_000_000, 0);
@@ -94,7 +94,7 @@ describe('background check', () => {
 
     it('come from the background check on a router without the plugin', async () => {
       const add = useRouters.getState().add;
-      const r = await add({ name: 'Flat', baseUrl: 'http://192.168.20.1', username: 'root', savePassword: true }, 'pw');
+      const r = await add({ name: 'Flat', baseUrl: 'http://10.0.20.1', username: 'root', savePassword: true }, 'pw');
       // Not watched for outages: the router gets a round only for its devices.
       useSettings.getState().set({ notifyRouters: [], language: 'en' });
       useLocalPresence.getState().setAlert(r.id, MAC.toLowerCase(), both);
@@ -117,7 +117,7 @@ describe('background check', () => {
 
     it('are left to the plugin when one of its channels sends them', async () => {
       const add = useRouters.getState().add;
-      const r = await add({ name: 'Villa', baseUrl: 'http://192.168.30.1', username: 'root', savePassword: true }, 'pw');
+      const r = await add({ name: 'Villa', baseUrl: 'http://10.0.30.1', username: 'root', savePassword: true }, 'pw');
       useSettings.getState().set({ notifyRouters: [r.id], language: 'en' });
       const { demo, notify, home, round } = setup('Villa');
       demo.state.uci.routelink.cfg_ming = {

@@ -23,7 +23,7 @@ describe.each(VERSIONS)('OpenWrt %s', (version) => {
   it('reads the system', async () => {
     const s = await getSystem(conn());
     expect(s.version).toBe(version);
-    expect(s.memory.total).toBeGreaterThan(0);
+    expect(s.memory?.total).toBeGreaterThan(0);
     expect(s.cpuCores).toBeGreaterThanOrEqual(1);
   });
 

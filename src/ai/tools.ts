@@ -6,7 +6,7 @@ import { forwardConflicts, getFirewall, portForwardChanges, validatePortForward 
 import { systemLog } from '@/api/services/logs';
 import { getInterfaces } from '@/api/services/network';
 import { isCritical, listServices, serviceAction } from '@/api/services/services';
-import { getSystem, reboot } from '@/api/services/system';
+import { getSystem, memoryShare, reboot } from '@/api/services/system';
 import { getRadios, networkChanges, radioChanges, validateNetwork } from '@/api/services/wireless';
 import { stageAndApply, type ApplyOptions, type ApplyOutcome } from '@/api/uci';
 
@@ -106,14 +106,14 @@ export const TOOLS: Tool[] = [
         getClients(ctx.conn),
       ]);
       const wan = interfaces.find((i) => i.hasDefaultRoute) ?? interfaces.find((i) => i.name === 'wan');
-      const m = system.memory;
+      const memory = memoryShare(system);
       return {
         model: system.model,
         firmware: system.firmware,
         hostname: nameOut(system.hostname, ctx.privacy),
         uptime_hours: Math.round(system.uptimeSec / 360) / 10,
         load_1_5_15: system.load,
-        memory_used_percent: m.total ? Math.round(((m.total - m.available) / m.total) * 100) : undefined,
+        memory_used_percent: memory === undefined ? undefined : Math.round(memory * 100),
         internet: wan
           ? { interface: wan.name, protocol: wan.proto, up: wan.up, address: ipOut(wan.ipv4[0]?.address, ctx.privacy) }
           : { up: false },

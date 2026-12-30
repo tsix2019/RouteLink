@@ -86,7 +86,8 @@ export function usePollWhileFocused(refetch: (o: { cancelRefetch: boolean }) => 
 
 /** One station right now, from the plugin or from iwinfo. */
 export interface StationNow {
-  signal: number;
+  /** dBm; unset when the driver reports none. */
+  signal?: number;
   noise?: number;
   /** kbit/s */
   rxRate?: number;
@@ -181,7 +182,12 @@ export function useLiveStation(routerId: string | undefined, mac: string, plugin
     async (conn): Promise<LiveStation> => {
       const r = await sampleStation(conn, mac, plugin);
       const sample: LiveSample = r.station
-        ? { t: r.now, signal: r.station.signal, txRate: r.station.txRate ?? null, rxRate: r.station.rxRate ?? null }
+        ? {
+            t: r.now,
+            signal: r.station.signal ?? null,
+            txRate: r.station.txRate ?? null,
+            rxRate: r.station.rxRate ?? null,
+          }
         : { t: r.now, signal: null, txRate: null, rxRate: null };
       const samples = appendSample(buffers.get(key) ?? [], sample, r.now);
       buffers.set(key, samples);

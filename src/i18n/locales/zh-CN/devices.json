@@ -123,5 +123,10 @@
   },
   "split": {
     "none": "选择一台设备在这里查看"
+  },
+  "staticConflict": {
+    "title": "仍然把 {{ip}} 固定下来？",
+    "consequence": "仍然保存，可能有设备拿不到能用的地址。",
+    "confirm": "仍然保存"
   }
 }

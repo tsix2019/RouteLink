@@ -44,9 +44,10 @@ export function cpuUsage(prev: CpuTimes, next: CpuTimes): number | null {
 }
 
 export interface ResourceReading {
-  /** Already divided by 65536. */
-  load: [number, number, number];
-  memory: { used: number; total: number };
+  /** Already divided by 65536; unset when the router did not report it. */
+  load?: [number, number, number];
+  /** Bytes; unset when the router did not report it. */
+  memory?: { used: number; total: number };
   /** null: /proc/stat was not read (not asked for, or denied by the ACL). */
   stat: ProcStat | null;
   /** The router refused /proc/stat; callers stop asking. */
@@ -68,7 +69,7 @@ export async function readResources(conn: RouterConnection, withStat = true): Pr
   const parsed = stat?.ok ? parseProcStat((stat.data as { data?: string }).data ?? '') : null;
   return {
     load: s.load,
-    memory: { used: s.memory.used, total: s.memory.total },
+    memory: s.memory && { used: s.memory.used, total: s.memory.total },
     stat: parsed,
     statDenied: withStat && !parsed,
   };
@@ -81,11 +82,11 @@ export interface ResourcePoint {
   cpu: number | null;
   /** Per-core busy shares, same order as cpu0, cpu1, ... */
   cores: (number | null)[];
-  /** Memory used share 0..1. */
-  memory: number;
-  memUsed: number;
-  memTotal: number;
-  load: [number, number, number];
+  /** Memory used share 0..1; null when the router did not report memory. */
+  memory: number | null;
+  memUsed?: number;
+  memTotal?: number;
+  load?: [number, number, number];
 }
 
 /**
@@ -126,9 +127,9 @@ export class ResourceTracker {
       t,
       cpu,
       cores,
-      memory: r.memory.total ? Math.min(1, r.memory.used / r.memory.total) : 0,
-      memUsed: r.memory.used,
-      memTotal: r.memory.total,
+      memory: r.memory ? Math.min(1, r.memory.used / r.memory.total) : null,
+      memUsed: r.memory?.used,
+      memTotal: r.memory?.total,
       load: r.load,
     };
     this.points.push(point);

@@ -10,7 +10,8 @@ export interface ApStation {
   ifname: string;
   ssid: string;
   band: Band;
-  signal: number;
+  /** dBm; unset when the driver reports none. */
+  signal?: number;
   inactiveMs: number;
   connectedSec?: number;
   /** kbit/s */

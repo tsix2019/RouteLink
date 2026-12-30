@@ -165,7 +165,7 @@ describe('parsePrefix / prefixContains', () => {
 
   it('tests membership within one family', () => {
     expect(prefixContains('192.168.1.0/24', '192.168.1.77')).toBe(true);
-    expect(prefixContains('192.168.1.0/24', '192.168.2.1')).toBe(false);
+    expect(prefixContains('192.168.1.0/24', '192.168.10.1')).toBe(false);
     expect(prefixContains('203.0.113.45/32', '203.0.113.45')).toBe(true);
     expect(prefixContains('fd00:8::/64', 'fd00:8::1234')).toBe(true);
     expect(prefixContains('fd00:8::/64', 'fd00:9::1')).toBe(false);

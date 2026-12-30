@@ -2,12 +2,11 @@ import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { ActionError } from '@/api/services/action-error';
-import { staticIpChanges } from '@/api/services/client-actions';
 import type { Client } from '@/api/services/clients';
 import { deviceIcon } from '@/features/devices/deviceIcon';
 import { useOpenPage } from '@/features/navigation/tabs';
 import { PresenceAlertSection } from '@/features/presence/PresenceAlertSection';
+import { StaticIpPrompt } from '@/features/devices/StaticIpPrompt';
 import { useDeviceActions } from '@/features/devices/useDeviceActions';
 import { DeviceTrafficEntry } from '@/features/traffic/DeviceTrafficEntry';
 import { getParental } from '@/api/services/parental';
@@ -15,7 +14,6 @@ import { useRouterQuery } from '@/hooks/router-queries';
 import { useLang, useT } from '@/i18n';
 import { useSettings } from '@/state/settings';
 import { AppText } from '@/ui/AppText';
-import { describeError } from '@/ui/errorText';
 import { EmptyState } from '@/ui/Feedback';
 import { GlassCard } from '@/ui/GlassCard';
 import { Icon } from '@/ui/Icon';
@@ -96,7 +94,7 @@ export function DeviceContent({ client, clients }: { client: Client; clients: Cl
             <AppText variant="subhead" tone="secondary">
               {`${client.online ? t('online') : t('offline')} · ${linkText}`}
             </AppText>
-            {wifi && client.online ? <SignalBars dbm={wifi.signal} size={14} /> : null}
+            {wifi?.signal !== undefined && client.online ? <SignalBars dbm={wifi.signal} size={14} /> : null}
             {client.isStatic ? <Badge label={t('devices:badge.static')} tone="accent" /> : null}
             {client.isBlocked ? <Badge label={t('devices:badge.blocked')} tone="danger" /> : null}
           </View>
@@ -121,7 +119,7 @@ export function DeviceContent({ client, clients }: { client: Client; clients: Cl
             { label: t('devices:detail.staticIp'), value: client.staticIp },
             {
               label: t('devices:detail.signal'),
-              value: wifi && client.online ? `${wifi.signal} dBm` : undefined,
+              value: wifi?.signal !== undefined && client.online ? `${wifi.signal} dBm` : undefined,
             },
             {
               label: t('devices:detail.rates'),
@@ -157,7 +155,7 @@ export function DeviceContent({ client, clients }: { client: Client; clients: Cl
             icon="antenna"
             title={t('devices:detail.signalRow')}
             subtitle={ap ? `${ap.name} · ${wifi.band}` : undefined}
-            value={client.online ? `${wifi.signal} dBm` : undefined}
+            value={client.online && wifi.signal !== undefined ? `${wifi.signal} dBm` : undefined}
             chevron
             onPress={() => openPage(signalHref)}
             testID="device-signal"
@@ -278,29 +276,14 @@ export function DeviceContent({ client, clients }: { client: Client; clients: Cl
           actions.rename(client, name);
         }}
       />
-      <PromptSheet
+      <StaticIpPrompt
         visible={dialog === 'static'}
-        title={client.isStatic ? t('devices:actions.staticIpEdit') : t('devices:actions.staticIp')}
-        initialValue={client.staticIp ?? client.ipv4 ?? ''}
-        placeholder="192.168.1.100"
-        hint={`${t('devices:confirm.staticConsequence')} ${t('devices:confirm.applyConsequence')}`}
-        confirmLabel={t('save')}
-        inputProps={{
-          keyboardType: 'numbers-and-punctuation',
-          monospace: true,
-        }}
-        validate={(ip) => {
-          try {
-            staticIpChanges(client, ip, clients);
-            return undefined;
-          } catch (e) {
-            return e instanceof ActionError ? describeError(t, e).title : String(e);
-          }
-        }}
+        client={client}
+        clients={clients}
         onCancel={close}
-        onSubmit={(ip) => {
+        onSave={(ip) => {
           close();
-          actions.reserve(client, ip.trim(), clients);
+          actions.reserve(client, ip, clients);
         }}
       />
       <RiskConfirm

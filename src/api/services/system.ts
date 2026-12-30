@@ -16,11 +16,11 @@ export interface SystemSnapshot {
   uptimeSec: number;
   /** Router clock, epoch seconds. */
   localTime: number;
-  /** Already divided by 65536. */
-  load: [number, number, number];
+  /** Already divided by 65536; unset when `system info` has no load. */
+  load?: [number, number, number];
   cpuCores: number | null;
-  /** Bytes. */
-  memory: { total: number; available: number; used: number; buffered: number; cached: number };
+  /** Bytes; unset when `system info` has no total or no available/free memory. */
+  memory?: { total: number; available: number; used: number; buffered: number; cached: number };
   /** Bytes (ubus reports KiB). */
   storage: { root?: { total: number; used: number }; tmp?: { total: number; used: number } };
 }
@@ -49,12 +49,32 @@ function storage(s?: { total?: number; used?: number }) {
   return s?.total ? { total: s.total * 1024, used: (s.used ?? 0) * 1024 } : undefined;
 }
 
+const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+
+/** The 1/5/15-minute load, or undefined when the router left it out (never a made-up 0). */
+function loadOf(load?: number[]): [number, number, number] | undefined {
+  const three = Array.isArray(load) ? load.slice(0, 3) : [];
+  return three.length === 3 && three.every(finite)
+    ? (three.map((l) => l / 65536) as [number, number, number])
+    : undefined;
+}
+
+/** Memory in bytes, or undefined without a total and an available (or free) figure. */
+function memoryOf(mem: Info['memory']): SystemSnapshot['memory'] {
+  const total = mem?.total;
+  const available = mem?.available ?? mem?.free;
+  if (!finite(total) || total <= 0 || !finite(available)) return undefined;
+  return {
+    total,
+    available,
+    used: Math.max(0, total - available),
+    buffered: mem?.buffered ?? 0,
+    cached: mem?.cached ?? 0,
+  };
+}
+
 export function parseSystem(board: Board, info: Info, cpuEntries?: { name: string; type: string }[]): SystemSnapshot {
   const release = board.release ?? {};
-  const mem = info.memory ?? {};
-  const total = mem.total ?? 0;
-  const available = mem.available ?? mem.free ?? 0;
-  const load = (info.load ?? [0, 0, 0]).slice(0, 3).map((l) => l / 65536) as [number, number, number];
   const cores = cpuEntries?.filter((e) => e.type === 'directory' && /^cpu\d+$/.test(e.name)).length;
   return {
     hostname: board.hostname ?? '',
@@ -67,15 +87,9 @@ export function parseSystem(board: Board, info: Info, cpuEntries?: { name: strin
     target: release.target ?? '',
     uptimeSec: info.uptime ?? 0,
     localTime: info.localtime ?? 0,
-    load,
+    load: loadOf(info.load),
     cpuCores: cores ? cores : null,
-    memory: {
-      total,
-      available,
-      used: Math.max(0, total - available),
-      buffered: mem.buffered ?? 0,
-      cached: mem.cached ?? 0,
-    },
+    memory: memoryOf(info.memory),
     storage: { root: storage(info.root), tmp: storage(info.tmp) },
   };
 }
@@ -96,9 +110,13 @@ export async function getSystem(conn: RouterConnection): Promise<SystemSnapshot>
   );
 }
 
-/** 1-minute load relative to the core count, 0..1 (null when the core count is unknown). */
+/** 1-minute load relative to the core count, 0..1 (null when the core count or the load is unknown). */
 export const loadRatio = (s: SystemSnapshot): number | null =>
-  s.cpuCores ? Math.min(1, s.load[0] / s.cpuCores) : null;
+  s.cpuCores && s.load ? Math.min(1, s.load[0] / s.cpuCores) : null;
+
+/** Used memory share 0..1; undefined when the router did not report memory. */
+export const memoryShare = (s: SystemSnapshot): number | undefined =>
+  s.memory ? Math.min(1, s.memory.used / s.memory.total) : undefined;
 
 /** Only ImmortalWrt ships `luci getTempInfo`; returns °C or null. */
 export async function getTemperature(conn: RouterConnection): Promise<number | null> {

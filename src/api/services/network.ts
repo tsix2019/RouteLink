@@ -73,13 +73,16 @@ export const pickWan = (ifs: NetInterface[]): NetInterface | undefined =>
   ifs.find((i) => i.name === 'wan') ?? ifs.find((i) => i.hasDefaultRoute);
 
 export interface DeviceCounters {
-  rx: number;
-  tx: number;
+  /** Bytes since the device came up; unset when the router reports no statistics for it. */
+  rx?: number;
+  tx?: number;
   up: boolean;
   mac?: string;
   speedMbps?: number;
   duplex?: 'full' | 'half';
 }
+
+const bytes = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
 
 export async function getDeviceCounters(conn: RouterConnection): Promise<Record<string, DeviceCounters>> {
   const raw = await conn.call<
@@ -91,8 +94,8 @@ export async function getDeviceCounters(conn: RouterConnection): Promise<Record<
   const out: Record<string, DeviceCounters> = {};
   for (const [name, d] of Object.entries(raw)) {
     out[name] = {
-      rx: d.stats?.rx_bytes ?? 0,
-      tx: d.stats?.tx_bytes ?? 0,
+      rx: bytes(d.stats?.rx_bytes),
+      tx: bytes(d.stats?.tx_bytes),
       up: d.up ?? false,
       mac: d.mac,
       speedMbps: d.link?.speed && d.link.speed > 0 ? d.link.speed : undefined,

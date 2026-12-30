@@ -6,6 +6,7 @@ import {
   getClients,
   mergeClients,
   parseNeighbors,
+  parseStations,
   parseWifiIfaces,
   type ClientInputs,
 } from './clients';
@@ -154,6 +155,17 @@ describe('mergeClients', () => {
 });
 
 describe('parsers', () => {
+  it('leaves the signal unset when iwinfo has none (0 dBm or missing)', () => {
+    const stations = parseStations({
+      results: [
+        { mac: 'AA:00:00:00:00:01', signal: 0, inactive: 10 },
+        { mac: 'AA:00:00:00:00:02', inactive: 10 },
+        { mac: 'AA:00:00:00:00:03', signal: -61, inactive: 10 },
+      ],
+    });
+    expect(stations.map((s) => s.signal)).toEqual([undefined, undefined, -61]);
+  });
+
   it('parses busybox ip neigh output', () => {
     expect(
       parseNeighbors(

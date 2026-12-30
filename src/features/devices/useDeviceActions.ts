@@ -21,7 +21,8 @@ import { useT } from '@/i18n';
 import { describeError } from '@/ui/errorText';
 import { useToast } from '@/ui/Toast';
 
-const CLIENTS = [['clients']] as const;
+/** A device action changes the device list and, through dhcp host sections, the DHCP ledger. */
+const CLIENTS = [['clients'], ['dhcp-ledger']] as const;
 
 /** Device actions with result toasts; every uci change goes through safe apply. */
 export function useDeviceActions() {

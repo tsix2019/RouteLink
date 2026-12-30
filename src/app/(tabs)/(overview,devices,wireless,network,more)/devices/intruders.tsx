@@ -391,7 +391,7 @@ function IntruderListRow({ row, picked, onPress }: { row: IntruderRow; picked?: 
       ? [
           c.ap?.name ?? c.wifi?.ssid,
           c.wifi?.band || c.ap?.band ? bandLabel(t, c.wifi?.band ?? c.ap?.band) : null,
-          c.wifi ? `${c.wifi.signal} dBm` : t('wifitools:intruders.signalUnknown'),
+          c.wifi?.signal !== undefined ? `${c.wifi.signal} dBm` : t('wifitools:intruders.signalUnknown'),
           c.wifi?.connectedSec
             ? t('wifitools:intruders.connectedFor', { duration: formatDuration(c.wifi.connectedSec, lang) })
             : null,
