@@ -82,9 +82,15 @@ it('a failed read hides the device section and says so on the card', async () =>
     await render(wrap(<RecentActivityCard />));
     expect(await screen.findByText("Couldn't load recent activity", {}, { timeout: 30_000 })).toBeTruthy();
     await render(wrap(<DeviceTimelineSection mac="AA:BB:CC:00:00:01" />));
-    await waitFor(() => expect(spy).toHaveBeenCalled());
-    expect(screen.queryByText('Loading…')).toBeNull();
-    expect(screen.queryByTestId('device-timeline')).toBeNull();
+    // The section is mounted (and loading) once its read for this device has started...
+    await waitFor(() =>
+      expect(spy).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ mac: 'AA:BB:CC:00:00:01' })),
+    );
+    // ...and disappears once the rejected read has settled into the error state.
+    await waitFor(() => {
+      expect(screen.queryByTestId('device-timeline')).toBeNull();
+      expect(screen.queryByText('Loading…')).toBeNull();
+    });
   } finally {
     spy.mockRestore();
   }
