@@ -13,6 +13,7 @@ import { ConnectionBanner } from '@/features/routers/ConnectionBanner';
 import { RouterSwitcherCapsule } from '@/features/routers/RouterSwitcherCapsule';
 import { useRebootConfirm } from '@/features/routers/useRebootConfirm';
 import { TabletopLayout } from '@/features/overview/TabletopLayout';
+import { RecentActivityCard } from '@/features/timeline/RecentActivityCard';
 import { TodayTrafficCard } from '@/features/traffic/TodayTrafficCard';
 import {
   useCapabilities,
@@ -174,6 +175,7 @@ export default function Overview() {
               <Columns minWidth={300}>
                 {status}
                 <TodayTrafficCard />
+                <RecentActivityCard />
                 {actions}
               </Columns>
             </>
@@ -205,6 +207,7 @@ export default function Overview() {
         {status[0]}
         {status[1]}
         <NetworkCheckCard />
+        <RecentActivityCard />
         {status[2]}
         <SystemCard system={system.data} />
         {actions}
