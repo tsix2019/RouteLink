@@ -8,10 +8,11 @@ import {
   channelChanges,
   channelEdited,
   deleteRule,
-  NOTIFY_EVENTS,
+  notifyEventsFor,
   NOTIFY_TYPES,
   validateChannel,
   type NotifyChannel,
+  type NotifyEvent,
   type NotifyType,
 } from '@/api/services/agent-rules';
 import { AgentGate } from '@/features/agent/AgentGate';
@@ -56,9 +57,12 @@ export default function ChannelScreen() {
   return (
     <Screen title={isNew ? t('control:notify.new') : channel?.name || t('control:notify.title')}>
       <AgentGate>
-        {() =>
+        {(info) =>
           rules.data && (isNew || channel) ? (
-            <ChannelForm channel={channel ?? { ...BLANK, url: DEFAULT_URL.bark ?? '' }} />
+            <ChannelForm
+              channel={channel ?? { ...BLANK, url: DEFAULT_URL.bark ?? '' }}
+              events={notifyEventsFor(info.capabilities)}
+            />
           ) : (
             <Skeleton height={240} radius={22} />
           )
@@ -68,7 +72,7 @@ export default function ChannelScreen() {
   );
 }
 
-function ChannelForm({ channel }: { channel: NotifyChannel }) {
+function ChannelForm({ channel, events }: { channel: NotifyChannel; events: NotifyEvent[] }) {
   const t = useT();
   const nav = useRouter();
   const toast = useToast();
@@ -181,7 +185,7 @@ function ChannelForm({ channel }: { channel: NotifyChannel }) {
         {fields}
       </GlassCard>
       <ListSection title={t('control:notify.events.title')} footer={t('control:notify.watchHint')}>
-        {NOTIFY_EVENTS.map((e) => (
+        {events.map((e) => (
           <ListRow
             key={e}
             title={t(`control:notify.events.${e}`)}
