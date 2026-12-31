@@ -10,7 +10,7 @@ export const AGENT_BINARY = '/usr/sbin/routelinkd';
 export type AgentOffload = 'none' | 'software' | 'hardware' | 'sfe';
 export type AgentRole = 'gateway' | 'ap';
 /** Modules of the plugin; `capabilities` lists what a build supports, `modules` what is switched on. */
-export type AgentModule = 'traffic' | 'wifi' | 'latency' | 'speedtest' | 'limits' | 'quotas' | 'dns' | 'notify';
+export type AgentModule = 'traffic' | 'wifi' | 'latency' | 'speedtest' | 'limits' | 'quotas' | 'dns' | 'notify' | 'anomaly';
 
 export interface AgentInfo {
   version: string;
@@ -155,7 +155,13 @@ export type AgentEventType =
   | 'wan_down'
   | 'wan_up'
   /** The WAN's address or prefix changed; value: 1 after a redial, 2 while up (plugin 1.2.0) */
-  | 'wan_address';
+  | 'wan_address'
+  /** Plugin 1.2.0 anomalies (capability `anomaly`): value = bytes in the last 15 min, severe */
+  | 'traffic_spike'
+  /** value = bytes sent in the last 60 min, severe */
+  | 'upload_high'
+  /** value = concurrent connections */
+  | 'conns_high';
 
 export interface AgentEvent {
   ts: number;

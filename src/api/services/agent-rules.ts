@@ -62,8 +62,13 @@ export const NOTIFY_TYPES = [
 ] as const;
 export type NotifyType = (typeof NOTIFY_TYPES)[number];
 
-export const NOTIFY_EVENTS = ['device_new', 'device_watch', 'quota', 'outage'] as const;
+export const NOTIFY_EVENTS = ['device_new', 'device_watch', 'quota', 'outage', 'anomaly'] as const;
 export type NotifyEvent = (typeof NOTIFY_EVENTS)[number];
+
+/** The events a plugin build can push: unusual traffic needs plugin 1.2.0 (capability `anomaly`). */
+export function notifyEventsFor(capabilities: readonly string[]): NotifyEvent[] {
+  return NOTIFY_EVENTS.filter((e) => e !== 'anomaly' || capabilities.includes('anomaly'));
+}
 
 export interface NotifyChannel {
   section?: string;
