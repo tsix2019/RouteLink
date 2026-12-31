@@ -978,7 +978,7 @@ static void wan_addr_arm(rl_daemon *d)
 {
 	int64_t due = rl_wanaddr_due_in(&d->wan_track, rl_daemon_now());
 	if (due >= 0)
-		uloop_timeout_set(&d->wan_addr_timer, (int)(due * 1000 + 500));
+		uloop_timeout_set(&d->wan_addr_timer, (int)(due > 3600 ? 3600 * 1000 + 500 : due * 1000 + 500));
 	else
 		uloop_timeout_cancel(&d->wan_addr_timer);
 }

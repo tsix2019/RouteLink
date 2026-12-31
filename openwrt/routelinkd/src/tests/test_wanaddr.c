@@ -270,6 +270,30 @@ static void history(void)
 	rl_series_close(s);
 }
 
+static void clock_steps_back(void)
+{
+	rl_wanaddr w;
+	uint8_t rec[RL_SERIES_REC_SIZE];
+	char buf[160];
+	seeded(&w);
+	/* a change is held, then the clock goes back by days: it is due now, not in days */
+	rl_wanaddr_snap c = snap("198.51.100.7", "2001:db8:1::", 56);
+	T_ASSERT(!rl_wanaddr_observe(&w, &c, T0 + 9000, rec));
+	T_EQ_I64(rl_wanaddr_due_in(&w, T0 + 9000 + 1), RL_WANADDR_SETTLE - 1);
+	T_EQ_I64(rl_wanaddr_due_in(&w, T0 + 9000 - 3 * 86400), 0);
+	T_ASSERT(rl_wanaddr_tick(&w, T0 + 9000 - 3 * 86400, rec));
+	fmt(rec, buf, sizeof(buf));
+	T_EQ_STR(buf, "1700009000 changed 198.51.100.7 2001:db8:1::/56");
+	/* the WAN came up after "now" (clock went back): not a redial */
+	seeded(&w);
+	rl_wanaddr_up(&w, T0 + 5000);
+	rl_wanaddr_snap d = snap("198.51.100.8", "2001:db8:1::", 56);
+	T_ASSERT(!rl_wanaddr_observe(&w, &d, T0 + 100, rec));
+	T_ASSERT(rl_wanaddr_flush(&w, rec));
+	fmt(rec, buf, sizeof(buf));
+	T_EQ_STR(buf, "1700000100 changed 198.51.100.8 2001:db8:1::/56");
+}
+
 int main(void)
 {
 	T_RUN(record_format);
@@ -277,6 +301,7 @@ int main(void)
 	T_RUN(first_record);
 	T_RUN(reasons);
 	T_RUN(flaps_and_downs);
+	T_RUN(clock_steps_back);
 	T_RUN(history);
 	T_DONE();
 }

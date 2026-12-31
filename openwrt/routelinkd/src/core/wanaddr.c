@@ -144,16 +144,22 @@ bool rl_wanaddr_observe(rl_wanaddr *w, const rl_wanaddr_snap *s, int64_t now, ui
 			w->held_ts = now;
 			w->held_until = now + RL_WANADDR_SETTLE;
 			w->held_reason = !w->have_last                         ? RL_WANADDR_INITIAL
-					 : now - w->up_at <= RL_WANADDR_SETTLE ? RL_WANADDR_REDIAL
+					 : now >= w->up_at && now - w->up_at <= RL_WANADDR_SETTLE ? RL_WANADDR_REDIAL
 										: RL_WANADDR_CHANGED;
 		}
 	}
 	return rl_wanaddr_tick(w, now, rec);
 }
 
+/* Due once the settle time is over; also when the clock went back far enough that it would never be. */
+static bool hold_over(const rl_wanaddr *w, int64_t now)
+{
+	return now >= w->held_until || w->held_until - now > RL_WANADDR_SETTLE;
+}
+
 bool rl_wanaddr_tick(rl_wanaddr *w, int64_t now, uint8_t rec[REC])
 {
-	return w->held && now >= w->held_until && rl_wanaddr_flush(w, rec);
+	return w->held && hold_over(w, now) && rl_wanaddr_flush(w, rec);
 }
 
 bool rl_wanaddr_flush(rl_wanaddr *w, uint8_t rec[REC])
@@ -171,7 +177,7 @@ int64_t rl_wanaddr_due_in(const rl_wanaddr *w, int64_t now)
 {
 	if (!w->held)
 		return -1;
-	return w->held_until > now ? w->held_until - now : 0;
+	return hold_over(w, now) ? 0 : w->held_until - now;
 }
 
 /* ---- restart and query ---- */

@@ -87,11 +87,12 @@ static const struct blobmsg_policy if_policy[__IF_MAX] = {
 	[IF_ROUTE] = { "route", BLOBMSG_TYPE_ARRAY },
 };
 
-enum { A_ADDR, A_MASK, A_LOCAL, __A_MAX };
+enum { A_ADDR, A_MASK, A_LOCAL, A_PREFERRED, __A_MAX };
 static const struct blobmsg_policy addr_policy[__A_MAX] = {
 	[A_ADDR] = { "address", BLOBMSG_TYPE_STRING },
 	[A_MASK] = { "mask", BLOBMSG_TYPE_INT32 },
 	[A_LOCAL] = { "local-address", BLOBMSG_TYPE_TABLE },
+	[A_PREFERRED] = { "preferred", BLOBMSG_TYPE_INT32 },
 };
 
 enum { R_TARGET, R_MASK, R_NEXTHOP, __R_MAX };
@@ -130,7 +131,7 @@ typedef struct {
 	rl_netinfo *ni;
 	zone_map zones;
 	bool ok;
-	bool v4_default; /* ni->wan_addr.v4 came from the interface with the IPv4 default route */
+	bool v4_default; /* ni->wan_addr.v4 is set: it came from an interface with the IPv4 default route */
 } dump_ctx;
 
 /* address/mask entries: the host address is always the router's; the network is LAN when lan is set. */
@@ -191,23 +192,29 @@ static bool first_v4(struct blob_attr *list, rl_ip *out)
 	return false;
 }
 
-/* The WAN's IPv4 (the interface with the IPv4 default route wins over the others) and delegated prefixes. */
+/*
+ * The WAN's IPv4 and delegated prefixes. IPv4 comes only from an interface that carries the IPv4 default route: other
+ * WAN-zone interfaces (a static modem-management address, a VPN client) stay up while PPPoE is down and would record
+ * a bogus address. Without such an interface the IPv4 stays empty and the tracker keeps the previous one.
+ */
 static void wan_addrs(dump_ctx *d, struct blob_attr **tb)
 {
 	rl_wanaddr_snap *s = &d->ni->wan_addr;
 	struct blob_attr *cur;
 	int rem;
 	rl_ip ip, gw;
-	if (tb[IF_V4] && first_v4(tb[IF_V4], &ip)) {
-		bool v4_default = default_nexthop(tb[IF_ROUTE], 4, &gw);
-		rl_wanaddr_set_v4(s, &ip, v4_default && !d->v4_default);
-		d->v4_default |= v4_default;
+	if (!d->v4_default && tb[IF_V4] && default_nexthop(tb[IF_ROUTE], 4, &gw) && first_v4(tb[IF_V4], &ip)) {
+		rl_wanaddr_set_v4(s, &ip, false);
+		d->v4_default = true;
 	}
 	if (tb[IF_V6DEL])
 		blobmsg_for_each_attr(cur, tb[IF_V6DEL], rem) {
 			struct blob_attr *at[__A_MAX];
 			blobmsg_parse(addr_policy, __A_MAX, at, blobmsg_data(cur), blobmsg_len(cur));
 			if (!at[A_ADDR] || !at[A_MASK] || !rl_ip_parse(blobmsg_get_string(at[A_ADDR]), &ip))
+				continue;
+			/* a deprecated prefix (preferred lifetime 0) is being renumbered away; the new one comes later */
+			if (at[A_PREFERRED] && blobmsg_get_u32(at[A_PREFERRED]) == 0)
 				continue;
 			uint32_t len = blobmsg_get_u32(at[A_MASK]);
 			if (len <= 128)
