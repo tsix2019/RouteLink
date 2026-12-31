@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import type { AgentEvent, AgentInfo, History } from '@/api/services/agent';
 import { AgentGate } from '@/features/agent/AgentGate';
+import { ANOMALY_TYPES, anomalyLine } from '@/features/agent/anomaly';
 import { DeviceControls } from '@/features/control/DeviceControls';
 import { useDeviceLabels } from '@/features/traffic/labels';
 import { TimeRangePicker } from '@/features/traffic/TimeRangePicker';
@@ -91,6 +92,13 @@ function Content({
   const { mask, dropped } = usableHoursMask(range, start, now, info.retention.hourDays);
   const history = useTrafficHistory({ mac, start, end, hoursMask: mask });
   const events = useAgentEvents({ mac, start, end, types: [...EVENT_TYPES], limit: 200 });
+  const anomalies = useAgentEvents(
+    info.capabilities.includes('anomaly') ? { mac, start, end, types: [...ANOMALY_TYPES], limit: 50 } : null,
+  );
+  const anomalyRows = (anomalies.data?.events ?? []).flatMap((e) => {
+    const line = anomalyLine(e);
+    return line ? [{ e, line }] : [];
+  });
   // The chart and the event list wait for the slide-in to finish; their queries start now.
   const shown = useTransitionDone();
   const s = history.data ? stats(history.data) : null;
@@ -178,6 +186,19 @@ function Content({
           <ListRow title={events.data && shown ? t('traffic:device.noEvents') : t('loading')} />
         )}
       </ListSection>
+      {anomalyRows.length && shown ? (
+        <ListSection title={t('traffic:anomaly.title')}>
+          {anomalyRows.map(({ e, line }) => (
+            <ListRow
+              key={`${e.ts}-${e.type}`}
+              title={line.severe ? `${t(line.title)} · ${t('traffic:anomaly.severe')}` : t(line.title)}
+              subtitle={t(line.detail, line.vars)}
+              value={fmt(e.ts)}
+              left={<StatusDot status={line.severe ? 'offline' : 'warning'} />}
+            />
+          ))}
+        </ListSection>
+      ) : null}
     </>
   );
 }

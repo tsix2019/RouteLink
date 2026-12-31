@@ -85,6 +85,20 @@
     "today": "Today ↓ {{rx}} ↑ {{tx}}",
     "needsPlugin": "Install the plugin to see traffic"
   },
+  "anomaly": {
+    "title": "Unusual traffic",
+    "severe": "Severe",
+    "kind": {
+      "traffic_spike": "Traffic spike",
+      "upload_high": "Sustained upload",
+      "conns_high": "Many connections"
+    },
+    "detail": {
+      "traffic_spike": "{{amount}} in 15 minutes, far above its usual",
+      "upload_high": "Sent {{amount}} in an hour",
+      "conns_high": "{{amount}} connections open at once"
+    }
+  },
   "wan": {
     "title": "WAN usage",
     "daily": "Daily",
