@@ -13,15 +13,15 @@ msgstr ""
 msgid "%d lookups. Sorting by a column other than the time needs at most %d lookups in the range: narrow it down or search."
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:225
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:228
 msgid "%d min"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:169
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:174
 msgid "%s used of %s; last written %s."
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:80
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:85
 msgid "0 = automatic: 60 minutes on flash, 10 minutes on disks and USB. Data since the last write is lost on power failure."
 msgstr ""
 
@@ -57,7 +57,7 @@ msgstr ""
 msgid "90 days"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:168
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:171
 msgid "A number, or @channel"
 msgstr ""
 
@@ -65,7 +65,7 @@ msgstr ""
 msgid "A user of the broker; for the Mosquitto add-on a Home Assistant user works."
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:198
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:203
 msgid "About"
 msgstr ""
 
@@ -89,7 +89,7 @@ msgstr ""
 msgid "Activity"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:120
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:123
 msgid "Add channel"
 msgstr ""
 
@@ -101,7 +101,7 @@ msgstr ""
 msgid "Add speed limit"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:144
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:147
 msgid "Address"
 msgstr ""
 
@@ -133,7 +133,7 @@ msgstr ""
 msgid "Apply"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:214
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:217
 msgid "Arrival"
 msgstr ""
 
@@ -149,15 +149,15 @@ msgstr ""
 msgid "At most (DNS records)"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:116
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:121
 msgid "At most 8 targets"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:201
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:206
 msgid "Author"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:111
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:114
 msgid "Automatic (as LuCI; Chinese in the time zones of China)"
 msgstr ""
 
@@ -173,7 +173,7 @@ msgstr ""
 msgid "averaged over %d min"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:162
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:165
 msgid "Bark device key, ServerChan SendKey, PushPlus token or Telegram bot token."
 msgstr ""
 
@@ -229,11 +229,11 @@ msgstr ""
 msgid "Channel utilisation"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:116
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:119
 msgid "Channels"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:168
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:171
 msgid "Chat ID"
 msgstr ""
 
@@ -249,51 +249,51 @@ msgstr ""
 msgid "Clear"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:187
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:192
 msgid "Clear access log"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:188
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:193
 msgid "Clear all data?"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:181
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:186
 msgid "Clear events"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:180
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:185
 msgid "Clear events?"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:189
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:194
 msgid "Clear everything"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:185
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:190
 msgid "Clear latency history"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:184
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:189
 msgid "Clear latency history and outages?"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:183
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:188
 msgid "Clear signal history"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:182
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:187
 msgid "Clear signal history?"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:186
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:191
 msgid "Clear the DNS log and destinations?"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:179
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:184
 msgid "Clear traffic"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:178
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:183
 msgid "Clear traffic data?"
 msgstr ""
 
@@ -305,7 +305,7 @@ msgstr ""
 msgid "Clock"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:66 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:72 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/traffic.js:336 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/traffic.js:340
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:69 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:75 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/traffic.js:336 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/traffic.js:340
 msgid "Close"
 msgstr ""
 
@@ -349,7 +349,7 @@ msgstr ""
 msgid "Daily"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:144
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:149
 msgid "Daily data (days)"
 msgstr ""
 
@@ -357,7 +357,7 @@ msgstr ""
 msgid "Dark line: average signal, light line: weakest sample."
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:168
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:173
 msgid "Data"
 msgstr ""
 
@@ -365,7 +365,7 @@ msgstr ""
 msgid "Data cleared."
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/overview.js:40 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:68
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/overview.js:40 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:73
 msgid "Data directory"
 msgstr ""
 
@@ -393,7 +393,7 @@ msgstr ""
 msgid "Destinations and DNS lookups"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/routelink/common.js:389 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/dns.js:96 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/dns.js:328 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:123 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/limits.js:29 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/limits.js:84 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:199 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/traffic.js:220 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/traffic.js:256 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/traffic.js:348 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/wireless.js:153
+#: applications/luci-app-routelink/htdocs/luci-static/resources/routelink/common.js:389 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/dns.js:96 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/dns.js:328 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:123 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/limits.js:29 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/limits.js:84 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:202 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/traffic.js:220 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/traffic.js:256 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/traffic.js:348 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/wireless.js:153
 msgid "Device"
 msgstr ""
 
@@ -457,7 +457,7 @@ msgstr ""
 msgid "Duration"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:134
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:137
 msgid "e.g. my phone"
 msgstr ""
 
@@ -465,11 +465,11 @@ msgstr ""
 msgid "Each device gets presence (home / away), its rates and today's use. A device's own setting below wins."
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:205
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:210
 msgid "Email"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:122
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:127
 msgid "Empty: Cloudflare. Otherwise the address of a LibreSpeed server: the folder with garbage.php and empty.php, such as http://speed.example.com/backend/. Over https uploads go in small requests and read lower."
 msgstr ""
 
@@ -477,11 +477,11 @@ msgstr ""
 msgid "Empty: from the LAN's MAC address. Changing it makes Home Assistant see a new router."
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:55 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:104
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:55 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:109
 msgid "Enable"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:73 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/limits.js:147 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/limits.js:199 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:128
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:73 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/limits.js:147 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/limits.js:199 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:131
 msgid "Enabled"
 msgstr ""
 
@@ -497,11 +497,11 @@ msgstr ""
 msgid "Enter a time such as 23:00"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:76
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:81
 msgid "Enter an absolute path such as /mnt/usb/routelink"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:152 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:127
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:155 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:132
 msgid "Enter an http:// or https:// address"
 msgstr ""
 
@@ -509,11 +509,11 @@ msgstr ""
 msgid "Enter the broker address"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:179
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:182
 msgid "Events"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:147
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:152
 msgid "Events (days)"
 msgstr ""
 
@@ -537,7 +537,7 @@ msgstr ""
 msgid "Export CSV"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:94
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:97
 msgid "Failed %s: %s"
 msgstr ""
 
@@ -589,7 +589,7 @@ msgstr ""
 msgid "Go to page"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:222
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:225
 msgid "Gone after"
 msgstr ""
 
@@ -629,15 +629,15 @@ msgstr ""
 msgid "hour"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:141
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:146
 msgid "Hourly data (days)"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:159
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:164
 msgid "Hourly latency data (days)"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:153
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:158
 msgid "Hourly signal data (days)"
 msgstr ""
 
@@ -665,7 +665,7 @@ msgstr ""
 msgid "IP address"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:112
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:117
 msgid "IP addresses (IPv4 or IPv6), at most 8; host names are not resolved. Without any target no outage is recorded."
 msgstr ""
 
@@ -673,7 +673,7 @@ msgstr ""
 msgid "Jitter"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:155
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:158
 msgid "JSON template"
 msgstr ""
 
@@ -681,19 +681,19 @@ msgstr ""
 msgid "Keep (days)"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:69
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:74
 msgid "Kept across firmware upgrades. Moving it starts with empty data: existing files are not copied."
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:161
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:164
 msgid "Key or token"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:108
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:111
 msgid "Language"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:110
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:113
 msgid "Language of the messages"
 msgstr ""
 
@@ -709,7 +709,7 @@ msgstr ""
 msgid "Last hour"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:188
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:191
 msgid "Last message"
 msgstr ""
 
@@ -737,7 +737,7 @@ msgstr ""
 msgid "Latency and outages"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:101
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:106
 msgid "Latency probes"
 msgstr ""
 
@@ -753,7 +753,7 @@ msgstr ""
 msgid "Latest rate to the device: %s."
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:218
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:221
 msgid "Leave"
 msgstr ""
 
@@ -785,7 +785,7 @@ msgstr ""
 msgid "Live"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:97
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:102
 msgid "Live sampling interval (seconds)"
 msgstr ""
 
@@ -809,11 +809,11 @@ msgstr ""
 msgid "Lowercase letters, digits, _ and - only"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:88
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:93
 msgid "Maximum share of free space (%)"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:84
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:89
 msgid "Maximum size (MB)"
 msgstr ""
 
@@ -825,7 +825,7 @@ msgstr ""
 msgid "Measuring latency"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:195
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:198
 msgid "Messages for \"Watched devices come and go\" are about these devices; trusted ones are not flagged as unknown in the app."
 msgstr ""
 
@@ -849,7 +849,7 @@ msgstr ""
 msgid "Most looked up"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/routelink/common.js:391 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:133
+#: applications/luci-app-routelink/htdocs/luci-static/resources/routelink/common.js:391 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:136
 msgid "Name"
 msgstr ""
 
@@ -857,7 +857,7 @@ msgstr ""
 msgid "Name contains…"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:170
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:175
 msgid "never"
 msgstr ""
 
@@ -965,7 +965,7 @@ msgstr ""
 msgid "Not synchronised"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:175
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:180
 msgid "Not written: the router clock is not synchronised yet."
 msgstr ""
 
@@ -973,7 +973,7 @@ msgstr ""
 msgid "Not yet"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:91
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:94
 msgid "Nothing sent yet"
 msgstr ""
 
@@ -1017,7 +1017,7 @@ msgstr ""
 msgid "Only devices set to Show below"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:102
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:107
 msgid "Only on a gateway. Every 10 seconds the router pings each target; an outage is when none of the targets answers three rounds in a row."
 msgstr ""
 
@@ -1025,11 +1025,11 @@ msgstr ""
 msgid "Only these hours of each day"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:173
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:176
 msgid "Optional: the robot signature secret (SEC…)"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:156
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:159
 msgid "Optional. {title} and {body} are replaced; empty sends {\"title\": …, \"body\": …}."
 msgstr ""
 
@@ -1037,7 +1037,7 @@ msgstr ""
 msgid "Other"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:162
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:167
 msgid "Outage log (days)"
 msgstr ""
 
@@ -1053,7 +1053,7 @@ msgstr ""
 msgid "Overview"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:129
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:134
 msgid "Parallel connections"
 msgstr ""
 
@@ -1069,15 +1069,15 @@ msgstr ""
 msgid "Per-device traffic accounting, wireless signal history, latency probes, speed tests, limits, the access log and push messages for the RouteLink app. Changes apply after \"Save & Apply\"."
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:138
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:143
 msgid "Per-minute data (hours)"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:156
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:161
 msgid "Per-minute latency data (days)"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:150
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:155
 msgid "Per-minute signal data (days)"
 msgstr ""
 
@@ -1097,7 +1097,7 @@ msgstr ""
 msgid "Previous page"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:107
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:112
 msgid "Probe the WAN next hop"
 msgstr ""
 
@@ -1105,7 +1105,7 @@ msgstr ""
 msgid "Probes"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:207
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:212
 msgid "Project"
 msgstr ""
 
@@ -1113,11 +1113,11 @@ msgstr ""
 msgid "Push"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:105
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:108
 msgid "Push messages"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:235
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:238
 msgid "Push messages are sent by a gateway; this router is not one."
 msgstr ""
 
@@ -1169,11 +1169,15 @@ msgstr ""
 msgid "Record DNS lookups and destinations"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:209
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:69
+msgid "Records when a device uses far more than usual in 15 minutes, uploads a lot for an hour or keeps 150 or more connections open. Only push channels that subscribe to unusual traffic get a message."
+msgstr ""
+
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:214
 msgid "Report a problem"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:136
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:141
 msgid "Retention"
 msgstr ""
 
@@ -1189,7 +1193,7 @@ msgstr ""
 msgid "RouteLink"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:199
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:204
 msgid "RouteLink is free software under the MIT license."
 msgstr ""
 
@@ -1209,7 +1213,7 @@ msgstr ""
 msgid "Rows per page"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:92
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:97
 msgid "Sampling interval (seconds)"
 msgstr ""
 
@@ -1217,7 +1221,7 @@ msgstr ""
 msgid "Sat"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:71
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:74
 msgid "Save the channel first."
 msgstr ""
 
@@ -1229,7 +1233,7 @@ msgstr ""
 msgid "Search"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:132
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:137
 msgid "Seconds per direction"
 msgstr ""
 
@@ -1241,27 +1245,27 @@ msgstr ""
 msgid "selected hours only"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:123
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:126
 msgid "Send a test message"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:65 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:71
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:68 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:74
 msgid "Sending failed: %s"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:60
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:63
 msgid "Sending… (at most 15 seconds)"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:95
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:98
 msgid "Sent %s"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:65
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:68
 msgid "Sent. Check that it arrived."
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/latency.js:332 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:121
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/latency.js:332 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:126
 msgid "Server"
 msgstr ""
 
@@ -1269,7 +1273,7 @@ msgstr ""
 msgid "ServerChan"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:136
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:139
 msgid "Service"
 msgstr ""
 
@@ -1325,7 +1329,7 @@ msgstr ""
 msgid "Signal, rates and channel busy time of wireless stations. Only active on an access point (a wireless interface in AP mode)."
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:173
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:176
 msgid "Signing secret"
 msgstr ""
 
@@ -1365,7 +1369,7 @@ msgstr ""
 msgid "Speed limits need the kernel modules of kmod-ifb, kmod-sched-core and kmod-sched-flower, and tc (tc-tiny)."
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/latency.js:183 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:119
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/latency.js:183 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:124
 msgid "Speed test"
 msgstr ""
 
@@ -1413,15 +1417,15 @@ msgstr ""
 msgid "Target"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/latency.js:174 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:111
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/latency.js:174 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:116
 msgid "Targets"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:124
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:127
 msgid "Test"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:59 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:64 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:70
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:62 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:67 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:73
 msgid "Test message"
 msgstr ""
 
@@ -1441,7 +1445,7 @@ msgstr ""
 msgid "The IP address of Home Assistant (or of the broker)."
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:108
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:113
 msgid "The provider's first router, taken from the default route. It shows problems of the line itself and does not count for outages."
 msgstr ""
 
@@ -1453,7 +1457,7 @@ msgstr ""
 msgid "The router sends its state and that of the chosen devices to an MQTT broker (such as the Mosquitto add-on of Home Assistant); Home Assistant finds them through MQTT discovery. Plain MQTT: use a broker on the LAN."
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:106
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:109
 msgid "The router sends these itself, also while no phone has the app open. Several events within a minute arrive as one message; a failed message is tried again three times."
 msgstr ""
 
@@ -1465,7 +1469,7 @@ msgstr ""
 msgid "The speed test failed: %s"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:61
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:64
 msgid "The test uses the applied settings: save and apply changes first."
 msgstr ""
 
@@ -1553,7 +1557,7 @@ msgstr ""
 msgid "Traffic class"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:229
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:232
 msgid "Trusted"
 msgstr ""
 
@@ -1591,6 +1595,14 @@ msgstr ""
 
 #: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/limits.js:107
 msgid "Until the period ends"
+msgstr ""
+
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:68
+msgid "Unusual traffic detection"
+msgstr ""
+
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:26
+msgid "Unusual traffic: spikes, heavy upload, many connections"
 msgstr ""
 
 #: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/overview.js:59
@@ -1653,11 +1665,11 @@ msgstr ""
 msgid "WAN now"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:211
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:214
 msgid "Watch"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:96 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:194
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/homeassistant.js:96 applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:197
 msgid "Watched devices"
 msgstr ""
 
@@ -1669,7 +1681,7 @@ msgstr ""
 msgid "Webhook"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:145
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/notify.js:148
 msgid "Webhook URL; the Bark server (empty: api.day.app); the robot webhook of WeCom, DingTalk or Feishu."
 msgstr ""
 
@@ -1701,7 +1713,7 @@ msgstr ""
 msgid "Which names the devices look up (DNS) and where their internet traffic goes. Devices that use encrypted DNS (DoH, DoT) show up with addresses only."
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:93
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:98
 msgid "While nobody watches live rates. Totals are exact at any interval."
 msgstr ""
 
@@ -1725,15 +1737,15 @@ msgstr ""
 msgid "Worst"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:79
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:84
 msgid "Write to disk every (seconds)"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:177
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:182
 msgid "Write to disk now"
 msgstr ""
 
-#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:174
+#: applications/luci-app-routelink/htdocs/luci-static/resources/view/routelink/settings.js:179
 msgid "Written to disk."
 msgstr ""
 
