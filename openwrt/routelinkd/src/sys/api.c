@@ -15,7 +15,7 @@
 #define MAX_EVENTS_OUT 1000
 #define MAX_IPS 8
 
-static const char *const CAPABILITIES[] = { "traffic", "wifi", "latency", "speedtest", "limits", "quotas", "dns", "notify", "mqtt", "wan_addresses" };
+static const char *const CAPABILITIES[] = { "traffic", "wifi", "latency", "speedtest", "limits", "quotas", "dns", "notify", "mqtt", "wan_addresses", "anomaly" };
 
 static struct rl_daemon *D;
 static struct blob_buf b;
@@ -132,6 +132,8 @@ static int m_info(struct ubus_context *ctx, struct ubus_object *obj, struct ubus
 		blobmsg_add_string(&b, NULL, "dns");
 	if (D->role.gateway)
 		blobmsg_add_string(&b, NULL, "notify");
+	if (rl_daemon_traffic_on(D) && D->cfg.anomaly)
+		blobmsg_add_string(&b, NULL, "anomaly");
 	if (D->cfg.mqtt)
 		blobmsg_add_string(&b, NULL, "mqtt");
 	blobmsg_close_array(&b, c);
@@ -486,8 +488,13 @@ static int m_events(struct ubus_context *ctx, struct ubus_object *obj, struct ub
 		blobmsg_add_string(&b, "type", rl_event_name((rl_event_type)out[i].type));
 		if (out[i].dev != RL_EV_NO_DEV)
 			add_mac("mac", out[i].dev);
-		if (out[i].a)
+		if (rl_event_graded((rl_event_type)out[i].type)) {
+			/* anomalies: the amount and whether it is severe, never the packed bits */
+			blobmsg_add_u64(&b, "value", rl_event_value(out[i].a));
+			blobmsg_add_u8(&b, "severe", rl_event_severe(out[i].a));
+		} else if (out[i].a) {
 			blobmsg_add_u64(&b, "value", (uint64_t)out[i].a);
+		}
 		blobmsg_close_table(&b, e);
 	}
 	blobmsg_close_array(&b, list);

@@ -8,6 +8,7 @@
 #include <libubox/uloop.h>
 #include <libubus.h>
 
+#include "core/anomaly.h"
 #include "core/agg.h"
 #include "core/devtab.h"
 #include "core/events.h"
@@ -125,6 +126,8 @@ typedef struct rl_daemon {
 
 	rl_visits *visits; /* DNS log and destinations, opened when first switched on */
 
+	rl_anomaly_state *anomaly; /* traffic anomalies (gateway role) */
+	bool anomaly_primed;       /* fed with the stored minutes since the last reset */
 	rl_notifier *notifier;
 	rl_hass *hass; /* Home Assistant over MQTT */
 	int64_t quiet_until; /* no new-device notices before (a fresh device table) */

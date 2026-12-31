@@ -250,6 +250,75 @@ static void count_conn(uint64_t tag, void *ctx)
 			d->conn_count[tag_dev(tag, i)]++;
 }
 
+/* ---- traffic anomalies (gateway role) ---- */
+
+/* Runs on the gateway (an access point sees no full internet traffic) once the clock is trusted. */
+static bool anomaly_on(const rl_daemon *d)
+{
+	return d->cfg.anomaly && d->role.gateway && d->synced;
+}
+
+/* Forgets the detector's state; the next closed minute primes it again from what is stored. */
+static void anomaly_reset(rl_daemon *d)
+{
+	rl_anomaly_reset(d->anomaly);
+	d->anomaly_primed = false;
+}
+
+static void on_anomaly(const rl_anomaly *x, void *ctx)
+{
+	rl_daemon *d = ctx;
+	rl_event_type type = rl_anomaly_event(x->kind);
+	event(d, type, x->dev, rl_event_pack(x->value, x->severe));
+	rl_device *dev = rl_devtab_by_idx(d->devs, x->dev);
+	if (!dev)
+		return;
+	char mac[RL_MAC_STRLEN];
+	rl_mac_format(&dev->mac, mac);
+	syslog(LOG_NOTICE, "%s: %s, %llu%s", mac, rl_event_name(type), (unsigned long long)x->value,
+	       x->severe ? " (severe)" : "");
+	rl_notify_event n = { .kind = RL_NE_ANOMALY,
+			      .ts = rl_daemon_now(),
+			      .anomaly = rl_event_name(type),
+			      .value = x->value,
+			      .ratio10 = x->ratio10,
+			      .share = x->share,
+			      .severe = x->severe };
+	rl_daemon_describe(d, &dev->mac, &n);
+	rl_daemon_notify(d, &n);
+}
+
+static bool prime_rec(const rl_rec *r, void *ctx)
+{
+	rl_anomaly_feed(ctx, r, NULL, NULL);
+	return true;
+}
+
+/*
+ * The detector starts from the stored minutes of the last RL_AN_PRIME_SEC (a restart keeps the usual amounts
+ * and needs no hour of history again) and the alerts of the last hour (a restart does not repeat them).
+ */
+static void prime_anomaly(rl_daemon *d)
+{
+	const size_t cap = 1024;
+	int64_t now = rl_daemon_now();
+	rl_anomaly_reset(d->anomaly);
+	d->anomaly_primed = true;
+	rl_store_scan(d->store, RL_TIER_MINUTE, now - RL_AN_PRIME_SEC, now, prime_rec, d->anomaly);
+	rl_event *ev = malloc(cap * sizeof(*ev));
+	if (!ev)
+		abort();
+	size_t n, total;
+	uint32_t mask = 1u << RL_EV_TRAFFIC_SPIKE | 1u << RL_EV_UPLOAD_HIGH | 1u << RL_EV_CONNS_HIGH;
+	rl_events_scan(d->events, now - RL_AN_COOLDOWN * 60, now + 1, mask, -1, 0, cap, ev, &n, &total);
+	for (size_t i = 0; i < n; i++) {
+		int k = rl_anomaly_kind_of((rl_event_type)ev[i].type);
+		if (k >= 0 && ev[i].dev != RL_EV_NO_DEV)
+			rl_anomaly_mark(d->anomaly, ev[i].dev, (rl_anomaly_kind)k, ev[i].ts);
+	}
+	free(ev);
+}
+
 /* ---- presence ---- */
 
 static void on_presence(rl_device *dev, bool online, void *ctx)
@@ -332,6 +401,7 @@ static void handle_time_jump(rl_daemon *d, int64_t now)
 	int64_t jump = now - d->last_clock;
 	syslog(LOG_NOTICE, "clock jumped by %lld s", (long long)jump);
 	rl_devtab_home_reset(d->devs);
+	anomaly_reset(d); /* minutes before and after the jump do not line up */
 	d->home_quiet_until = now + RL_STARTUP_GRACE;
 	if (!d->synced) {
 		/* everything recorded so far carries the wrong time: drop it, the clock is set now */
@@ -1334,7 +1404,12 @@ static void commit_timer_cb(struct uloop_timeout *t)
 static void on_close(rl_tier tier, const rl_rec *r, void *ctx)
 {
 	rl_daemon *d = ctx;
+	bool detect = tier == RL_TIER_MINUTE && anomaly_on(d);
+	if (detect && !d->anomaly_primed)
+		prime_anomaly(d); /* before this minute is stored: it is fed below */
 	rl_store_append(d->store, tier, r);
+	if (detect)
+		rl_anomaly_feed(d->anomaly, r, on_anomaly, d);
 }
 
 void rl_daemon_reset(rl_daemon *d, unsigned scope)
@@ -1344,6 +1419,7 @@ void rl_daemon_reset(rl_daemon *d, unsigned scope)
 	if (scope & RL_RESET_TRAFFIC) {
 		rl_store_reset(d->store);
 		rl_agg_reset(d->agg);
+		anomaly_reset(d);
 		d->baseline_next = true;
 		d->wan_valid = false;
 		d->traffic_gen++; /* quota sums start over */
@@ -1540,6 +1616,7 @@ int rl_daemon_init(rl_daemon *d)
 	d->devs = rl_devtab_new();
 	d->flows = rl_flows_new();
 	d->agg = rl_agg_new(on_close, d);
+	d->anomaly = rl_anomaly_new();
 	d->wifi = rl_wifi_new(on_sig_rec, on_assoc, d);
 	d->nl_fd.fd = -1;
 	rl_lat_init(&d->lat, on_lat_rec, d);
@@ -1621,6 +1698,7 @@ void rl_daemon_reload(rl_daemon *d)
 		rl_flows_free(d->flows);
 		d->flows = rl_flows_new();
 		rl_agg_reset(d->agg);
+		anomaly_reset(d);
 		if (open_data(d) != 0) {
 			syslog(LOG_ERR, "keeping the old data directory %s", old.data_dir);
 			snprintf(d->cfg.data_dir, sizeof(d->cfg.data_dir), "%s", old.data_dir);
@@ -1631,6 +1709,8 @@ void rl_daemon_reload(rl_daemon *d)
 		d->baseline_next = true;
 	}
 	compute_limits(d);
+	if (!d->cfg.anomaly)
+		anomaly_reset(d); /* switched off: free its state; switched on again it primes from the store */
 	if (!d->cfg.traffic)
 		close_traffic(d);
 	rl_control_reload(d); /* limits, quotas, channels */
@@ -1671,6 +1751,7 @@ void rl_daemon_shutdown(rl_daemon *d)
 	rl_devtab_free(d->devs);
 	rl_flows_free(d->flows);
 	rl_agg_free(d->agg);
+	rl_anomaly_free(d->anomaly);
 	free(d->conn_count);
 	syslog(LOG_INFO, "stopped");
 }

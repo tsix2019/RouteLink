@@ -17,6 +17,7 @@ typedef struct {
 	bool enabled;
 	bool traffic;
 	bool wifi; /* wireless sampling on the AP role */
+	bool anomaly; /* traffic anomaly detection (gateway role), main.anomaly */
 	char data_dir[200];
 	int commit_interval; /* seconds; 0 = automatic */
 	int max_size_mb;
