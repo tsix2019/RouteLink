@@ -534,5 +534,23 @@
     "consequence": "路由器的 DNS 会重新启动，域名解析中断几秒。",
     "applied": "已应用",
     "message": "提示：{{code}}"
+  },
+  "wanHistory": {
+    "row": "地址历史",
+    "title": "WAN 地址历史",
+    "listTitle": "变化记录",
+    "footer": "由路由器插件记录：公网 IPv4 地址或委派的 IPv6 前缀变化时记一条，保留 {{days}} 天。",
+    "empty": "还没有记录",
+    "noIpv4": "没有 IPv4 地址",
+    "reason": {
+      "redial": "重拨后",
+      "changed": "运行中更换",
+      "initial": "开始记录"
+    },
+    "tooOld": {
+      "title": "请更新路由器插件",
+      "message": "地址历史需要主路由上的路由器插件 1.2.0 或更高版本。",
+      "action": "路由器插件"
+    }
   }
 }

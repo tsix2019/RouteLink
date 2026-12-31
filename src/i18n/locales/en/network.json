@@ -534,5 +534,23 @@
     "consequence": "The router's DNS restarts; name lookups stop for a few seconds.",
     "applied": "Applied",
     "message": "Note: {{code}}"
+  },
+  "wanHistory": {
+    "row": "Address history",
+    "title": "WAN address history",
+    "listTitle": "Changes",
+    "footer": "Recorded by the router plugin whenever the public IPv4 address or the delegated IPv6 prefix changes. Kept for {{days}} days.",
+    "empty": "No address recorded yet",
+    "noIpv4": "No IPv4 address",
+    "reason": {
+      "redial": "After a reconnect",
+      "changed": "Changed while connected",
+      "initial": "Recording started"
+    },
+    "tooOld": {
+      "title": "Update the router plugin",
+      "message": "The address history needs router plugin 1.2.0 or later on the main router.",
+      "action": "Router plugin"
+    }
   }
 }

@@ -114,6 +114,14 @@ export const DESTINATIONS: Destination[] = [
     ...R,
   },
   {
+    title: 'network:wanHistory.title',
+    icon: 'schedule',
+    path: '/network/wan-history',
+    section: 'tabs.network',
+    keywords: ['ip', 'ipv6', 'pppoe', '公网', '重拨'],
+    ...R,
+  },
+  {
     title: 'diagnostics:entries.speed',
     icon: 'speed',
     path: '/network/diagnostics/speed',

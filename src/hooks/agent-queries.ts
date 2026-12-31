@@ -13,6 +13,7 @@ import {
   type Live,
   type SummaryQuery,
 } from '@/api/services/agent';
+import { agentWanAddresses } from '@/api/services/agent-diag';
 import { getTimeline, type TimelineQuery } from '@/api/services/timeline';
 import { recentRange } from '@/features/timeline/model';
 import { useActiveRouter } from '@/features/routers/ActiveRouterProvider';
@@ -57,6 +58,23 @@ export const useTrafficHistory = (q: HistoryQuery | null) =>
 
 export const useAgentEvents = (q: EventsQuery | null) =>
   useRouterQuery([AGENT_KEY, 'events', q], (c) => agentEvents(c, q!), { enabled: !!q, staleTime: 30_000 });
+
+/** How far back the address history page and the timeline look (the plugin keeps 365 days). */
+export const WAN_HISTORY_DAYS = 365;
+
+/**
+ * WAN address history of the last year, newest first (plugin 1.2.0, gateway: check hasWanAddresses).
+ * The range is worked out when the query runs, not while rendering (React Compiler).
+ */
+export const useWanAddresses = (enabled: boolean) =>
+  useRouterQuery(
+    [AGENT_KEY, 'wan-addresses'],
+    (c) => {
+      const now = Math.floor(Date.now() / 1000);
+      return agentWanAddresses(c, { start: now - WAN_HISTORY_DAYS * 86_400, end: now + 60 });
+    },
+    { enabled, staleTime: 60_000 },
+  );
 
 /** The unified timeline: a day (or the last week) of events and outages. */
 export const useTimeline = (q: TimelineQuery | null) =>
