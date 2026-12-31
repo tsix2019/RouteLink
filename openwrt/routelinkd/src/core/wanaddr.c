@@ -110,19 +110,21 @@ void rl_wanaddr_init(rl_wanaddr *w)
 void rl_wanaddr_up(rl_wanaddr *w, int64_t now)
 {
 	w->up_at = now;
+	w->up_fresh = true;
 }
 
-/* s with its missing parts taken from the last record (they are often missing for a while during a redial). */
+/* s with its missing parts taken from the held change, else the last record (often missing for a while in a redial). */
 static void merge(const rl_wanaddr *w, const rl_wanaddr_snap *s, rl_wanaddr_snap *out)
 {
+	const rl_wanaddr_snap *from = w->held ? &w->pending : &w->last;
 	*out = *s;
-	if (!w->have_last)
+	if (!w->held && !w->have_last)
 		return;
 	if (!has_v4(out))
-		memcpy(out->v4, w->last.v4, 4);
+		memcpy(out->v4, from->v4, 4);
 	if (!out->plen) {
-		out->plen = w->last.plen;
-		memcpy(out->prefix, w->last.prefix, 16);
+		out->plen = from->plen;
+		memcpy(out->prefix, from->prefix, 16);
 	}
 }
 
@@ -143,10 +145,14 @@ bool rl_wanaddr_observe(rl_wanaddr *w, const rl_wanaddr_snap *s, int64_t now, ui
 			w->pending = m;
 			w->held_ts = now;
 			w->held_until = now + RL_WANADDR_SETTLE;
-			w->held_reason = !w->have_last                         ? RL_WANADDR_INITIAL
-					 : now >= w->up_at && now - w->up_at <= RL_WANADDR_SETTLE ? RL_WANADDR_REDIAL
-										: RL_WANADDR_CHANGED;
+			if (!w->have_last)
+				w->held_reason = RL_WANADDR_INITIAL;
+			else if (now >= w->up_at && (w->up_fresh || now - w->up_at <= RL_WANADDR_SETTLE))
+				w->held_reason = RL_WANADDR_REDIAL;
+			else
+				w->held_reason = RL_WANADDR_CHANGED;
 		}
+		w->up_fresh = false; /* the first addresses after the ifup are compared now */
 	}
 	return rl_wanaddr_tick(w, now, rec);
 }

@@ -108,23 +108,34 @@ static bool ip_unspecified(const rl_ip *ip)
 	return memcmp(ip->a, zero, sizeof(zero)) == 0;
 }
 
-/* The next hop of a default route (family 4 or 6) in netifd's route list. */
-static bool default_nexthop(struct blob_attr *routes, int family, rl_ip *out)
+/* A default route (family 4 or 6) in netifd's route list, with a next hop when need_hop (it goes to out). */
+static bool find_default(struct blob_attr *routes, int family, rl_ip *out, bool need_hop)
 {
 	struct blob_attr *cur;
 	int rem;
 	if (routes)
 		blobmsg_for_each_attr(cur, routes, rem) {
 			struct blob_attr *tb[__R_MAX];
-			rl_ip target;
+			rl_ip target, hop;
 			blobmsg_parse(route_policy, __R_MAX, tb, blobmsg_data(cur), blobmsg_len(cur));
-			if (!tb[R_TARGET] || !tb[R_MASK] || blobmsg_get_u32(tb[R_MASK]) != 0 || !tb[R_NEXTHOP] ||
-			    !rl_ip_parse(blobmsg_get_string(tb[R_TARGET]), &target) || target.family != family ||
-			    !rl_ip_parse(blobmsg_get_string(tb[R_NEXTHOP]), out) || ip_unspecified(out))
+			if (!tb[R_TARGET] || !tb[R_MASK] || blobmsg_get_u32(tb[R_MASK]) != 0 ||
+			    !rl_ip_parse(blobmsg_get_string(tb[R_TARGET]), &target) || target.family != family)
 				continue;
+			bool has = tb[R_NEXTHOP] && rl_ip_parse(blobmsg_get_string(tb[R_NEXTHOP]), &hop) &&
+				   !ip_unspecified(&hop);
+			if (need_hop && !has)
+				continue;
+			if (has && out)
+				*out = hop;
 			return true;
 		}
 	return false;
+}
+
+/* The next hop of a default route (family 4 or 6) in netifd's route list. */
+static bool default_nexthop(struct blob_attr *routes, int family, rl_ip *out)
+{
+	return find_default(routes, family, out, true);
 }
 
 typedef struct {
@@ -202,8 +213,8 @@ static void wan_addrs(dump_ctx *d, struct blob_attr **tb)
 	rl_wanaddr_snap *s = &d->ni->wan_addr;
 	struct blob_attr *cur;
 	int rem;
-	rl_ip ip, gw;
-	if (!d->v4_default && tb[IF_V4] && default_nexthop(tb[IF_ROUTE], 4, &gw) && first_v4(tb[IF_V4], &ip)) {
+	rl_ip ip;
+	if (!d->v4_default && tb[IF_V4] && find_default(tb[IF_ROUTE], 4, NULL, false) && first_v4(tb[IF_V4], &ip)) {
 		rl_wanaddr_set_v4(s, &ip, false);
 		d->v4_default = true;
 	}

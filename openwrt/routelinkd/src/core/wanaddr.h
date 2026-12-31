@@ -52,6 +52,7 @@ typedef struct {
 	rl_wanaddr_snap last; /* the newest record (zero before the first) */
 	bool have_last;
 	int64_t up_at; /* the WAN's latest ifup, or the first look at the addresses; INT64_MIN before either */
+	bool up_fresh; /* an ifup arrived and no addresses were compared since: a change then is a redial */
 	bool held;     /* a change waits until held_until */
 	rl_wanaddr_snap pending;
 	int64_t held_ts, held_until;
@@ -59,7 +60,10 @@ typedef struct {
 } rl_wanaddr;
 
 void rl_wanaddr_init(rl_wanaddr *w);
-/* netifd's ifup of the WAN interface: changes seen in the next RL_WANADDR_SETTLE s come from a redial. */
+/*
+ * netifd's ifup of the WAN interface: changes seen in the next RL_WANADDR_SETTLE s, and the first change seen after
+ * it however late (the clock may jump after a reboot), come from a redial.
+ */
 void rl_wanaddr_up(rl_wanaddr *w, int64_t now);
 /*
  * The addresses netifd reports now (all zero while the WAN is down). A missing IPv4 or prefix keeps the last

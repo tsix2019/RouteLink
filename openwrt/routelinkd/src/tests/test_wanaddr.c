@@ -294,6 +294,46 @@ static void clock_steps_back(void)
 	T_EQ_STR(buf, "1700000100 changed 198.51.100.8 2001:db8:1::/56");
 }
 
+static void redial_after_reboot(void)
+{
+	rl_wanaddr w;
+	uint8_t rec[RL_SERIES_REC_SIZE];
+	char buf[160];
+	seeded(&w);
+	/* ifup before the clock was trusted; the first look comes long after (the clock jumped) */
+	rl_wanaddr_up(&w, T0 + 100);
+	rl_wanaddr_snap c = snap("198.51.100.7", "2001:db8:1::", 56);
+	T_ASSERT(!rl_wanaddr_observe(&w, &c, T0 + 100 + 5000, rec));
+	T_ASSERT(rl_wanaddr_flush(&w, rec));
+	fmt(rec, buf, sizeof(buf));
+	T_EQ_STR(buf, "1700005100 redial 198.51.100.7 2001:db8:1::/56");
+	/* ifup, an unchanged first snapshot, much later a change: changed */
+	seeded(&w);
+	rl_wanaddr_up(&w, T0 + 100);
+	rl_wanaddr_snap ab = snap("203.0.113.45", "2001:db8:1::", 56);
+	T_ASSERT(!rl_wanaddr_observe(&w, &ab, T0 + 5000, rec));
+	T_ASSERT(!rl_wanaddr_observe(&w, &c, T0 + 9000, rec));
+	T_ASSERT(rl_wanaddr_flush(&w, rec));
+	fmt(rec, buf, sizeof(buf));
+	T_EQ_STR(buf, "1700009000 changed 198.51.100.7 2001:db8:1::/56");
+}
+
+static void held_keeps_pending(void)
+{
+	rl_wanaddr w;
+	uint8_t rec[RL_SERIES_REC_SIZE];
+	char buf[160];
+	seeded(&w);
+	rl_wanaddr_snap c = snap("198.51.100.7", "2001:db8:2::", 56);
+	T_ASSERT(!rl_wanaddr_observe(&w, &c, T0 + 9000, rec));
+	/* the IPv4 goes missing while the change is held: the held record keeps the new IPv4 */
+	rl_wanaddr_snap d = snap(NULL, "2001:db8:2::", 56);
+	T_ASSERT(!rl_wanaddr_observe(&w, &d, T0 + 9010, rec));
+	T_ASSERT(rl_wanaddr_flush(&w, rec));
+	fmt(rec, buf, sizeof(buf));
+	T_EQ_STR(buf, "1700009000 changed 198.51.100.7 2001:db8:2::/56");
+}
+
 int main(void)
 {
 	T_RUN(record_format);
@@ -302,6 +342,8 @@ int main(void)
 	T_RUN(reasons);
 	T_RUN(flaps_and_downs);
 	T_RUN(clock_steps_back);
+	T_RUN(redial_after_reboot);
+	T_RUN(held_keeps_pending);
 	T_RUN(history);
 	T_DONE();
 }

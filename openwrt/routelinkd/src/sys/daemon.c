@@ -954,16 +954,26 @@ static void detect_probe(rl_daemon *d)
 
 /* ---- WAN address history (gateway role) ---- */
 
-static void wan_addr_record(rl_daemon *d, const uint8_t rec[RL_SERIES_REC_SIZE])
+static void wan_addr_record(rl_daemon *d, const uint8_t rec_in[RL_SERIES_REC_SIZE])
 {
-	int64_t ts;
+	uint8_t rec[RL_SERIES_REC_SIZE];
+	int64_t ts, newest;
 	rl_wanaddr_reason reason;
 	rl_wanaddr_snap s;
 	char v4[RL_IP_STRLEN], prefix[RL_WANADDR_PREFIX_STRLEN];
-	if (!rl_wanaddr_decode(rec, &ts, &reason, &s))
+	if (!rl_wanaddr_decode(rec_in, &ts, &reason, &s))
 		return;
-	if (!d->wan_addrs || rl_series_append(d->wan_addrs, rec) != 0) {
-		syslog(LOG_WARNING, "WAN address change not recorded (the clock went back?)");
+	if (!d->wan_addrs) {
+		syslog(LOG_WARNING, "WAN address change not recorded (history file not open)");
+		return;
+	}
+	/* after the clock stepped back the record would be older than the newest one: keep the change at that time */
+	memcpy(rec, rec_in, sizeof(rec));
+	newest = rl_series_newest(d->wan_addrs);
+	if (newest != INT64_MIN && ts < newest)
+		rl_wanaddr_encode(rec, newest, reason, &s);
+	if (rl_series_append(d->wan_addrs, rec) != 0) {
+		syslog(LOG_WARNING, "WAN address change not recorded (append failed)");
 		return;
 	}
 	rl_wanaddr_format(&s, v4, prefix);
@@ -1162,6 +1172,7 @@ static void on_device_event(struct ubus_context *ctx, struct ubus_event_handler 
 static void names_timer_cb(struct uloop_timeout *t)
 {
 	rl_daemon *d = container_of(t, rl_daemon, names_timer);
+	check_synced(d); /* before the WAN check: it waits for a trusted clock */
 	if (d->ubus_ctx && rl_netinfo_refresh(d->ubus_ctx, &d->net) == 0) {
 		bool first = !d->net_ready;
 		d->net_ready = true;
@@ -1189,7 +1200,6 @@ static void names_timer_cb(struct uloop_timeout *t)
 		wan_addr_check(d);
 	}
 	rl_names_refresh(d->neigh, d->devs, rl_daemon_now());
-	check_synced(d);
 	uloop_timeout_set(t, d->net_ready ? 60000 : 2000);
 }
 
@@ -1290,8 +1300,11 @@ int rl_daemon_commit(rl_daemon *d, bool flush_minute)
 			rl_series_compact(d->outages, now - (int64_t)d->cfg.outage_days * 86400, d->max_bytes / 32);
 		}
 		/* WAN addresses at most 1/64: a few records a month, the limit only guards against a flapping line */
-		if (d->wan_addrs)
-			rl_series_compact(d->wan_addrs, now - (int64_t)RL_WANADDR_KEEP_DAYS * 86400, d->max_bytes / 64);
+		if (d->wan_addrs) {
+			/* the newest record is the current address: it stays however old it is */
+			int64_t cutoff = now - (int64_t)RL_WANADDR_KEEP_DAYS * 86400, newest = rl_series_newest(d->wan_addrs);
+			rl_series_compact(d->wan_addrs, newest != INT64_MIN ? RL_MIN(cutoff, newest) : cutoff, d->max_bytes / 64);
+		}
 		uint64_t sig = signal_bytes(d) + latency_bytes(d) + wan_addr_bytes(d) +
 			       (d->visits ? rl_visits_bytes(d->visits) : 0);
 		uint64_t store_max = d->max_bytes > sig ? d->max_bytes - sig : 0;
