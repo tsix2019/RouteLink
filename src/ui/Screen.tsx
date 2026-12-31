@@ -25,7 +25,7 @@ import { AppText } from './AppText';
 import { GlassSurface } from './glass/GlassSurface';
 import { Icon, type IconName } from './Icon';
 import { useSideInsets, type SideInsets } from './layout/sideInsets';
-import { useWindowClass } from './layout/windowClass';
+import { MEDIUM_WIDTH, useWindowClass } from './layout/windowClass';
 import { useRailSpace, useTabBarSpace } from './tabs/GlassTabBar';
 import { useTheme } from './theme/ThemeProvider';
 import { spacing } from './theme/tokens';
@@ -59,18 +59,28 @@ export const READABLE_WIDTH = 720;
 export const WIDE_WIDTH = 1280;
 
 /**
+ * Room between a page's content and its sides: 16 dp, and 24 dp once the page itself is medium-sized or wider
+ * (Material 3's margins; with 16 dp a tablet's right column sat almost on the edge). By the page's own width,
+ * so a narrow pane (the device list beside a foldable's fold) keeps 16 dp.
+ */
+export function pageMargin(pageWidth: number): number {
+  return pageWidth >= MEDIUM_WIDTH ? spacing.xl : spacing.l;
+}
+
+/**
  * The content's frame: a readable width on large screens, and clear of the sides where the window has insets
  * there (a phone on its side: the camera cutout, Android's navigation buttons).
  */
-function useContentFrame(wide?: boolean): ViewStyle[] {
+function useContentFrame(wide: boolean | undefined, pageWidth: number): ViewStyle[] {
   const { cls } = useWindowClass();
   const side = useSideInsets();
+  const margin = pageMargin(pageWidth);
   const frame: ViewStyle[] = [];
   if (cls !== 'compact') {
     const max = (wide ? WIDE_WIDTH : READABLE_WIDTH) + side.left + side.right;
     frame.push({ width: '100%', maxWidth: max, alignSelf: 'center' });
   }
-  if (side.left || side.right) frame.push(sidePadding(side, spacing.l));
+  if (side.left || side.right || margin !== spacing.l) frame.push(sidePadding(side, margin));
   return frame;
 }
 
@@ -136,7 +146,9 @@ function NativeHeaderScreen({
   const { colors } = useTheme();
   const tabSpace = useTabBarSpace();
   const pull = usePullToRefresh(onRefresh);
-  const frame = useContentFrame(wide);
+  // Sheets and pages without a title (Android) sit right of the rail too; iOS has no rail.
+  const { width: windowWidth } = useWindowDimensions();
+  const frame = useContentFrame(wide, windowWidth - useRailSpace());
   const bottom = spacing.xl + (inTabs && Platform.OS === 'android' ? tabSpace : 0);
   return (
     <>
@@ -189,7 +201,6 @@ function GlassBarScreen({
 }: ScreenProps) {
   const insets = useSafeAreaInsets();
   const side = useSideInsets();
-  const frame = useContentFrame(wide);
   const { colors } = useTheme();
   const tabSpace = useTabBarSpace();
   const pull = usePullToRefresh(onRefresh);
@@ -211,10 +222,12 @@ function GlassBarScreen({
   const railSpace = useRailSpace();
   const [measuredW, setMeasuredW] = useState<number | null>(null);
   const screenW = measuredW ?? windowW - railSpace;
+  const frame = useContentFrame(wide, screenW);
   const [sides, setSides] = useState({ left: 0, right: 0 });
   const [titleW, setTitleW] = useState(0);
-  const minX = spacing.l + side.left + (sides.left ? sides.left + spacing.s : 0);
-  const maxX = screenW - spacing.l - side.right - (sides.right ? sides.right + spacing.s : 0);
+  const margin = pageMargin(screenW);
+  const minX = margin + side.left + (sides.left ? sides.left + spacing.s : 0);
+  const maxX = screenW - margin - side.right - (sides.right ? sides.right + spacing.s : 0);
   const titleWidth = Math.min(titleW, Math.max(0, maxX - minX));
   const titleX = Math.min(Math.max((screenW - titleWidth) / 2, minX), maxX - titleWidth);
 
@@ -278,7 +291,7 @@ function GlassBarScreen({
             style={StyleSheet.absoluteFill}
           />
         </Animated.View>
-        <View style={[styles.barRow, { marginTop: insets.top }, sidePadding(side, spacing.l)]} pointerEvents="box-none">
+        <View style={[styles.barRow, { marginTop: insets.top }, sidePadding(side, margin)]} pointerEvents="box-none">
           <AppText
             variant="headline"
             numberOfLines={1}

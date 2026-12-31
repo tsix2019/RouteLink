@@ -31,6 +31,8 @@ export default function Devices() {
   const split = useDeviceSplit();
   const [chosen, setChosen] = useState<string | null>(null);
   const selected = split.on ? (shown.find((c) => c.mac === chosen) ?? shown[0]) : undefined;
+  // The list beside a foldable's fold is under 300 dp wide: the full hint would be cut off there.
+  const searchHint = t(split.on && split.listWidth < 300 ? 'devices:searchShort' : 'devices:search');
   const statusValues: StatusFilter[] = ['all', 'online', 'offline'];
   const linkValues: LinkFilter[] = ['all', 'wifi', 'wired'];
 
@@ -40,7 +42,7 @@ export default function Devices() {
         <Stack.Screen
           options={{
             headerSearchBarOptions: {
-              placeholder: t('devices:search'),
+              placeholder: searchHint,
               onChangeText: (e) => setQuery(e.nativeEvent.text),
               hideWhenScrolling: false,
             },
@@ -66,7 +68,7 @@ export default function Devices() {
           </>
         }>
         {Platform.OS === 'android' ? (
-          <TextField placeholder={t('devices:search')} value={query} onChangeText={setQuery} />
+          <TextField placeholder={searchHint} value={query} onChangeText={setQuery} />
         ) : null}
         <View style={styles.filters}>
           <Segmented

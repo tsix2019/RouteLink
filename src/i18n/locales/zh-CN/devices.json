@@ -1,6 +1,7 @@
 {
   "title": "设备",
   "search": "搜索名称、IP、MAC 或厂商",
+  "searchShort": "搜索设备",
   "filter": {
     "all": "全部",
     "online": "在线",

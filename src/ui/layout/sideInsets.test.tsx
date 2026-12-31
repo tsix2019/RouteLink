@@ -53,7 +53,8 @@ describe('side insets', () => {
         </Screen>
       </Landscape>,
     );
-    expect(contentStyle()).toMatchObject({ paddingLeft: 16 + 48, paddingRight: 16 + 24, maxWidth: 720 + 48 + 24 });
+    // A page of 600 dp or more (844 here): Material 3's 24 dp margins, plus the insets.
+    expect(contentStyle()).toMatchObject({ paddingLeft: 24 + 48, paddingRight: 24 + 24, maxWidth: 720 + 48 + 24 });
   });
 
   it('are not added twice inside a layout that handles them', async () => {
@@ -66,7 +67,19 @@ describe('side insets', () => {
         </SideInsetsHandled>
       </Landscape>,
     );
-    expect(contentStyle()).toMatchObject({ padding: 16, maxWidth: 720 });
+    expect(contentStyle()).toMatchObject({ paddingLeft: 24, paddingRight: 24, maxWidth: 720 });
+  });
+
+  it('keep phones at 16 dp from the sides', async () => {
+    jest.mocked(useWindowDimensions).mockReturnValue({ width: 390, height: 844, scale: 3, fontScale: 1 });
+    await render(
+      <SideInsetsHandled>
+        <Screen>
+          <Text>row</Text>
+        </Screen>
+      </SideInsetsHandled>,
+    );
+    expect(contentStyle()).toMatchObject({ padding: 16 });
     expect(contentStyle().paddingLeft).toBeUndefined();
   });
 });

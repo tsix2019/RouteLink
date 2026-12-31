@@ -1,6 +1,7 @@
 {
   "title": "Devices",
   "search": "Search name, IP, MAC or vendor",
+  "searchShort": "Search devices",
   "filter": {
     "all": "All",
     "online": "Online",

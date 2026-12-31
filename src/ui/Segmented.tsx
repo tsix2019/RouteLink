@@ -1,6 +1,6 @@
 import SegmentedControl, { type SegmentedControlProps } from '@react-native-segmented-control/segmented-control';
 import { useState } from 'react';
-import { PixelRatio, Pressable, StyleSheet, View } from 'react-native';
+import { PixelRatio, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from './AppText';
 import { Icon } from './Icon';
@@ -27,9 +27,20 @@ export function Segmented(props: SegmentedControlProps) {
   const { values = [] } = props;
   const slice = width / Math.max(1, values.length);
   const overflow = width > 0 && values.some((v) => textWidth(String(v)) + 2 * spacing.m > slice);
+  // Android's control is drawn in JS: disabled, it fades to 40 % opacity, and the selection's elevation
+  // shadow then renders as a misplaced white box with a grey edge. A flat selection fades cleanly.
+  const flat = Platform.OS === 'android' && props.enabled === false;
   return (
     <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-      {overflow ? <RadioList {...props} /> : <SegmentedControl appearance={scheme} {...props} />}
+      {overflow ? (
+        <RadioList {...props} />
+      ) : (
+        <SegmentedControl
+          appearance={scheme}
+          {...props}
+          sliderStyle={flat ? { ...props.sliderStyle, elevation: 0 } : props.sliderStyle}
+        />
+      )}
     </View>
   );
 }
