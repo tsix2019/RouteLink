@@ -2725,7 +2725,8 @@ git commit -m "docs: WAN address history in the plugin design"
 
 | 项目 | 结论 |
 |---|---|
-| netifd 的 ubus 事件（Task 7 Step 1） | |
-| `ifup wan` 改地址时的原因（Task 7 Step 3） | |
-| 给 G 的发布说明条目（Task 13 Step 3） | |
-| 遗留 | 真实 PPPoE + DHCPv6-PD 线路上没测过（实验环境只有静态地址和静态 `ip6prefix`）；23.05、25.12 只在 CI 上编译 |
+| netifd 的 ubus 事件（Task 7 Step 1） | 在 24.10 测试路由器上 `ifup wan` / `ifup wan6` 只发 `ifdown` 和 `ifup`（ifdown 两次），没有 `ifupdate`；地址变化时也没有。按每次刷新比较的做法（§0.1）不受影响。 |
+| `ifup wan` 改地址时的原因（Task 7 Step 3） | `redial`（符合 §0.3）；WAN 不断开时给 wan6 加委派前缀记为 `changed`，记录里保留未变的 IPv4。 |
+| 给 G 的发布说明条目（Task 13 Step 3） | G 计划里的那句与实际相符（入口在 WAN 接口页"地址历史"，时间线显示变化后的地址）；另请 G 在发布说明里提一句：交给 AI 的日志里 IPv6 地址和前缀也按隐私设置打码，带 EUI-64 的链路本地地址按 MAC 处理。 |
+| 与计划不同 | (1) 用户决定 IPv4 只取带 IPv4 默认路由的 WAN 接口，没有就当作 IPv4 暂时缺失（不再退而取 WAN 区域里的其他接口：光猫管理地址、VPN 客户端会产生假记录）；(2) 跳过 `preferred` 为 0 的委派前缀（平滑换号时旧前缀排在前面会挡住变化）；(3) 时钟回拨：挂起的变化在 `held_until - now > 60` 时立即写入，`now < up_at` 时不判为重拨，守护进程的定时器上限 3600 秒；(4) AI 脱敏额外处理：地址后紧跟冒号、`gw:` 这类前缀、整个 fe80::/10、EUI-64 链路本地地址按 MAC 处理、`::ffff:a.b.c.d` 交给 IPv4 规则；单独的 `::` 不当地址。 |
+| 遗留 | 真实 PPPoE + DHCPv6-PD 线路上没测过（实验环境只有静态地址和静态 `ip6prefix`）；23.05、25.12 只在 CI 上编译；`agent-router.sh down` 不删除自定义实例的网络（rl-f-lan / rl-f-wan 需手动删）；ULA 里的 EUI-64 地址在 AI 脱敏时仍原样发出（后续）。 |
