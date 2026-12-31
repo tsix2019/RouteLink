@@ -1,4 +1,5 @@
 import type { RouterConnection } from '../connection/types';
+import type { AgentInfo } from './agent';
 import { list, nullable, num, obj, optional, str } from './agent-parse';
 
 /** Latency probes, outage log and router-side speed tests of the plugin (P3, plan §1). */
@@ -224,3 +225,44 @@ export const lossPct = (s: Pick<LatencySummary, 'sent' | 'lost'>): number | null
 /** Rounds a ms value for display like the plugin does (one decimal). */
 export const ms1 = (v: number | null | undefined): number | undefined =>
   v === null || v === undefined ? undefined : Math.round(v * 10) / 10;
+
+// ---- WAN address history (plugin 1.2.0, homelab plan F) ----
+
+/** After the WAN came up again, changed while it stayed up, or the first record of the history. */
+export type WanAddressReason = 'redial' | 'changed' | 'initial';
+
+export interface WanAddressRecord {
+  ts: number;
+  reason: WanAddressReason;
+  ipv4?: string;
+  /** Delegated IPv6 prefix: "2001:db8:1::/56". */
+  prefix?: string;
+}
+
+const WAN_REASONS: readonly WanAddressReason[] = ['redial', 'changed', 'initial'];
+
+export function parseWanAddresses(raw: unknown): WanAddressRecord[] {
+  return list(obj(raw).records)
+    .map((x) => {
+      const r = obj(x);
+      return {
+        ts: num(r.ts),
+        reason: WAN_REASONS.includes(r.reason as WanAddressReason) ? (r.reason as WanAddressReason) : 'changed',
+        ipv4: optional(r.ipv4),
+        prefix: optional(r.prefix),
+      };
+    })
+    .filter((r) => r.ts > 0)
+    .sort((a, b) => b.ts - a.ts);
+}
+
+export async function agentWanAddresses(
+  conn: RouterConnection,
+  q: { start: number; end: number },
+): Promise<WanAddressRecord[]> {
+  return parseWanAddresses(await conn.call('routelink', 'wan_addresses', { start: q.start, end: q.end }));
+}
+
+/** The plugin records the WAN's addresses (1.2.0 on), which it only does as the gateway. */
+export const hasWanAddresses = (info: Pick<AgentInfo, 'capabilities' | 'roles'>): boolean =>
+  info.capabilities.includes('wan_addresses') && info.roles.includes('gateway');

@@ -1,9 +1,12 @@
 import { FixtureConnection, ok } from '../../../test/fixture-connection';
 import {
   agentLatency,
+  agentWanAddresses,
+  hasWanAddresses,
   lossPct,
   parseLatency,
   parseOutages,
+  parseWanAddresses,
   parseSpeedHistory,
   parseSpeedRun,
   startRouterSpeedtest,
@@ -81,5 +84,38 @@ describe('router speed test', () => {
   it('reports a run that is already going', async () => {
     const conn = new FixtureConnection().override('routelink.speedtest_start', ok({ id: 7, already: true }));
     await expect(startRouterSpeedtest(conn)).resolves.toEqual({ id: 7, already: true });
+  });
+});
+
+describe('WAN address history', () => {
+  it('parses records newest first, unknown reasons as changed, missing parts as undefined', () => {
+    expect(
+      parseWanAddresses({
+        records: [
+          { ts: 100, reason: 'initial', ipv4: '198.51.100.23' },
+          { ts: 300, reason: 'redial', ipv4: '203.0.113.45', prefix: '2001:db8:45::/56' },
+          { ts: 200, reason: '?', prefix: '2001:db8:2::/56' },
+          { reason: 'redial' },
+          'junk',
+        ],
+      }),
+    ).toEqual([
+      { ts: 300, reason: 'redial', ipv4: '203.0.113.45', prefix: '2001:db8:45::/56' },
+      { ts: 200, reason: 'changed', ipv4: undefined, prefix: '2001:db8:2::/56' },
+      { ts: 100, reason: 'initial', ipv4: '198.51.100.23', prefix: undefined },
+    ]);
+    expect(parseWanAddresses(undefined)).toEqual([]);
+  });
+
+  it('asks for the range', async () => {
+    const conn = new FixtureConnection().override('routelink.wan_addresses', ok({ records: [] }));
+    await expect(agentWanAddresses(conn, { start: 1, end: 2 })).resolves.toEqual([]);
+    expect(conn.calls.at(-1)).toMatchObject({ object: 'routelink', method: 'wan_addresses', params: { start: 1, end: 2 } });
+  });
+
+  it('needs the capability and the gateway role', () => {
+    expect(hasWanAddresses({ capabilities: ['traffic', 'wan_addresses'], roles: ['gateway', 'ap'] })).toBe(true);
+    expect(hasWanAddresses({ capabilities: ['traffic'], roles: ['gateway'] })).toBe(false);
+    expect(hasWanAddresses({ capabilities: ['wan_addresses'], roles: ['ap'] })).toBe(false);
   });
 });

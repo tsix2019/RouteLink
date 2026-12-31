@@ -153,7 +153,9 @@ export type AgentEventType =
   | 'wifi_disconnect'
   /** The WAN interface went down / came up (netifd), P3 */
   | 'wan_down'
-  | 'wan_up';
+  | 'wan_up'
+  /** The WAN's address or prefix changed; value: 1 after a redial, 2 while up (plugin 1.2.0) */
+  | 'wan_address';
 
 export interface AgentEvent {
   ts: number;
