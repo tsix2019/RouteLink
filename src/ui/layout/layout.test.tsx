@@ -1,7 +1,7 @@
-import { act, render, screen, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { Text, useWindowDimensions } from 'react-native';
 
-import { Columns, foldPanes } from './Columns';
+import { Columns, columnCount, foldPanes } from './Columns';
 import { foldOf, setFoldForTests } from './posture';
 import { windowClassOf, windowLayoutOf } from './windowClass';
 
@@ -71,6 +71,27 @@ describe('Columns', () => {
     expect(columnText(0)).toEqual(['a', 'd']);
     expect(columnText(1)).toEqual(['b', 'e']);
     expect(columnText(2)).toEqual(['c']);
+  });
+
+  it('gives a tablet upright and an opened foldable two columns beside the Android side rail', () => {
+    // Page width = window − rail (88) − margins (2 × 24 on a page of 600 dp or more, else 2 × 16).
+    expect(columnCount(800 - 88 - 48, 16, 340, 3, true)).toBe(2); // Pixel Tablet upright
+    expect(columnCount(673 - 88 - 32, 16, 340, 3, true)).toBe(2); // 7.6" foldable opened
+    expect(columnCount(1280 - 88 - 48, 16, 340, 3, true)).toBe(3); // Pixel Tablet lying down
+    // Too narrow to split: a 600 dp window beside the rail, and phones (compact) whatever the width.
+    expect(columnCount(600 - 88 - 32, 16, 340, 3, true)).toBe(1);
+    expect(columnCount(560, 16, 340, 3, false)).toBe(1);
+    expect(columnCount(553, 16, 340, 1, true)).toBe(1); // max wins
+  });
+
+  it('lays out two columns once it measures the page beside the rail', async () => {
+    setWindow(673, 841);
+    await render(<Columns testID="cols">{cards}</Columns>);
+    await act(async () =>
+      fireEvent(screen.getByTestId('cols'), 'layout', { nativeEvent: { layout: { width: 553, height: 900 } } }),
+    );
+    expect(columnText(0)).toEqual(['a', 'c', 'e']);
+    expect(columnText(1)).toEqual(['b', 'd']);
   });
 
   it('flattens fragments and drops nulls', async () => {

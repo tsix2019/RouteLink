@@ -26,6 +26,7 @@ import { Screen } from '@/ui/Screen';
 import { SelectSheet } from '@/ui/SelectSheet';
 import { spacing } from '@/ui/theme/tokens';
 import { useToast } from '@/ui/Toast';
+import { formatDayTime } from '@/utils/dates';
 import { formatBytes } from '@/utils/format';
 
 /** Automatic backups on the phone: settings, the list, and compare / restore / share / delete for each. */
@@ -52,7 +53,7 @@ export default function BackupHistory() {
   const reload = () => setVersion((v) => v + 1);
   useEffect(() => onHistoryChange(() => setVersion((v) => v + 1)), []);
 
-  const when = (e: HistoryEntry) => new Date(e.createdAt).toLocaleString(lang);
+  const when = (e: HistoryEntry) => formatDayTime(e.createdAt / 1000, lang, { year: true });
 
   const now = async () => {
     if (!connection) return;

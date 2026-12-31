@@ -27,6 +27,7 @@ import { RiskConfirm } from '@/ui/RiskConfirm';
 import { Screen } from '@/ui/Screen';
 import { spacing } from '@/ui/theme/tokens';
 import { useToast } from '@/ui/Toast';
+import { formatDayTime } from '@/utils/dates';
 import { formatBytes } from '@/utils/format';
 
 /** MO-9: back up to the phone, share, and restore (checked, then the high-risk flow and the progress screen). */
@@ -104,7 +105,10 @@ export default function Backup() {
                   key={b.uri}
                   icon="backup"
                   title={b.name}
-                  subtitle={[formatBytes(b.size), b.modified ? new Date(b.modified).toLocaleString(lang) : null]
+                  subtitle={[
+                    formatBytes(b.size),
+                    b.modified ? formatDayTime(b.modified / 1000, lang, { year: true }) : null,
+                  ]
                     .filter(Boolean)
                     .join(' · ')}
                   chevron

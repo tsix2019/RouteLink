@@ -15,7 +15,8 @@ import {
 import { applyRules, channelChanges, dnsChanges, getRules, limitChanges } from '../../services/agent-rules';
 import { uci } from '../../uci';
 import { DemoConnection } from './connection';
-import { periodOf } from './control';
+import { demoRuleSections, periodOf } from './control';
+import { createDemoState } from './state';
 
 const NOW = 1_800_000_000_000;
 const now = NOW / 1000;
@@ -40,6 +41,14 @@ describe('demo plugin: rules', () => {
     expect(r.dns.enabled).toBe(true);
     expect(r.channels[0]).toMatchObject({ type: 'bark', name: 'iPhone' });
     await expect(getAgentStatus(conn)).resolves.toMatchObject({ info: { limitsError: '', dnsEnabled: true } });
+  });
+
+  it('pushes through a channel the phone has: Bark on an iPhone, Telegram on Android', () => {
+    const { devices } = createDemoState(2026, NOW);
+    const channel = (os: 'ios' | 'android') =>
+      Object.values(demoRuleSections(devices, os)).find((s) => s['.type'] === 'notify');
+    expect(channel('ios')).toMatchObject({ type: 'bark', name: 'iPhone' });
+    expect(channel('android')).toMatchObject({ type: 'telegram', name: 'Telegram' });
   });
 
   it('saves edits through UCI', async () => {

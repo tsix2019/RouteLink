@@ -4,12 +4,17 @@ import { StyleSheet, useWindowDimensions, View, type LayoutChangeEvent } from 'r
 import { spacing } from '../theme/tokens';
 
 import { useFold } from './posture';
+import { useWindowClass } from './windowClass';
 
 /**
  * Cards or list sections side by side when the window has room: one column on phones, two on a foldable
  * opened or a tablet upright, three on a wide tablet. Children keep their order, dealt left to right. On a
  * foldable held like a book (or a two-screen phone) there are exactly two columns, with the gap over the
  * fold so nothing sits on the crease.
+ *
+ * `minWidth` decides how many columns fit, but a large window (medium or wider) gets two as long as each
+ * stays usable: Android's side rail and the page margins take 120–136 dp of such a window, which leaves a
+ * tablet upright (800 dp) about 665 dp and an opened 7.6" foldable (673 dp) about 550 dp.
  */
 export function Columns({
   children,
@@ -24,6 +29,7 @@ export function Columns({
   testID?: string;
 }) {
   const { width: windowWidth } = useWindowDimensions();
+  const { cls } = useWindowClass();
   const fold = useFold();
   // Until it has measured itself, assume the window minus the page padding.
   const [width, setWidth] = useState(windowWidth - spacing.l * 2);
@@ -33,7 +39,7 @@ export function Columns({
   const split = fold.posture === 'book' || fold.posture === 'dual';
   const hingeGap = split && fold.hinge ? fold.hinge.width + spacing.l * 2 : 0;
   const gap = Math.max(spacing.l, hingeGap);
-  const count = split ? 2 : Math.max(1, Math.min(max, Math.floor((width + gap) / (minWidth + gap))));
+  const count = split ? 2 : columnCount(width, gap, minWidth, max, cls !== 'compact');
   const items = flatten(children);
   const onLayout = (e: LayoutChangeEvent) => {
     setWidth(e.nativeEvent.layout.width);
@@ -63,6 +69,19 @@ export function Columns({
     </View>
   );
 }
+
+/**
+ * How many columns of at least `minWidth` fit in `width`, up to `max`. In a large window, two whenever both
+ * would be at least MIN_LARGE_COLUMN wide, even if `minWidth` is more.
+ */
+export function columnCount(width: number, gap: number, minWidth: number, max: number, large: boolean): number {
+  const fit = Math.floor((width + gap) / (minWidth + gap));
+  const two = large && (width - gap) / 2 >= Math.min(minWidth, MIN_LARGE_COLUMN) ? 2 : 1;
+  return Math.max(1, Math.min(max, Math.max(fit, two)));
+}
+
+/** The narrowest column a large window splits into (an overview card still reads well at this width). */
+export const MIN_LARGE_COLUMN = 240;
 
 /**
  * Column widths that put the gap exactly over the fold, given where the view starts in the window. The view

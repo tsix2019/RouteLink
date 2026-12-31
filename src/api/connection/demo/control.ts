@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+
 import { UbusError } from '../../ubus/errors';
 import type { UciSection } from '../../uci';
 import { bytesFor, deviceIndex } from './agent';
@@ -14,8 +16,16 @@ import type { DemoDevice, DemoState } from './state';
 const section = (name: string, type: string, values: Record<string, string | string[]>): UciSection =>
   ({ '.name': name, '.type': type, '.anonymous': !['dns', 'notify'].includes(name), ...values }) as UciSection;
 
-/** UCI sections the demo plugin starts with. */
-export function demoRuleSections(devices: DemoDevice[]): Record<string, UciSection> {
+const PUSHED = ['device_new', 'device_watch', 'quota', 'outage'];
+
+/**
+ * UCI sections the demo plugin starts with. The push channel suits the phone the demo runs on: Bark is an
+ * iPhone app, so Android gets a Telegram bot instead (the presence footer names the channel).
+ */
+export function demoRuleSections(
+  devices: DemoDevice[],
+  os: 'ios' | 'android' = Platform.OS === 'android' ? 'android' : 'ios',
+): Record<string, UciSection> {
   const mac = (host: string) => devices.find((d) => d.hostname === host)!.mac;
   return {
     cfg_limit_switch: section('cfg_limit_switch', 'limit', {
@@ -48,14 +58,27 @@ export function demoRuleSections(devices: DemoDevice[]): Record<string, UciSecti
       action: 'block',
     }),
     dns: section('dns', 'dns', { enabled: '1', keep_days: '7', max_records: '100000' }),
-    cfg_notify_bark: section('cfg_notify_bark', 'notify', {
-      type: 'bark',
-      enabled: '1',
-      name: 'iPhone',
-      url: 'https://api.day.app',
-      token: 'demo-device-key',
-      events: ['device_new', 'device_watch', 'quota', 'outage'],
-    }),
+    ...(os === 'android'
+      ? {
+          cfg_notify_telegram: section('cfg_notify_telegram', 'notify', {
+            type: 'telegram',
+            enabled: '1',
+            name: 'Telegram',
+            token: 'demo-bot-token',
+            chat_id: '-1001234567890',
+            events: PUSHED,
+          }),
+        }
+      : {
+          cfg_notify_bark: section('cfg_notify_bark', 'notify', {
+            type: 'bark',
+            enabled: '1',
+            name: 'iPhone',
+            url: 'https://api.day.app',
+            token: 'demo-device-key',
+            events: PUSHED,
+          }),
+        }),
     notify: section('notify', 'notify_settings', { lang: 'auto' }),
   };
 }

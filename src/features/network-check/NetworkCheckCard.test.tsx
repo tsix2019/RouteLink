@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
+import { StyleSheet } from 'react-native';
 
 import { useLatencyHistory } from '@/hooks/network-check';
 import { initI18n } from '@/i18n';
@@ -63,6 +64,9 @@ it('asks before contacting anyone, then runs the checks (demo: canned, no reques
   await waitFor(() => expect(screen.getAllByText(/\d+ ms/).length).toBe(5));
   expect(screen.getByText(/Checked from this phone/)).toBeTruthy();
   expect(fetchMock).not.toHaveBeenCalled();
+  // The IP results, the access list and the note keep a gap between them (GlassCard adds none).
+  const body = screen.getByText('Public IP').parent!.parent!;
+  expect(StyleSheet.flatten(body.props.style)).toMatchObject({ gap: 16 });
 });
 
 it('hides the card when declined', async () => {

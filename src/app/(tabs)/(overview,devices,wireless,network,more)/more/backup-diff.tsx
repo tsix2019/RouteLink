@@ -17,6 +17,7 @@ import { ListRow, ListSection } from '@/ui/ListSection';
 import { Screen } from '@/ui/Screen';
 import { useTheme } from '@/ui/theme/ThemeProvider';
 import { MONO_FONT, spacing } from '@/ui/theme/tokens';
+import { formatDayTime } from '@/utils/dates';
 
 /** Lines shown per file before "show all": a whole-file change (a new config) can be long. */
 const MAX_ROWS = 80;
@@ -43,7 +44,7 @@ export default function BackupDiff() {
       const [before, after] = await Promise.all([load(a), load(b)]);
       const label = (id: string) => {
         const entry = entries.find((e) => e.id === id);
-        return entry ? new Date(entry.createdAt).toLocaleString(lang) : t('more:backupHistory.current');
+        return entry ? formatDayTime(entry.createdAt / 1000, lang, { year: true }) : t('more:backupHistory.current');
       };
       return { files: diffBackups(before, after), before: label(a), after: label(b) };
     },

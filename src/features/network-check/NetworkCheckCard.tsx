@@ -105,6 +105,7 @@ function Checks() {
           )}
         </Pressable>
       }
+      contentStyle={styles.checks}
       testID="card-network-check">
       <IpSection results={check.ips.data} />
       <AccessSection results={check.latency.data} history={check.history} />
@@ -239,6 +240,8 @@ const styles = StyleSheet.create({
   optIn: { gap: spacing.s },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.s },
   button: { flexGrow: 1, minWidth: 120 },
+  // GlassCard stacks its content without a gap: keep the IP results, the access list and the note apart.
+  checks: { gap: spacing.l },
   section: { gap: spacing.s },
   // Two columns on a phone; one when the font is large or the screen narrow.
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.s },
