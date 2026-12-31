@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import type { AgentInfo } from '@/api/services/agent';
+import { hasWanAddresses } from '@/api/services/agent-diag';
 import { TIMELINE_MAX } from '@/api/services/timeline';
 import { AgentGate } from '@/features/agent/AgentGate';
 import {
@@ -16,7 +17,7 @@ import {
 import { dayLabel } from '@/features/timeline/text';
 import { TimelineSection } from '@/features/timeline/TimelineSection';
 import { useDeviceLabels } from '@/features/traffic/labels';
-import { useAgentDevices, useRefreshTimeline, useTimeline } from '@/hooks/agent-queries';
+import { useAgentDevices, useRefreshTimeline, useTimeline, useWanAddresses } from '@/hooks/agent-queries';
 import { useLang, useT } from '@/i18n';
 import { AppText } from '@/ui/AppText';
 import { ErrorState, Skeleton } from '@/ui/Feedback';
@@ -70,6 +71,8 @@ function Content({ info, now, initialMac }: { info: AgentInfo; now: Date; initia
     outages: info.capabilities.includes('latency'),
   });
   const data = timeline.data;
+  // only when the day has an address change to show
+  const wanAddresses = useWanAddresses(hasWanAddresses(info) && !!data?.events.some((e) => e.type === 'wan_address'));
   const rows = useMemo(
     () =>
       data
@@ -148,6 +151,7 @@ function Content({ info, now, initialMac }: { info: AgentInfo; now: Date; initia
         <TimelineSection
           rows={rows.slice(0, shown)}
           names={!mac}
+          wanAddresses={wanAddresses.data}
           empty={t('timeline:empty')}
           footer={data.truncated ? t('timeline:truncated', { n: TIMELINE_MAX }) : undefined}>
           {rows.length > shown ? (

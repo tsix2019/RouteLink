@@ -1,4 +1,6 @@
+import type { WanAddressRecord } from '@/api/services/agent-diag';
 import { bandOfFreq } from '@/api/services/clients';
+import { wanAddressEventText } from '@/features/network/wan-history';
 import type { AppT } from '@/i18n';
 import type { IconName } from '@/ui/Icon';
 import { formatClock, formatDay, formatDayTime } from '@/utils/dates';
@@ -13,8 +15,13 @@ const plausible = (v: number | undefined): v is number => v !== undefined && v >
 const TEN_YEARS = 10 * 365 * 86_400;
 const band = (mhz: number) => bandOfFreq(mhz).replace('G', ' GHz');
 
-/** One event in words: "Joined Wi-Fi · 5 GHz", "Reconnect · 2m 5s". */
-export function describeItem(t: AppT, item: TimelineItem, lang: Lang): string {
+/** One event in words: "Joined Wi-Fi · 5 GHz", "Reconnect · 2m 5s". wanAddresses: plan F's history, if loaded. */
+export function describeItem(
+  t: AppT,
+  item: TimelineItem,
+  lang: Lang,
+  wanAddresses: readonly WanAddressRecord[] = [],
+): string {
   const label = t(`timeline:type.${item.type}`);
   const v = item.value;
   switch (item.type) {
@@ -28,7 +35,10 @@ export function describeItem(t: AppT, item: TimelineItem, lang: Lang): string {
         : t('timeline:detail.outage', { cause, duration: formatDuration(v ?? 0, lang) });
     }
     case 'wan_address':
-      return v === 1 ? t('timeline:detail.wanRedial') : v === 2 ? t('timeline:detail.wanChanged') : label;
+      return (
+        wanAddressEventText(t, item, wanAddresses) ??
+        (v === 1 ? t('timeline:detail.wanRedial') : v === 2 ? t('timeline:detail.wanChanged') : label)
+      );
     case 'quota_warn':
     case 'quota_exceeded':
       return plausible(v) ? t('timeline:detail.withNote', { label, note: formatBytes(v) }) : label;
@@ -48,8 +58,13 @@ export function describeItem(t: AppT, item: TimelineItem, lang: Lang): string {
 }
 
 /** A row in words: its single event, or the merged types and how many ("Online / Offline ×6"). */
-export function describeRow(t: AppT, row: TimelineRow, lang: Lang): string {
-  if (row.items.length === 1) return describeItem(t, row.items[0], lang);
+export function describeRow(
+  t: AppT,
+  row: TimelineRow,
+  lang: Lang,
+  wanAddresses: readonly WanAddressRecord[] = [],
+): string {
+  if (row.items.length === 1) return describeItem(t, row.items[0], lang, wanAddresses);
   const labels = row.types.map((type) => t(`timeline:type.${type}`)).join(' / ');
   return t('timeline:merged', { labels, n: row.items.length });
 }

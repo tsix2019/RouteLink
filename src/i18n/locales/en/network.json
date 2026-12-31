@@ -547,6 +547,10 @@
       "changed": "Changed while connected",
       "initial": "Recording started"
     },
+    "event": {
+      "redial": "New address after reconnecting: {{address}}",
+      "changed": "Address changed while connected: {{address}}"
+    },
     "tooOld": {
       "title": "Update the router plugin",
       "message": "The address history needs router plugin 1.2.0 or later on the main router.",

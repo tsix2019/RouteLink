@@ -2,8 +2,9 @@ import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { AgentInfo } from '@/api/services/agent';
+import { hasWanAddresses } from '@/api/services/agent-diag';
 import { useDeviceLabels } from '@/features/traffic/labels';
-import { useAgentStatus, useRecentTimeline } from '@/hooks/agent-queries';
+import { useAgentStatus, useRecentTimeline, useWanAddresses } from '@/hooks/agent-queries';
 import { useLang, useT } from '@/i18n';
 import { AppText } from '@/ui/AppText';
 import { Skeleton } from '@/ui/Feedback';
@@ -35,6 +36,9 @@ function RecentActivity({ info }: { info: AgentInfo }) {
   const rows = timeline.data
     ? buildRows(toItems(timeline.data.events, timeline.data.outages, timeline.data.foldOutages)).slice(0, CARD_ROWS)
     : null;
+  const wanAddresses = useWanAddresses(
+    hasWanAddresses(info) && !!timeline.data?.events.some((e) => e.type === 'wan_address'),
+  );
   return (
     <Pressable accessibilityRole="button" onPress={() => nav.push(TIMELINE_PAGE)} testID="card-timeline">
       <GlassCard
@@ -51,7 +55,7 @@ function RecentActivity({ info }: { info: AgentInfo }) {
           <View style={styles.rows}>
             {rows.map((row) => {
               const look = rowLook(row);
-              const text = describeRow(t, row, lang);
+              const text = describeRow(t, row, lang, wanAddresses.data);
               return (
                 <View key={row.key} style={styles.row} testID={`timeline-compact-${row.key}`}>
                   <Icon name={look.icon} size={15} color={tone(look.tone)} />

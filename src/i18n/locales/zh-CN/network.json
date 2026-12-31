@@ -547,6 +547,10 @@
       "changed": "运行中更换",
       "initial": "开始记录"
     },
+    "event": {
+      "redial": "重新拨号后换了地址：{{address}}",
+      "changed": "运行中更换了地址：{{address}}"
+    },
     "tooOld": {
       "title": "请更新路由器插件",
       "message": "地址历史需要主路由上的路由器插件 1.2.0 或更高版本。",

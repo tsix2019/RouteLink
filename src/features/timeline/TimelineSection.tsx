@@ -1,6 +1,7 @@
 import { useState, type ReactElement, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import type { WanAddressRecord } from '@/api/services/agent-diag';
 import { useDeviceLabels } from '@/features/traffic/labels';
 import { useLang, useT } from '@/i18n';
 import { Icon } from '@/ui/Icon';
@@ -32,6 +33,7 @@ export function TimelineSection({
   footer,
   withDay = false,
   names = true,
+  wanAddresses,
   children,
 }: {
   rows: readonly TimelineRow[];
@@ -42,6 +44,8 @@ export function TimelineSection({
   /** Show the date with the time (ranges longer than a day). */
   withDay?: boolean;
   names?: boolean;
+  /** Plan F's WAN address history: `wan_address` rows then show the new address. */
+  wanAddresses?: readonly WanAddressRecord[];
   /** Rows after the timeline rows ("Show more", "Full timeline"). */
   children?: ReactNode;
 }) {
@@ -62,7 +66,7 @@ export function TimelineSection({
   const out: ReactElement[] = [];
   for (const row of rows) {
     const look = rowLook(row);
-    const text = describeRow(t, row, lang);
+    const text = describeRow(t, row, lang, wanAddresses);
     const merged = row.items.length > 1;
     const expanded = merged && open.has(row.key);
     const named = names && !!row.mac;
@@ -91,7 +95,7 @@ export function TimelineSection({
         <ListRow
           key={`${row.key}/${i}`}
           left={<View style={styles.indent} />}
-          title={describeItem(t, item, lang)}
+          title={describeItem(t, item, lang, wanAddresses)}
           value={withDay ? formatDayTime(item.ts, lang) : formatClock(item.ts, { seconds: true })}
           detail={false}
         />,

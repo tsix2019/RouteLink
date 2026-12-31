@@ -44,6 +44,17 @@ describe('describeItem', () => {
     expect(describeItem(t(), item('wan_address'), 'en')).toBe('WAN address changed');
   });
 
+  it('shows the new WAN address when the history has the record (plan F)', () => {
+    const wan = [{ ts: 900, reason: 'redial' as const, ipv4: '203.0.113.45', prefix: '2001:db8:45::/56' }];
+    expect(describeItem(t(), item('wan_address', { value: 1, group: 'wan' }), 'en', wan)).toBe(
+      'New address after reconnecting: 203.0.113.45 · 2001:db8:45::/56',
+    );
+    // no record (history not loaded, or older than ten minutes before the event): E's own text
+    expect(describeItem(t(), item('wan_address', { value: 1, group: 'wan' }), 'en', [])).toBe(
+      'New address after reconnecting',
+    );
+  });
+
   it('leaves out values that cannot be right (a clock set back prints as a huge unsigned number)', () => {
     expect(describeItem(t(), item('time_jump', { value: 3600 }), 'en')).toBe('Clock adjusted by 1h');
     // -2048 s printed as u64 (2^64 - 2048 is exactly representable as a double).
