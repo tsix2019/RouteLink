@@ -85,6 +85,27 @@ describe('what goes out', () => {
     );
   });
 
+  it('masks addresses before a colon, after a label, link-local MACs and leaves IPv4-mapped to the IPv4 pass', () => {
+    expect(scrubText('peer 2001:db8:1234::1: connection refused', DEFAULT_PRIVACY)).toBe(
+      'peer 2001:db8:1234::*: connection refused',
+    );
+    expect(scrubText('addr:2001:db8::1 gw:2001:db8::2 inet6:2001:db8::3', DEFAULT_PRIVACY)).toBe(
+      'addr:2001:db8:0::* gw:2001:db8:0::* inet6:2001:db8:0::*',
+    );
+    const ll = 'inet6 fe80::f24c:1dff:fe7e:3a91 up';
+    expect(scrubText(ll, DEFAULT_PRIVACY)).toBe('inet6 fe80:0:0::* up');
+    expect(scrubText(ll, off({ macs: false }))).toBe('inet6 [mac] up');
+    expect(scrubText(ll, off({ ips: false }))).toBe('inet6 [ip] up');
+    expect(scrubText(ll, off({ mask: false }))).toBe(ll);
+    expect(scrubText('inet6 febf::1 up', DEFAULT_PRIVACY)).toBe('inet6 febf::1 up');
+    expect(isPrivateIp('febf::1')).toBe(true);
+    expect(isPrivateIp('fec0::1')).toBe(false);
+    expect(scrubText('from ::ffff:192.168.1.5 and ::ffff:203.0.113.5', DEFAULT_PRIVACY)).toBe(
+      'from ::ffff:192.168.1.5 and ::ffff:203.0.*.*',
+    );
+    expect(scrubText('from ::ffff:203.0.113.5', off({ ips: false }))).toBe('from ::ffff:[ip]');
+  });
+
   it('never sends a secret, at any depth', () => {
     expect(
       stripSecrets({
