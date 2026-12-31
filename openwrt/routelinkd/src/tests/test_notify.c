@@ -242,8 +242,56 @@ static void test_responses(void)
 	T_EQ_STR(body, "Push notifications are set up correctly.");
 }
 
+static void test_anomaly(void)
+{
+	T_EQ_U64(rl_notify_sub_parse("anomaly"), RL_NS_ANOMALY);
+	T_EQ_U64(RL_NS_ANOMALY, 16);
+	T_EQ_U64(rl_notify_sub_of(RL_NE_ANOMALY), RL_NS_ANOMALY);
+	T_EQ_U64(rl_notify_sub_of(RL_NE_OUTAGE), RL_NS_OUTAGE);
+
+	char title[160], body[512];
+	rl_notify_event e = ev(RL_NE_ANOMALY, 0, "小明的电脑");
+	e.anomaly = "traffic_spike";
+	e.value = 1288490189; /* 1.2 GiB */
+	e.ratio10 = 80;
+	e.severe = true;
+	rl_notify_format(&e, 1, "家里", true, title, sizeof(title), body, sizeof(body));
+	T_EQ_STR(title, "小明的电脑 15 分钟流量 1.2 GB，约为平时的 8 倍");
+	T_EQ_STR(body, "流量突增（高危）\n家里");
+
+	e = ev(RL_NE_ANOMALY, 0, "Desk-PC");
+	e.anomaly = "traffic_spike";
+	e.value = 1288490189;
+	e.ratio10 = 53;
+	rl_notify_format(&e, 1, "Home", false, title, sizeof(title), body, sizeof(body));
+	T_EQ_STR(title, "Desk-PC used 1.2 GB in 15 min, about 5.3 times the usual");
+	T_EQ_STR(body, "Traffic spike\nHome");
+
+	e = ev(RL_NE_ANOMALY, 0, "NAS");
+	e.anomaly = "upload_high";
+	e.value = 350ull << 20;
+	e.share = 62;
+	rl_notify_format(&e, 1, "", true, title, sizeof(title), body, sizeof(body));
+	T_EQ_STR(title, "NAS 1 小时上传 350.0 MB，占 62%");
+	T_EQ_STR(body, "持续高上行");
+	rl_notify_format(&e, 1, "", false, title, sizeof(title), body, sizeof(body));
+	T_EQ_STR(title, "NAS uploaded 350.0 MB in an hour (62% of its traffic)");
+
+	e = ev(RL_NE_ANOMALY, 0, "Switch");
+	e.anomaly = "conns_high";
+	e.value = 180;
+	rl_notify_format(&e, 1, "", true, title, sizeof(title), body, sizeof(body));
+	T_EQ_STR(title, "Switch 同时有 180 个连接");
+	T_EQ_STR(body, "并发连接偏高");
+	e.severe = true;
+	rl_notify_format(&e, 1, "", false, title, sizeof(title), body, sizeof(body));
+	T_EQ_STR(title, "Switch has 180 connections open");
+	T_EQ_STR(body, "Many connections (severe)");
+}
+
 int main(void)
 {
+	T_RUN(test_anomaly);
 	T_RUN(test_subscriptions);
 	T_RUN(test_format_single);
 	T_RUN(test_format_merged_and_truncated);

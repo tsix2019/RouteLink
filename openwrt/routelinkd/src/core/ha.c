@@ -11,7 +11,7 @@
 #define SUPPORT_URL "https://github.com/tsix2019/RouteLink"
 
 static const char *const EVENT_TYPES[] = { "device_new", "device_arrive", "device_leave",
-					   "quota_warn", "quota_exceeded", "outage" };
+					   "quota_warn", "quota_exceeded", "outage", "anomaly" };
 
 void rl_ha_conf_init(rl_ha_conf *c, const char *id, const char *base_topic, const char *prefix)
 {
@@ -366,6 +366,7 @@ char *rl_ha_event_json(const rl_notify_event *ev)
 		[RL_NE_DEVICE_NEW] = "device_new",	 [RL_NE_DEVICE_ARRIVE] = "device_arrive",
 		[RL_NE_DEVICE_LEAVE] = "device_leave",	 [RL_NE_QUOTA_WARN] = "quota_warn",
 		[RL_NE_QUOTA_EXCEEDED] = "quota_exceeded", [RL_NE_OUTAGE] = "outage",
+		[RL_NE_ANOMALY] = "anomaly",
 	};
 	json_object *o = json_object_new_object();
 	add_str(o, "event_type", (size_t)ev->kind < RL_ARRAY_SIZE(kinds) ? kinds[ev->kind] : "unknown");
@@ -392,6 +393,12 @@ char *rl_ha_event_json(const rl_notify_event *ev)
 		json_object_object_add(o, "duration", json_object_new_int64(ev->duration));
 		if (ev->cause)
 			add_str(o, "cause", ev->cause);
+		break;
+	case RL_NE_ANOMALY:
+		if (ev->anomaly)
+			add_str(o, "anomaly", ev->anomaly);
+		json_object_object_add(o, "value", json_object_new_int64((int64_t)ev->value));
+		json_object_object_add(o, "severe", json_object_new_boolean(ev->severe));
 		break;
 	default:
 		break;

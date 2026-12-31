@@ -21,6 +21,8 @@ unsigned rl_notify_sub_parse(const char *s)
 		return RL_NS_QUOTA;
 	if (strcmp(s, "outage") == 0)
 		return RL_NS_OUTAGE;
+	if (strcmp(s, "anomaly") == 0)
+		return RL_NS_ANOMALY;
 	return 0;
 }
 
@@ -35,6 +37,8 @@ unsigned rl_notify_sub_of(rl_notify_kind k)
 	case RL_NE_QUOTA_WARN:
 	case RL_NE_QUOTA_EXCEEDED:
 		return RL_NS_QUOTA;
+	case RL_NE_ANOMALY:
+		return RL_NS_ANOMALY;
 	default:
 		return RL_NS_OUTAGE;
 	}
@@ -87,6 +91,39 @@ static const char *cause_text(const char *cause, bool zh)
 	return zh ? "上游不通" : "the provider's network was down";
 }
 
+/* "8" or "5.3" from a ratio times 10. */
+static void ratio_text(uint32_t r10, char *out, size_t size)
+{
+	if (r10 % 10)
+		snprintf(out, size, "%" PRIu32 ".%" PRIu32, r10 / 10, r10 % 10);
+	else
+		snprintf(out, size, "%" PRIu32, r10 / 10);
+}
+
+static void describe_anomaly(const rl_notify_event *e, bool zh, const char *who, char *head, size_t hs, char *detail,
+			     size_t ds)
+{
+	char amount[24], ratio[24];
+	const char *kind = e->anomaly ? e->anomaly : "";
+	const char *severe = e->severe ? (zh ? "（高危）" : " (severe)") : "";
+	if (strcmp(kind, "conns_high") == 0) {
+		snprintf(head, hs, zh ? "%s 同时有 %" PRIu64 " 个连接" : "%s has %" PRIu64 " connections open", who, e->value);
+		snprintf(detail, ds, "%s%s", zh ? "并发连接偏高" : "Many connections", severe);
+		return;
+	}
+	human_bytes(e->value, amount, sizeof(amount));
+	if (strcmp(kind, "upload_high") == 0) {
+		snprintf(head, hs, zh ? "%s 1 小时上传 %s，占 %" PRIu32 "%%" : "%s uploaded %s in an hour (%" PRIu32 "%% of its traffic)",
+			 who, amount, e->share);
+		snprintf(detail, ds, "%s%s", zh ? "持续高上行" : "Sustained upload", severe);
+		return;
+	}
+	ratio_text(e->ratio10, ratio, sizeof(ratio));
+	snprintf(head, hs, zh ? "%s 15 分钟流量 %s，约为平时的 %s 倍" : "%s used %s in 15 min, about %s times the usual", who,
+		 amount, ratio);
+	snprintf(detail, ds, "%s%s", zh ? "流量突增" : "Traffic spike", severe);
+}
+
 /* Headline and detail line of one event. */
 static void describe(const rl_notify_event *e, bool zh, char *head, size_t hs, char *detail, size_t ds)
 {
@@ -124,6 +161,9 @@ static void describe(const rl_notify_event *e, bool zh, char *head, size_t hs, c
 		human_duration(e->duration, zh, dur, sizeof(dur));
 		snprintf(head, hs, "%s", zh ? "网络已恢复" : "The internet is back");
 		snprintf(detail, ds, zh ? "断网 %s，原因：%s" : "Down for %s: %s", dur, cause_text(e->cause, zh));
+		break;
+	case RL_NE_ANOMALY:
+		describe_anomaly(e, zh, who, head, hs, detail, ds);
 		break;
 	}
 }
