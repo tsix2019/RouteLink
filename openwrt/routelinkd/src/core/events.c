@@ -32,6 +32,8 @@ static const char *const NAMES[RL_EV_TYPE_END] = {
 	[RL_EV_QUOTA_WARN] = "quota_warn",       [RL_EV_QUOTA_EXCEEDED] = "quota_exceeded",
 	[RL_EV_QUOTA_RESET] = "quota_reset",     [RL_EV_LIMIT_APPLIED] = "limit_applied",
 	[RL_EV_WAN_ADDRESS] = "wan_address",
+	[RL_EV_TRAFFIC_SPIKE] = "traffic_spike", [RL_EV_UPLOAD_HIGH] = "upload_high",
+	[RL_EV_CONNS_HIGH] = "conns_high",
 };
 
 const char *rl_event_name(rl_event_type t)
@@ -45,6 +47,28 @@ rl_event_type rl_event_parse(const char *name)
 		if (name && strcmp(NAMES[t], name) == 0)
 			return (rl_event_type)t;
 	return 0;
+}
+
+int64_t rl_event_pack(uint64_t value, bool severe)
+{
+	if (value > RL_EV_VALUE_MASK)
+		value = RL_EV_VALUE_MASK;
+	return (int64_t)(value | (severe ? RL_EV_SEVERE : 0));
+}
+
+uint64_t rl_event_value(int64_t a)
+{
+	return (uint64_t)a & RL_EV_VALUE_MASK;
+}
+
+bool rl_event_severe(int64_t a)
+{
+	return ((uint64_t)a & RL_EV_SEVERE) != 0;
+}
+
+bool rl_event_graded(rl_event_type t)
+{
+	return t == RL_EV_TRAFFIC_SPIKE || t == RL_EV_UPLOAD_HIGH || t == RL_EV_CONNS_HIGH;
 }
 
 static void encode(const rl_event *ev, uint8_t out[REC])
