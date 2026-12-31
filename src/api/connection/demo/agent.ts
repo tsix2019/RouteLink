@@ -32,7 +32,19 @@ export const AGENT_DATA_DAYS = 120;
 const WAN_OVERHEAD = 1.03;
 const RETENTION = { minute_hours: 48, hour_days: 90, day_days: 730, event_days: 90 };
 /** Modules of this plugin build (P2): `info.capabilities`. */
-export const DEMO_CAPABILITIES = ['traffic', 'wifi', 'latency', 'speedtest', 'limits', 'quotas', 'dns', 'notify', 'mqtt', 'wan_addresses'];
+export const DEMO_CAPABILITIES = [
+  'traffic',
+  'wifi',
+  'latency',
+  'speedtest',
+  'limits',
+  'quotas',
+  'dns',
+  'notify',
+  'mqtt',
+  'wan_addresses',
+  'anomaly',
+];
 
 interface DemoMark {
   trusted: boolean;
@@ -362,6 +374,8 @@ export interface Ev {
   type: string;
   mac?: string;
   value?: number;
+  /** Anomaly events: rated severe by the plugin. */
+  severe?: boolean;
 }
 
 /**
@@ -375,6 +389,17 @@ const FLAPS: readonly (readonly [off: number, on: number])[] = [
   [300, 380],
   [600, 660],
 ];
+
+/** The demo's one traffic anomaly: the desktop pulled a large game update yesterday evening. */
+const SPIKE_HOST = 'Desk-PC';
+const SPIKE_BYTES = 1_288_490_189; // 1.2 GB in 15 minutes: severe
+const spikeEvent = (ctx: Ctx, mac: string): Ev => ({
+  ts: localMidnight(ctx.now) - DAY + 21 * HOUR + 40 * MINUTE,
+  type: 'traffic_spike',
+  mac,
+  value: SPIKE_BYTES,
+  severe: true,
+});
 
 /** Joins, the laptops' nightly sleep, the two devices that left, and plugin starts. */
 function eventList(ctx: Ctx, start: number, end: number): Ev[] {
@@ -400,6 +425,7 @@ function eventList(ctx: Ctx, start: number, end: number): Ev[] {
         }
       }
     }
+    if (d.hostname === SPIKE_HOST) out.push(spikeEvent(ctx, d.mac));
     if (!d.online) out.push({ ts: ctx.now - OFFLINE_FOR, type: 'device_offline', mac: d.mac });
   });
   out.push(...wifiEvents(ctx, 'gateway', from, to));
@@ -426,6 +452,9 @@ const EVENT_TYPES = [
   'quota_exceeded',
   'quota_reset',
   'wan_address',
+  'traffic_spike',
+  'upload_high',
+  'conns_high',
 ];
 
 /** The `events` method over a list of events (the gateway's, or the demo AP's). */
@@ -498,6 +527,7 @@ export const agentHandlers: Record<string, Handler> = {
       'quotas',
       ...(demoDnsEnabled(state) ? ['dns'] : []),
       'notify',
+      'anomaly',
     ],
     limits_error: '',
     dns_enabled: demoDnsEnabled(state),
