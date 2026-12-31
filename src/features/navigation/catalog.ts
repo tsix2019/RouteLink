@@ -114,6 +114,14 @@ export const DESTINATIONS: Destination[] = [
     ...R,
   },
   {
+    title: 'network:wanHistory.title',
+    icon: 'schedule',
+    path: '/network/wan-history',
+    section: 'tabs.network',
+    keywords: ['ip', 'ipv6', 'pppoe', '公网', '重拨'],
+    ...R,
+  },
+  {
     title: 'diagnostics:entries.speed',
     icon: 'speed',
     path: '/network/diagnostics/speed',
@@ -198,6 +206,14 @@ export const DESTINATIONS: Destination[] = [
   { title: 'more:leds', icon: 'light', path: '/more/leds', section: 'more:software', keywords: ['led'], ...R },
   { title: 'more:security.title', icon: 'shield', path: '/more/security', section: 'more:router', ...R },
   { title: 'more:logs', icon: 'logs', path: '/more/logs', section: 'more:router', keywords: ['syslog', 'dmesg'], ...R },
+  {
+    title: 'timeline:title',
+    icon: 'calendar',
+    path: '/more/timeline',
+    section: 'more:router',
+    keywords: ['events', 'history', 'activity', '动态', '记录'],
+    ...R,
+  },
   { title: 'agent:title', icon: 'plugin', path: '/more/agent', section: 'more:router', keywords: ['routelinkd'], ...R },
   {
     title: 'assistant:title',

@@ -9,6 +9,7 @@ import { deviceIcon } from '@/features/devices/deviceIcon';
 import { useOpenPage } from '@/features/navigation/tabs';
 import { PresenceAlertSection } from '@/features/presence/PresenceAlertSection';
 import { useDeviceActions } from '@/features/devices/useDeviceActions';
+import { DeviceTimelineSection } from '@/features/timeline/DeviceTimelineSection';
 import { DeviceTrafficEntry } from '@/features/traffic/DeviceTrafficEntry';
 import { getParental } from '@/api/services/parental';
 import { useRouterQuery } from '@/hooks/router-queries';
@@ -150,6 +151,8 @@ export function DeviceContent({ client, clients }: { client: Client; clients: Cl
       <DeviceTrafficEntry mac={client.mac} />
 
       <PresenceAlertSection mac={client.mac} name={client.name} />
+
+      <DeviceTimelineSection mac={client.mac} />
 
       {wifi ? (
         <ListSection>

@@ -75,7 +75,7 @@ static void load_zones(zone_map *m)
 	uci_free_context(ctx);
 }
 
-enum { IF_NAME, IF_UP, IF_L3, IF_V4, IF_V6, IF_V6PFX, IF_ROUTE, __IF_MAX };
+enum { IF_NAME, IF_UP, IF_L3, IF_V4, IF_V6, IF_V6PFX, IF_V6DEL, IF_ROUTE, __IF_MAX };
 static const struct blobmsg_policy if_policy[__IF_MAX] = {
 	[IF_NAME] = { "interface", BLOBMSG_TYPE_STRING },
 	[IF_UP] = { "up", BLOBMSG_TYPE_BOOL },
@@ -83,14 +83,16 @@ static const struct blobmsg_policy if_policy[__IF_MAX] = {
 	[IF_V4] = { "ipv4-address", BLOBMSG_TYPE_ARRAY },
 	[IF_V6] = { "ipv6-address", BLOBMSG_TYPE_ARRAY },
 	[IF_V6PFX] = { "ipv6-prefix-assignment", BLOBMSG_TYPE_ARRAY },
+	[IF_V6DEL] = { "ipv6-prefix", BLOBMSG_TYPE_ARRAY },
 	[IF_ROUTE] = { "route", BLOBMSG_TYPE_ARRAY },
 };
 
-enum { A_ADDR, A_MASK, A_LOCAL, __A_MAX };
+enum { A_ADDR, A_MASK, A_LOCAL, A_PREFERRED, __A_MAX };
 static const struct blobmsg_policy addr_policy[__A_MAX] = {
 	[A_ADDR] = { "address", BLOBMSG_TYPE_STRING },
 	[A_MASK] = { "mask", BLOBMSG_TYPE_INT32 },
 	[A_LOCAL] = { "local-address", BLOBMSG_TYPE_TABLE },
+	[A_PREFERRED] = { "preferred", BLOBMSG_TYPE_INT32 },
 };
 
 enum { R_TARGET, R_MASK, R_NEXTHOP, __R_MAX };
@@ -106,29 +108,41 @@ static bool ip_unspecified(const rl_ip *ip)
 	return memcmp(ip->a, zero, sizeof(zero)) == 0;
 }
 
-/* The next hop of a default route (family 4 or 6) in netifd's route list. */
-static bool default_nexthop(struct blob_attr *routes, int family, rl_ip *out)
+/* A default route (family 4 or 6) in netifd's route list, with a next hop when need_hop (it goes to out). */
+static bool find_default(struct blob_attr *routes, int family, rl_ip *out, bool need_hop)
 {
 	struct blob_attr *cur;
 	int rem;
 	if (routes)
 		blobmsg_for_each_attr(cur, routes, rem) {
 			struct blob_attr *tb[__R_MAX];
-			rl_ip target;
+			rl_ip target, hop;
 			blobmsg_parse(route_policy, __R_MAX, tb, blobmsg_data(cur), blobmsg_len(cur));
-			if (!tb[R_TARGET] || !tb[R_MASK] || blobmsg_get_u32(tb[R_MASK]) != 0 || !tb[R_NEXTHOP] ||
-			    !rl_ip_parse(blobmsg_get_string(tb[R_TARGET]), &target) || target.family != family ||
-			    !rl_ip_parse(blobmsg_get_string(tb[R_NEXTHOP]), out) || ip_unspecified(out))
+			if (!tb[R_TARGET] || !tb[R_MASK] || blobmsg_get_u32(tb[R_MASK]) != 0 ||
+			    !rl_ip_parse(blobmsg_get_string(tb[R_TARGET]), &target) || target.family != family)
 				continue;
+			bool has = tb[R_NEXTHOP] && rl_ip_parse(blobmsg_get_string(tb[R_NEXTHOP]), &hop) &&
+				   !ip_unspecified(&hop);
+			if (need_hop && !has)
+				continue;
+			if (has && out)
+				*out = hop;
 			return true;
 		}
 	return false;
+}
+
+/* The next hop of a default route (family 4 or 6) in netifd's route list. */
+static bool default_nexthop(struct blob_attr *routes, int family, rl_ip *out)
+{
+	return find_default(routes, family, out, true);
 }
 
 typedef struct {
 	rl_netinfo *ni;
 	zone_map zones;
 	bool ok;
+	bool v4_default; /* ni->wan_addr.v4 is set: it came from an interface with the IPv4 default route */
 } dump_ctx;
 
 /* address/mask entries: the host address is always the router's; the network is LAN when lan is set. */
@@ -162,6 +176,63 @@ static void add_addrs(rl_netinfo *ni, struct blob_attr *list, bool lan, bool pre
 	}
 }
 
+/* An interface of a WAN zone, or one netifd made for it ("wan_6": the DHCPv6 of a PPPoE WAN). */
+static bool wan_member(const zone_map *m, const char *name)
+{
+	char base[RL_IFACE_NAMELEN];
+	size_t n = strlen(name);
+	if (zone_kind(m, name) == 1)
+		return true;
+	if (n < 3 || n - 2 >= sizeof(base) || name[n - 2] != '_' || (name[n - 1] != '4' && name[n - 1] != '6'))
+		return false;
+	memcpy(base, name, n - 2);
+	base[n - 2] = '\0';
+	return zone_kind(m, base) == 1;
+}
+
+static bool first_v4(struct blob_attr *list, rl_ip *out)
+{
+	struct blob_attr *cur;
+	int rem;
+	blobmsg_for_each_attr(cur, list, rem) {
+		struct blob_attr *tb[__A_MAX];
+		blobmsg_parse(addr_policy, __A_MAX, tb, blobmsg_data(cur), blobmsg_len(cur));
+		if (tb[A_ADDR] && rl_ip_parse(blobmsg_get_string(tb[A_ADDR]), out) && out->family == 4)
+			return true;
+	}
+	return false;
+}
+
+/*
+ * The WAN's IPv4 and delegated prefixes. IPv4 comes only from an interface that carries the IPv4 default route: other
+ * WAN-zone interfaces (a static modem-management address, a VPN client) stay up while PPPoE is down and would record
+ * a bogus address. Without such an interface the IPv4 stays empty and the tracker keeps the previous one.
+ */
+static void wan_addrs(dump_ctx *d, struct blob_attr **tb)
+{
+	rl_wanaddr_snap *s = &d->ni->wan_addr;
+	struct blob_attr *cur;
+	int rem;
+	rl_ip ip;
+	if (!d->v4_default && tb[IF_V4] && find_default(tb[IF_ROUTE], 4, NULL, false) && first_v4(tb[IF_V4], &ip)) {
+		rl_wanaddr_set_v4(s, &ip, false);
+		d->v4_default = true;
+	}
+	if (tb[IF_V6DEL])
+		blobmsg_for_each_attr(cur, tb[IF_V6DEL], rem) {
+			struct blob_attr *at[__A_MAX];
+			blobmsg_parse(addr_policy, __A_MAX, at, blobmsg_data(cur), blobmsg_len(cur));
+			if (!at[A_ADDR] || !at[A_MASK] || !rl_ip_parse(blobmsg_get_string(at[A_ADDR]), &ip))
+				continue;
+			/* a deprecated prefix (preferred lifetime 0) is being renumbered away; the new one comes later */
+			if (at[A_PREFERRED] && blobmsg_get_u32(at[A_PREFERRED]) == 0)
+				continue;
+			uint32_t len = blobmsg_get_u32(at[A_MASK]);
+			if (len <= 128)
+				rl_wanaddr_offer_prefix(s, &ip, (uint8_t)len);
+		}
+}
+
 static void dump_cb(struct ubus_request *req, int type, struct blob_attr *msg)
 {
 	dump_ctx *d = req->priv;
@@ -191,6 +262,8 @@ static void dump_cb(struct ubus_request *req, int type, struct blob_attr *msg)
 			if (ni->n_wan_names < RL_MAX_WAN_NAMES)
 				snprintf(ni->wan_names[ni->n_wan_names++], RL_IFACE_NAMELEN, "%s", name);
 		}
+		if (up && wan_member(&d->zones, name))
+			wan_addrs(d, tb);
 		if (!up || !l3)
 			continue;
 		if (kind == 1) {

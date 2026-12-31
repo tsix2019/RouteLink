@@ -1,0 +1,70 @@
+{
+  "title": "Timeline",
+  "group": {
+    "all": "All",
+    "presence": "Online / offline",
+    "wifi": "Wi-Fi",
+    "wan": "Internet",
+    "limits": "Quotas",
+    "anomaly": "Unusual traffic",
+    "system": "Plugin"
+  },
+  "filter": {
+    "group": "Show",
+    "device": "Device",
+    "allDevices": "All devices"
+  },
+  "day": {
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "earlier": "Earlier",
+    "later": "Later"
+  },
+  "empty": "Nothing happened on this day.",
+  "truncated": "A busy day: only the latest {{n}} events are shown.",
+  "showMore": "Show {{n}} more rows",
+  "type": {
+    "device_new": "First seen",
+    "device_online": "Online",
+    "device_offline": "Offline",
+    "wifi_connect": "Joined Wi-Fi",
+    "wifi_disconnect": "Left Wi-Fi",
+    "wan_down": "WAN down",
+    "wan_up": "WAN up",
+    "outage": "Outage",
+    "wan_address": "WAN address changed",
+    "quota_warn": "Quota at 80%",
+    "quota_exceeded": "Quota used up",
+    "quota_reset": "New quota period",
+    "traffic_spike": "Traffic spike",
+    "upload_high": "Heavy upload",
+    "conns_high": "Many connections",
+    "daemon_start": "Plugin started",
+    "time_jump": "Clock adjusted",
+    "commit_failed": "Saving data failed",
+    "data_recovered": "Data recovered"
+  },
+  "detail": {
+    "withNote": "{{label}} · {{note}}",
+    "outage": "{{cause}} · {{duration}}",
+    "outageOngoing": "{{cause}} · ongoing",
+    "wanRedial": "New address after reconnecting",
+    "wanChanged": "Address changed while connected",
+    "spike": "Traffic spike: {{bytes}} in 15 minutes",
+    "upload": "Heavy upload: {{bytes}} in an hour",
+    "conns": "{{n}} connections at once",
+    "timeJump": "Clock adjusted by {{duration}}"
+  },
+  "merged": "{{labels}} ×{{n}}",
+  "severe": "Severe",
+  "card": {
+    "title": "Recent activity",
+    "empty": "Nothing in the last 7 days.",
+    "error": "Couldn't load recent activity"
+  },
+  "device": {
+    "title": "Recent activity",
+    "all": "Full timeline",
+    "empty": "Nothing for this device in the last 7 days."
+  }
+}

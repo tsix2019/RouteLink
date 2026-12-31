@@ -136,7 +136,7 @@ static void test_router_configs(void)
 	T_ASSERT(ev != NULL);
 	json_object *types = NULL;
 	T_ASSERT(json_object_object_get_ex(ev, "event_types", &types));
-	T_EQ_I64(json_object_array_length(types), 6);
+	T_EQ_I64(json_object_array_length(types), 7);
 	T_EQ_STR(get_str(ev, "state_topic", NULL), "routelink/001122aabbcc/event");
 	sink_free(&s);
 
@@ -238,6 +238,11 @@ static void test_events(void)
 	ev = (rl_notify_event){ .kind = RL_NE_QUOTA_EXCEEDED, .ts = 1, .used = 2500000, .limit = 2000000, .slow_down = true };
 	j = rl_ha_event_json(&ev);
 	T_EQ_STR(j, "{\"event_type\":\"quota_exceeded\",\"ts\":1,\"used_mb\":2.5,\"limit_mb\":2.0,\"slow_down\":true}");
+	free(j);
+
+	ev = (rl_notify_event){ .kind = RL_NE_ANOMALY, .ts = 7, .anomaly = "conns_high", .value = 180 };
+	j = rl_ha_event_json(&ev);
+	T_EQ_STR(j, "{\"event_type\":\"anomaly\",\"ts\":7,\"anomaly\":\"conns_high\",\"value\":180,\"severe\":false}");
 	free(j);
 }
 

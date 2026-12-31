@@ -2,6 +2,7 @@
 #ifndef RL_EVENTS_H
 #define RL_EVENTS_H
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -24,6 +25,10 @@ typedef enum {
 	RL_EV_QUOTA_EXCEEDED,  /* a = bytes used; blocked or slowed down */
 	RL_EV_QUOTA_RESET,     /* a new quota period began */
 	RL_EV_LIMIT_APPLIED,   /* a = speed-limit rules now set up (debugging) */
+	RL_EV_WAN_ADDRESS,     /* a = rl_wanaddr_reason (1 after a redial, 2 while up): core/wanaddr recorded a change */
+	RL_EV_TRAFFIC_SPIKE,   /* a = rl_event_pack(bytes in the last 15 min, severe) */
+	RL_EV_UPLOAD_HIGH,     /* a = rl_event_pack(bytes sent in the last 60 min, severe) */
+	RL_EV_CONNS_HIGH,      /* a = rl_event_pack(concurrent connections, false) */
 	RL_EV_TYPE_END
 } rl_event_type;
 
@@ -54,5 +59,16 @@ void rl_events_scan(const rl_events *e, int64_t start, int64_t end, uint32_t typ
 const char *rl_event_name(rl_event_type t);
 /* Inverse of rl_event_name; 0 for unknown names. */
 rl_event_type rl_event_parse(const char *name);
+
+/*
+ * Graded events (the traffic anomalies) carry a value and a severity in a: the value in the low 62 bits,
+ * bit 62 set when severe. The API hands them out as value and severe.
+ */
+#define RL_EV_SEVERE (1ULL << 62)
+#define RL_EV_VALUE_MASK (RL_EV_SEVERE - 1)
+int64_t rl_event_pack(uint64_t value, bool severe);
+uint64_t rl_event_value(int64_t a);
+bool rl_event_severe(int64_t a);
+bool rl_event_graded(rl_event_type t);
 
 #endif

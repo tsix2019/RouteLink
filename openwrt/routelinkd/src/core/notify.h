@@ -17,6 +17,7 @@ typedef enum {
 	RL_NE_QUOTA_WARN,
 	RL_NE_QUOTA_EXCEEDED,
 	RL_NE_OUTAGE, /* sent after the internet is back, with its duration */
+	RL_NE_ANOMALY, /* unusual traffic of a device: anomaly, value, ratio10 / share, severe */
 } rl_notify_kind;
 
 typedef struct {
@@ -29,10 +30,15 @@ typedef struct {
 	bool slow_down;       /* quota action: slowed down instead of cut off */
 	int64_t duration;     /* outage, leave: seconds */
 	const char *cause;    /* outage: "wan_down" | "redial" | "upstream" */
+	const char *anomaly; /* anomaly: "traffic_spike" | "upload_high" | "conns_high" */
+	uint64_t value;      /* anomaly: bytes, or connections for conns_high */
+	uint32_t ratio10;    /* traffic_spike: x the usual 15 minutes, times 10 */
+	uint32_t share;      /* upload_high: percent of the hour's traffic that went up */
+	bool severe;         /* anomaly */
 } rl_notify_event;
 
 /* Channel subscriptions (UCI `list events`). */
-enum { RL_NS_DEVICE_NEW = 1, RL_NS_DEVICE_WATCH = 2, RL_NS_QUOTA = 4, RL_NS_OUTAGE = 8 };
+enum { RL_NS_DEVICE_NEW = 1, RL_NS_DEVICE_WATCH = 2, RL_NS_QUOTA = 4, RL_NS_OUTAGE = 8, RL_NS_ANOMALY = 16 };
 unsigned rl_notify_sub_parse(const char *s);
 /* The subscription an event belongs to. */
 unsigned rl_notify_sub_of(rl_notify_kind k);

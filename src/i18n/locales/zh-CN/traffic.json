@@ -85,6 +85,20 @@
     "today": "今天 ↓ {{rx}} ↑ {{tx}}",
     "needsPlugin": "安装插件后可查看"
   },
+  "anomaly": {
+    "title": "流量异常",
+    "severe": "高危",
+    "kind": {
+      "traffic_spike": "流量突增",
+      "upload_high": "持续高上行",
+      "conns_high": "并发连接偏高"
+    },
+    "detail": {
+      "traffic_spike": "15 分钟流量 {{amount}}，远高于平时",
+      "upload_high": "1 小时上传 {{amount}}",
+      "conns_high": "同时有 {{amount}} 个连接"
+    }
+  },
   "wan": {
     "title": "WAN 口历史",
     "daily": "按日",

@@ -250,6 +250,75 @@ static void count_conn(uint64_t tag, void *ctx)
 			d->conn_count[tag_dev(tag, i)]++;
 }
 
+/* ---- traffic anomalies (gateway role) ---- */
+
+/* Runs on the gateway (an access point sees no full internet traffic) once the clock is trusted. */
+bool rl_daemon_anomaly_on(const rl_daemon *d)
+{
+	return d->cfg.anomaly && d->role.gateway && d->synced;
+}
+
+/* Forgets the detector's state; the next closed minute primes it again from what is stored. */
+static void anomaly_reset(rl_daemon *d)
+{
+	rl_anomaly_reset(d->anomaly);
+	d->anomaly_primed = false;
+}
+
+static void on_anomaly(const rl_anomaly *x, void *ctx)
+{
+	rl_daemon *d = ctx;
+	rl_event_type type = rl_anomaly_event(x->kind);
+	event(d, type, x->dev, rl_event_pack(x->value, x->severe));
+	rl_device *dev = rl_devtab_by_idx(d->devs, x->dev);
+	if (!dev)
+		return;
+	char mac[RL_MAC_STRLEN];
+	rl_mac_format(&dev->mac, mac);
+	syslog(LOG_NOTICE, "%s: %s, %llu%s", mac, rl_event_name(type), (unsigned long long)x->value,
+	       x->severe ? " (severe)" : "");
+	rl_notify_event n = { .kind = RL_NE_ANOMALY,
+			      .ts = rl_daemon_now(),
+			      .anomaly = rl_event_name(type),
+			      .value = x->value,
+			      .ratio10 = x->ratio10,
+			      .share = x->share,
+			      .severe = x->severe };
+	rl_daemon_describe(d, &dev->mac, &n);
+	rl_daemon_notify(d, &n);
+}
+
+static bool prime_rec(const rl_rec *r, void *ctx)
+{
+	rl_anomaly_feed(ctx, r, NULL, NULL);
+	return true;
+}
+
+/*
+ * The detector starts from the stored minutes of the last RL_AN_PRIME_SEC (a restart keeps the usual amounts
+ * and needs no hour of history again) and the alerts of the last hour (a restart does not repeat them).
+ */
+static void prime_anomaly(rl_daemon *d)
+{
+	const size_t cap = 1024;
+	int64_t now = rl_daemon_now();
+	rl_anomaly_reset(d->anomaly);
+	d->anomaly_primed = true;
+	rl_store_scan(d->store, RL_TIER_MINUTE, now - RL_AN_PRIME_SEC, now, prime_rec, d->anomaly);
+	rl_event *ev = malloc(cap * sizeof(*ev));
+	if (!ev)
+		abort();
+	size_t n, total;
+	uint32_t mask = 1u << RL_EV_TRAFFIC_SPIKE | 1u << RL_EV_UPLOAD_HIGH | 1u << RL_EV_CONNS_HIGH;
+	rl_events_scan(d->events, now - RL_AN_COOLDOWN * 60, now + 1, mask, -1, 0, cap, ev, &n, &total);
+	for (size_t i = 0; i < n; i++) {
+		int k = rl_anomaly_kind_of((rl_event_type)ev[i].type);
+		if (k >= 0 && ev[i].dev != RL_EV_NO_DEV)
+			rl_anomaly_mark(d->anomaly, ev[i].dev, (rl_anomaly_kind)k, ev[i].ts);
+	}
+	free(ev);
+}
+
 /* ---- presence ---- */
 
 static void on_presence(rl_device *dev, bool online, void *ctx)
@@ -332,6 +401,7 @@ static void handle_time_jump(rl_daemon *d, int64_t now)
 	int64_t jump = now - d->last_clock;
 	syslog(LOG_NOTICE, "clock jumped by %lld s", (long long)jump);
 	rl_devtab_home_reset(d->devs);
+	anomaly_reset(d); /* minutes before and after the jump do not line up */
 	d->home_quiet_until = now + RL_STARTUP_GRACE;
 	if (!d->synced) {
 		/* everything recorded so far carries the wrong time: drop it, the clock is set now */
@@ -952,7 +1022,80 @@ static void detect_probe(rl_daemon *d)
 	update_wan(d);
 }
 
-/* netifd's ifup / ifdown: WAN events for the outage cause and the event log, then a fresh network view. */
+/* ---- WAN address history (gateway role) ---- */
+
+static void wan_addr_record(rl_daemon *d, const uint8_t rec_in[RL_SERIES_REC_SIZE])
+{
+	uint8_t rec[RL_SERIES_REC_SIZE];
+	int64_t ts, newest;
+	rl_wanaddr_reason reason;
+	rl_wanaddr_snap s;
+	char v4[RL_IP_STRLEN], prefix[RL_WANADDR_PREFIX_STRLEN];
+	if (!rl_wanaddr_decode(rec_in, &ts, &reason, &s))
+		return;
+	if (!d->wan_addrs) {
+		syslog(LOG_WARNING, "WAN address change not recorded (history file not open)");
+		return;
+	}
+	/* after the clock stepped back the record would be older than the newest one: keep the change at that time */
+	memcpy(rec, rec_in, sizeof(rec));
+	newest = rl_series_newest(d->wan_addrs);
+	if (newest != INT64_MIN && ts < newest)
+		rl_wanaddr_encode(rec, newest, reason, &s);
+	if (rl_series_append(d->wan_addrs, rec) != 0) {
+		syslog(LOG_WARNING, "WAN address change not recorded (append failed)");
+		return;
+	}
+	rl_wanaddr_format(&s, v4, prefix);
+	syslog(LOG_INFO, "WAN address %s, prefix %s (%s)", v4[0] ? v4 : "none", prefix[0] ? prefix : "none",
+	       rl_wanaddr_reason_name(reason));
+	/* the first record of an empty history is not a change: no event for the timeline */
+	if (reason != RL_WANADDR_INITIAL)
+		event(d, RL_EV_WAN_ADDRESS, RL_EV_NO_DEV, reason);
+}
+
+static void wan_addr_arm(rl_daemon *d)
+{
+	int64_t due = rl_wanaddr_due_in(&d->wan_track, rl_daemon_now());
+	if (due >= 0)
+		uloop_timeout_set(&d->wan_addr_timer, (int)(due > 3600 ? 3600 * 1000 + 500 : due * 1000 + 500));
+	else
+		uloop_timeout_cancel(&d->wan_addr_timer);
+}
+
+/* After every network refresh: the WAN's addresses now (gateway role, trusted clock). */
+static void wan_addr_check(rl_daemon *d)
+{
+	uint8_t rec[RL_SERIES_REC_SIZE];
+	if (!d->role.gateway || !d->synced || !d->wan_addrs)
+		return;
+	if (rl_wanaddr_observe(&d->wan_track, &d->net.wan_addr, rl_daemon_now(), rec))
+		wan_addr_record(d, rec);
+	wan_addr_arm(d);
+}
+
+static void wan_addr_timer_cb(struct uloop_timeout *t)
+{
+	rl_daemon *d = container_of(t, rl_daemon, wan_addr_timer);
+	uint8_t rec[RL_SERIES_REC_SIZE];
+	if (rl_wanaddr_tick(&d->wan_track, rl_daemon_now(), rec))
+		wan_addr_record(d, rec);
+	wan_addr_arm(d);
+}
+
+/* A change still settling is written now: the WAN went down, the daemon stops, the data moves. */
+static void wan_addr_flush(rl_daemon *d)
+{
+	uint8_t rec[RL_SERIES_REC_SIZE];
+	if (rl_wanaddr_flush(&d->wan_track, rec))
+		wan_addr_record(d, rec);
+	uloop_timeout_cancel(&d->wan_addr_timer);
+}
+
+/*
+ * netifd's ifup / ifdown: WAN events for the outage cause, the event log and the address history, then a
+ * fresh network view. ifupdate (addresses changed, where netifd sends it) only refreshes the view.
+ */
 static void on_netifd_event(struct ubus_context *ctx, struct ubus_event_handler *ev, const char *type,
 			    struct blob_attr *msg)
 {
@@ -967,14 +1110,19 @@ static void on_netifd_event(struct ubus_context *ctx, struct ubus_event_handler 
 	if (!tb[N_ACTION] || !tb[N_IFACE])
 		return;
 	const char *action = blobmsg_get_string(tb[N_ACTION]), *iface = blobmsg_get_string(tb[N_IFACE]);
-	bool up = !strcmp(action, "ifup");
-	if (!up && strcmp(action, "ifdown"))
+	bool up = !strcmp(action, "ifup"), update = !strcmp(action, "ifupdate");
+	if (!up && !update && strcmp(action, "ifdown"))
 		return;
-	if (d->role.gateway && d->wan_iface[0] && !strcmp(iface, d->wan_iface) && d->wan_state != up) {
+	if (!update && d->role.gateway && d->wan_iface[0] && !strcmp(iface, d->wan_iface) && d->wan_state != up) {
+		int64_t now = rl_daemon_now();
 		d->wan_state = up;
-		rl_outage_wan(&d->outage, up, rl_daemon_now());
+		rl_outage_wan(&d->outage, up, now);
 		event(d, up ? RL_EV_WAN_UP : RL_EV_WAN_DOWN, RL_EV_NO_DEV, 0);
 		syslog(LOG_INFO, "WAN interface %s is %s", iface, up ? "up" : "down");
+		if (up)
+			rl_wanaddr_up(&d->wan_track, now);
+		else
+			wan_addr_flush(d); /* a change still settling belongs before the redial */
 	}
 	/* addresses, routes and the next hop changed: refresh soon (not from within a ubus callback) */
 	if (!d->names_timer.pending || uloop_timeout_remaining64(&d->names_timer) > 1000)
@@ -1094,6 +1242,7 @@ static void on_device_event(struct ubus_context *ctx, struct ubus_event_handler 
 static void names_timer_cb(struct uloop_timeout *t)
 {
 	rl_daemon *d = container_of(t, rl_daemon, names_timer);
+	check_synced(d); /* before the WAN check: it waits for a trusted clock */
 	if (d->ubus_ctx && rl_netinfo_refresh(d->ubus_ctx, &d->net) == 0) {
 		bool first = !d->net_ready;
 		d->net_ready = true;
@@ -1118,9 +1267,9 @@ static void names_timer_cb(struct uloop_timeout *t)
 		} else {
 			rl_control_check(d);
 		}
+		wan_addr_check(d);
 	}
 	rl_names_refresh(d->neigh, d->devs, rl_daemon_now());
-	check_synced(d);
 	uloop_timeout_set(t, d->net_ready ? 60000 : 2000);
 }
 
@@ -1148,9 +1297,15 @@ static uint64_t latency_bytes(const rl_daemon *d)
 			     : 0;
 }
 
+static uint64_t wan_addr_bytes(const rl_daemon *d)
+{
+	return d->wan_addrs ? rl_series_bytes(d->wan_addrs) : 0;
+}
+
 uint64_t rl_daemon_storage(const rl_daemon *d)
 {
-	return rl_store_bytes(d->store) + signal_bytes(d) + latency_bytes(d) + (d->visits ? rl_visits_bytes(d->visits) : 0);
+	return rl_store_bytes(d->store) + signal_bytes(d) + latency_bytes(d) + wan_addr_bytes(d) +
+	       (d->visits ? rl_visits_bytes(d->visits) : 0);
 }
 
 static void compute_limits(rl_daemon *d)
@@ -1188,6 +1343,8 @@ int rl_daemon_commit(rl_daemon *d, bool flush_minute)
 	if (d->lat_minute && (rl_series_commit(d->lat_minute) != 0 || rl_series_commit(d->lat_hour) != 0 ||
 			      rl_series_commit(d->outages) != 0))
 		rc = -1;
+	if (d->wan_addrs && rl_series_commit(d->wan_addrs) != 0)
+		rc = -1;
 	if (d->visits) {
 		rl_visits_writable(d->visits, true);
 		if (rl_visits_commit(d->visits, flush_minute) != 0) /* flush: the open hour's destinations too */
@@ -1212,7 +1369,14 @@ int rl_daemon_commit(rl_daemon *d, bool flush_minute)
 			rl_series_compact(d->lat_hour, now - (int64_t)d->cfg.latency_hour_days * 86400, d->max_bytes / 16);
 			rl_series_compact(d->outages, now - (int64_t)d->cfg.outage_days * 86400, d->max_bytes / 32);
 		}
-		uint64_t sig = signal_bytes(d) + latency_bytes(d) + (d->visits ? rl_visits_bytes(d->visits) : 0);
+		/* WAN addresses at most 1/64: a few records a month, the limit only guards against a flapping line */
+		if (d->wan_addrs) {
+			/* the newest record is the current address: it stays however old it is */
+			int64_t cutoff = now - (int64_t)RL_WANADDR_KEEP_DAYS * 86400, newest = rl_series_newest(d->wan_addrs);
+			rl_series_compact(d->wan_addrs, newest != INT64_MIN ? RL_MIN(cutoff, newest) : cutoff, d->max_bytes / 64);
+		}
+		uint64_t sig = signal_bytes(d) + latency_bytes(d) + wan_addr_bytes(d) +
+			       (d->visits ? rl_visits_bytes(d->visits) : 0);
 		uint64_t store_max = d->max_bytes > sig ? d->max_bytes - sig : 0;
 		rl_store_compact(d->store, now, &d->cfg.ret, RL_MAX(store_max, d->max_bytes / 2));
 		rl_events_compact(d->events, now, d->cfg.ret.event_days, RL_EVENTS_CAP);
@@ -1240,7 +1404,12 @@ static void commit_timer_cb(struct uloop_timeout *t)
 static void on_close(rl_tier tier, const rl_rec *r, void *ctx)
 {
 	rl_daemon *d = ctx;
+	bool detect = tier == RL_TIER_MINUTE && rl_daemon_anomaly_on(d);
+	if (detect && !d->anomaly_primed)
+		prime_anomaly(d); /* before this minute is stored: it is fed below */
 	rl_store_append(d->store, tier, r);
+	if (detect)
+		rl_anomaly_feed(d->anomaly, r, on_anomaly, d);
 }
 
 void rl_daemon_reset(rl_daemon *d, unsigned scope)
@@ -1250,12 +1419,16 @@ void rl_daemon_reset(rl_daemon *d, unsigned scope)
 	if (scope & RL_RESET_TRAFFIC) {
 		rl_store_reset(d->store);
 		rl_agg_reset(d->agg);
+		anomaly_reset(d);
 		d->baseline_next = true;
 		d->wan_valid = false;
 		d->traffic_gen++; /* quota sums start over */
 	}
 	if ((scope & RL_RESET_DNS) && d->visits)
 		rl_visits_reset(d->visits);
+	/* the tracker keeps the latest addresses: nothing is recorded until they change */
+	if ((scope & RL_RESET_WAN) && d->wan_addrs)
+		rl_series_reset(d->wan_addrs);
 	if (scope & RL_RESET_EVENTS)
 		rl_events_reset(d->events);
 	if (scope & RL_RESET_SIGNAL) {
@@ -1373,6 +1546,19 @@ static int open_data(rl_daemon *d)
 		syslog(LOG_ERR, "cannot open the DNS and destination logs in %s", d->cfg.data_dir);
 	else if (bad_visits)
 		syslog(LOG_WARNING, "a damaged DNS or destination log was replaced");
+	bool bad_wan = false;
+	rl_wanaddr_init(&d->wan_track);
+	snprintf(path, sizeof(path), "%s/wan_addr", d->cfg.data_dir);
+	d->wan_addrs = rl_series_open(path, RL_WANADDR_KIND, &bad_wan);
+	if (!d->wan_addrs) {
+		syslog(LOG_ERR, "cannot open the WAN address history in %s", d->cfg.data_dir);
+	} else {
+		if (bad_wan) {
+			syslog(LOG_WARNING, "a damaged WAN address history was replaced");
+			event(d, RL_EV_DATA_RECOVERED, RL_EV_NO_DEV, 0);
+		}
+		rl_wanaddr_load(&d->wan_track, d->wan_addrs);
+	}
 	compute_limits(d);
 	return 0;
 }
@@ -1382,9 +1568,11 @@ static void close_data(rl_daemon *d)
 	rl_store_close(d->store);
 	rl_events_close(d->events);
 	rl_visits_close(d->visits);
+	rl_series_close(d->wan_addrs);
 	d->store = NULL;
 	d->events = NULL;
 	d->visits = NULL;
+	d->wan_addrs = NULL;
 }
 
 static void on_ubus_connect(struct ubus_context *ctx)
@@ -1428,6 +1616,7 @@ int rl_daemon_init(rl_daemon *d)
 	d->devs = rl_devtab_new();
 	d->flows = rl_flows_new();
 	d->agg = rl_agg_new(on_close, d);
+	d->anomaly = rl_anomaly_new();
 	d->wifi = rl_wifi_new(on_sig_rec, on_assoc, d);
 	d->nl_fd.fd = -1;
 	rl_lat_init(&d->lat, on_lat_rec, d);
@@ -1465,6 +1654,7 @@ int rl_daemon_init(rl_daemon *d)
 
 	d->sample_timer.cb = sample_timer_cb;
 	d->names_timer.cb = names_timer_cb;
+	d->wan_addr_timer.cb = wan_addr_timer_cb;
 	d->commit_timer.cb = commit_timer_cb;
 	d->wifi_timer.cb = wifi_timer_cb;
 	d->survey_timer.cb = survey_timer_cb;
@@ -1495,6 +1685,7 @@ void rl_daemon_reload(rl_daemon *d)
 		rl_config moved = d->cfg;
 		d->cfg = old;
 		stop_probe(d, true);
+		wan_addr_flush(d);
 		rl_daemon_commit(d, true);
 		d->cfg = moved;
 		close_data(d);
@@ -1507,6 +1698,7 @@ void rl_daemon_reload(rl_daemon *d)
 		rl_flows_free(d->flows);
 		d->flows = rl_flows_new();
 		rl_agg_reset(d->agg);
+		anomaly_reset(d);
 		if (open_data(d) != 0) {
 			syslog(LOG_ERR, "keeping the old data directory %s", old.data_dir);
 			snprintf(d->cfg.data_dir, sizeof(d->cfg.data_dir), "%s", old.data_dir);
@@ -1517,6 +1709,8 @@ void rl_daemon_reload(rl_daemon *d)
 		d->baseline_next = true;
 	}
 	compute_limits(d);
+	if (!d->cfg.anomaly)
+		anomaly_reset(d); /* switched off: free its state; switched on again it primes from the store */
 	if (!d->cfg.traffic)
 		close_traffic(d);
 	rl_control_reload(d); /* limits, quotas, channels */
@@ -1533,6 +1727,7 @@ void rl_daemon_reload(rl_daemon *d)
 void rl_daemon_shutdown(rl_daemon *d)
 {
 	stop_probe(d, false); /* an ongoing outage ends here; the commit writes the open minute */
+	wan_addr_flush(d); /* a change still settling is kept */
 	rl_daemon_commit(d, true);
 	update_menu(d, false);
 	rl_control_shutdown(d); /* limits and blocks go with the daemon */
@@ -1556,6 +1751,7 @@ void rl_daemon_shutdown(rl_daemon *d)
 	rl_devtab_free(d->devs);
 	rl_flows_free(d->flows);
 	rl_agg_free(d->agg);
+	rl_anomaly_free(d->anomaly);
 	free(d->conn_count);
 	syslog(LOG_INFO, "stopped");
 }

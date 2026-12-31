@@ -13,6 +13,9 @@ import {
   type Live,
   type SummaryQuery,
 } from '@/api/services/agent';
+import { agentWanAddresses } from '@/api/services/agent-diag';
+import { getTimeline, type TimelineQuery } from '@/api/services/timeline';
+import { recentRange } from '@/features/timeline/model';
 import { useActiveRouter } from '@/features/routers/ActiveRouterProvider';
 
 import { useRouterQuery } from './router-queries';
@@ -55,6 +58,52 @@ export const useTrafficHistory = (q: HistoryQuery | null) =>
 
 export const useAgentEvents = (q: EventsQuery | null) =>
   useRouterQuery([AGENT_KEY, 'events', q], (c) => agentEvents(c, q!), { enabled: !!q, staleTime: 30_000 });
+
+/** How long the plugin keeps WAN address records; the newest one (the current address) is kept however old. */
+export const WAN_HISTORY_DAYS = 365;
+/** How far back the history is read: the plugin's longest query range, so a long-stable address still shows. */
+export const WAN_QUERY_DAYS = 3650;
+
+/**
+ * WAN address history, newest first (plugin 1.2.0, gateway: check hasWanAddresses). The range is worked out when
+ * the query runs, not while rendering (React Compiler).
+ */
+export const useWanAddresses = (enabled: boolean) =>
+  useRouterQuery(
+    [AGENT_KEY, 'wan-addresses'],
+    (c) => {
+      const now = Math.floor(Date.now() / 1000);
+      return agentWanAddresses(c, { start: now - WAN_QUERY_DAYS * 86_400, end: now + 60 });
+    },
+    { enabled, staleTime: 60_000 },
+  );
+
+/** The unified timeline: a day (or the last week) of events and outages. */
+export const useTimeline = (q: TimelineQuery | null) =>
+  useRouterQuery([AGENT_KEY, 'timeline', q], (c) => getTimeline(c, q!), { enabled: !!q, staleTime: 30_000 });
+
+/**
+ * The last 7 days of the timeline. The range is worked out when the query runs (not while rendering, where
+ * the React Compiler would keep it from the first render), and polled so a long-lived card stays current.
+ */
+export const useRecentTimeline = (q: { mac?: string; outages?: boolean; max: number }) =>
+  useRouterQuery([AGENT_KEY, 'timeline', 'recent', q], (c) => getTimeline(c, { ...recentRange(), ...q }), {
+    staleTime: 30_000,
+    refetchInterval: 60_000,
+  });
+
+/** Pull to refresh on the timeline: every cached day and range is read again, and the WAN addresses its rows show. */
+export function useRefreshTimeline(): () => Promise<void> {
+  const client = useQueryClient();
+  const { router } = useActiveRouter();
+  return useCallback(async () => {
+    const id = router?.id ?? 'none';
+    await Promise.all([
+      client.invalidateQueries({ queryKey: [id, AGENT_KEY, 'timeline'] }),
+      client.invalidateQueries({ queryKey: [id, AGENT_KEY, 'wan-addresses'] }),
+    ]);
+  }, [client, router?.id]);
+}
 
 /** Live samples per router and device, kept for the whole app session like the WAN rate tracker. */
 const liveHistory = new Map<string, Map<string, number[]>>();

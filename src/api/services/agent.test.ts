@@ -11,6 +11,7 @@ import {
   getAgentInfo,
   getAgentStatus,
   parseDevices,
+  parseEvents,
   parseHistory,
   parseInfo,
   parseSummary,
@@ -131,6 +132,24 @@ describe('parsing odd responses', () => {
       count: 1,
       devices: [{ mac: 'AA:BB:CC:00:11:22', rx: 1, tx: 0 }],
     });
+  });
+
+  it('reads event values and the optional severity flag (plugin 1.2.0 anomalies)', () => {
+    expect(
+      parseEvents({
+        count: 3,
+        events: [
+          { ts: 30, type: 'traffic_spike', mac: 'aa:bb:cc:00:11:22', value: 900, severe: true },
+          { ts: 20, type: 'upload_high', mac: 'AA:BB:CC:00:11:22', value: 5, severe: false },
+          { ts: 10, type: 'device_online', mac: 'AA:BB:CC:00:11:22' },
+        ],
+      }).events,
+    ).toEqual([
+      { ts: 30, type: 'traffic_spike', mac: 'AA:BB:CC:00:11:22', value: 900, severe: true },
+      { ts: 20, type: 'upload_high', mac: 'AA:BB:CC:00:11:22', value: 5, severe: false },
+      { ts: 10, type: 'device_online', mac: 'AA:BB:CC:00:11:22' },
+    ]);
+    expect(parseEvents({ events: [{ ts: 1, type: 'conns_high', value: 200, severe: 1 }] }).events[0].severe).toBe(true);
   });
 });
 

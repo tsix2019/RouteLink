@@ -16,6 +16,7 @@ void rl_config_defaults(rl_config *c)
 	c->enabled = true;
 	c->traffic = true;
 	c->wifi = true;
+	c->anomaly = true;
 	snprintf(c->data_dir, sizeof(c->data_dir), "/etc/routelink");
 	c->commit_interval = 0;
 	c->max_size_mb = 32;
@@ -165,6 +166,7 @@ void rl_config_load(rl_config *c)
 		c->enabled = get_bool(ctx, m, "enabled", c->enabled);
 		c->traffic = get_bool(ctx, m, "traffic", c->traffic);
 		c->wifi = get_bool(ctx, m, "wifi", c->wifi);
+		c->anomaly = get_bool(ctx, m, "anomaly", c->anomaly);
 		const char *dir = m ? uci_lookup_option_string(ctx, m, "data_dir") : NULL;
 		if (dir && dir[0] == '/') {
 			snprintf(c->data_dir, sizeof(c->data_dir), "%s", dir);

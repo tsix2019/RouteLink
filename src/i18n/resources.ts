@@ -20,6 +20,7 @@ import enRouters from './locales/en/routers.json';
 import enSettings from './locales/en/settings.json';
 import enStorage from './locales/en/storage.json';
 import enTerminal from './locales/en/terminal.json';
+import enTimeline from './locales/en/timeline.json';
 import enTraffic from './locales/en/traffic.json';
 import enWifitools from './locales/en/wifitools.json';
 import enWireless from './locales/en/wireless.json';
@@ -45,6 +46,7 @@ import zhRouters from './locales/zh-CN/routers.json';
 import zhSettings from './locales/zh-CN/settings.json';
 import zhStorage from './locales/zh-CN/storage.json';
 import zhTerminal from './locales/zh-CN/terminal.json';
+import zhTimeline from './locales/zh-CN/timeline.json';
 import zhTraffic from './locales/zh-CN/traffic.json';
 import zhWifitools from './locales/zh-CN/wifitools.json';
 import zhWireless from './locales/zh-CN/wireless.json';
@@ -75,6 +77,7 @@ export const namespaces = [
   'storage',
   'roaming',
   'applock',
+  'timeline',
 ] as const;
 
 export type Namespace = (typeof namespaces)[number];
@@ -106,6 +109,7 @@ export const resources = {
     storage: zhStorage,
     roaming: zhRoaming,
     applock: zhApplock,
+    timeline: zhTimeline,
   },
   en: {
     common: enCommon,
@@ -133,5 +137,6 @@ export const resources = {
     storage: enStorage,
     roaming: enRoaming,
     applock: enApplock,
+    timeline: enTimeline,
   },
 } as const;

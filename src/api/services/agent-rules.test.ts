@@ -5,6 +5,7 @@ import {
   channelEdited,
   dnsChanges,
   limitChanges,
+  notifyEventsFor,
   parseRules,
   quotaChanges,
   rulesOf,
@@ -209,6 +210,21 @@ describe('plugin replies', () => {
     ).toEqual({
       pending: 2,
       channels: [{ section: 'cfg3', lastOk: 0, lastError: 'HTTP 401', lastErrorTs: 5 }],
+    });
+  });
+});
+
+describe('push events', () => {
+  it('offers unusual traffic only where the plugin detects it', () => {
+    expect(notifyEventsFor(['notify'])).toEqual(['device_new', 'device_watch', 'quota', 'outage']);
+    expect(notifyEventsFor(['notify', 'anomaly'])).toEqual(['device_new', 'device_watch', 'quota', 'outage', 'anomaly']);
+  });
+
+  it('keeps an anomaly subscription when reading and writing a channel', () => {
+    const r = parseRules({ ch: sec('ch', 'notify', 0, { type: 'bark', token: 'k', events: ['anomaly', 'nope', 'quota'] }) });
+    expect(r.channels[0].events).toEqual(['anomaly', 'quota']);
+    expect(channelChanges(r.channels[0])[0]).toMatchObject({
+      params: { section: 'ch', values: { events: ['anomaly', 'quota'] } },
     });
   });
 });

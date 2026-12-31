@@ -22,8 +22,11 @@ var EVENTS = [
 	[ 'device_new', _('New devices') ],
 	[ 'device_watch', _('Watched devices come and go') ],
 	[ 'quota', _('Quotas at 80 % and used up') ],
-	[ 'outage', _('Internet outages (sent when it is back)') ]
+	[ 'outage', _('Internet outages (sent when it is back)') ],
+	[ 'anomaly', _('Unusual traffic: spikes, heavy upload, many connections') ]
 ];
+/* what a new channel subscribes to: unusual traffic is opt-in */
+var DEFAULT_EVENTS = [ 'device_new', 'device_watch', 'quota', 'outage' ];
 var URL_TYPES = [ 'webhook', 'bark', 'wecom', 'dingtalk', 'feishu' ];
 var TOKEN_TYPES = [ 'bark', 'serverchan', 'pushplus', 'telegram' ];
 var URL_RE = /^https?:\/\/[^\s\/]+/i;
@@ -178,7 +181,7 @@ return view.extend({
 
 		o = s.option(form.MultiValue, 'events', _('Events'));
 		EVENTS.forEach(function(e) { o.value(e[0], e[1]); });
-		o.default = EVENTS.map(function(e) { return e[0]; }).join(' ');
+		o.default = DEFAULT_EVENTS.join(' ');
 		o.rmempty = false;
 		o.textvalue = function(section_id) {
 			var v = L.toArray(this.cfgvalue(section_id));

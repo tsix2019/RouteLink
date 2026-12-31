@@ -10,7 +10,7 @@ export const AGENT_BINARY = '/usr/sbin/routelinkd';
 export type AgentOffload = 'none' | 'software' | 'hardware' | 'sfe';
 export type AgentRole = 'gateway' | 'ap';
 /** Modules of the plugin; `capabilities` lists what a build supports, `modules` what is switched on. */
-export type AgentModule = 'traffic' | 'wifi' | 'latency' | 'speedtest' | 'limits' | 'quotas' | 'dns' | 'notify';
+export type AgentModule = 'traffic' | 'wifi' | 'latency' | 'speedtest' | 'limits' | 'quotas' | 'dns' | 'notify' | 'anomaly';
 
 export interface AgentInfo {
   version: string;
@@ -153,13 +153,23 @@ export type AgentEventType =
   | 'wifi_disconnect'
   /** The WAN interface went down / came up (netifd), P3 */
   | 'wan_down'
-  | 'wan_up';
+  | 'wan_up'
+  /** The WAN's address or prefix changed; value: 1 after a redial, 2 while up (plugin 1.2.0) */
+  | 'wan_address'
+  /** Plugin 1.2.0 anomalies (capability `anomaly`): value = bytes in the last 15 min, severe */
+  | 'traffic_spike'
+  /** value = bytes sent in the last 60 min, severe */
+  | 'upload_high'
+  /** value = concurrent connections */
+  | 'conns_high';
 
 export interface AgentEvent {
   ts: number;
   type: AgentEventType | string;
   mac?: string;
   value?: number;
+  /** Anomaly events (plugin 1.2.0): the high-severity threshold was crossed. Absent on other types. */
+  severe?: boolean;
 }
 
 export interface EventsQuery {
@@ -298,6 +308,7 @@ export function parseEvents(raw: unknown): { count: number; events: AgentEvent[]
       type: str(x.type, 'unknown'),
       mac: x.mac === undefined ? undefined : mac(x.mac),
       value: x.value === undefined ? undefined : num(x.value),
+      severe: x.severe === undefined ? undefined : bool(x.severe),
     };
   });
   return { count: num(r.count, events.length), events };

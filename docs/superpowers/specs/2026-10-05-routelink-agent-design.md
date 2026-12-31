@@ -116,7 +116,7 @@
 
 - **两种角色**：主路由自己也有无线时，两种角色都开。AP 上不统计流量，因为互联网流量不经过 AP 的路由。只做 AP 的路由器只运行无线采样。
 - **模块之间的依赖**：配额要用流量记录，所以只在流量模块开着时运行；访问去向跟着 DNS 记录一起开关。
-- **`info` 里的报告**：`roles` 是角色；`modules` 列出正在运行的模块；`capabilities` 列出这个版本支持的全部模块（`traffic`、`wifi`、`latency`、`speedtest`、`limits`、`quotas`、`dns`、`notify`）。App 靠这两项区分"插件太旧"和"模块没开"。
+- **`info` 里的报告**：`roles` 是角色；`modules` 列出正在运行的模块；`capabilities` 列出这个版本支持的全部模块（`traffic`、`wifi`、`latency`、`speedtest`、`limits`、`quotas`、`dns`、`notify`）。App 靠这两项区分"插件太旧"和"模块没开"。 1.2.0 起另有 `wan_addresses`（WAN 地址历史，见 `docs/superpowers/plans/2026-12-30-homelab-f-wan-addresses.md`）和 `anomaly`（流量异常检测，见 `docs/superpowers/plans/2026-12-30-homelab-g-anomaly.md`）。
 - **LuCI 菜单**：守护进程按角色写标记文件 `/var/run/routelink/ap`、`ap-only`，并清掉 LuCI 的菜单缓存，菜单靠它们决定显示哪些页面（§8）。浏览器按会话缓存菜单，角色变了要重新登录 LuCI 才看得到。
 
 ### 4.2 和主设计的关系
@@ -213,6 +213,7 @@ modules/routelink-native/  Android 实时监控：前台服务、Kotlin 轮询�
   - **上游不通**（`upstream`）：期间 WAN 没有 `ifdown`。
   - netifd 的 `ifdown` 会发两次，只记录状态的变化。
 - **WAN 事件**：WAN 接口的上下线同时写进事件表（`wan_down`、`wan_up`），一键诊断的"最近 24 小时重拨次数"用它。
+- **WAN 地址历史**（1.2.0）：公网 IPv4 或委派的 IPv6 前缀变化时记一条（`wan_addr`），变化稳定 60 秒后写入，同时写 `wan_address` 事件（`value`：1 重拨后、2 运行中更换）；保留 365 天。
 
 ### 5.4 在线状态（主路由）
 
@@ -220,6 +221,14 @@ modules/routelink-native/  Android 实时监控：前台服务、Kotlin 轮询�
 - **离线判定**：连续 3 分钟没有任何活动才算下线，避免频繁上下线时反复推送。
 - **新设备**：第一次见到的 MAC 产生一条"新设备"事件。
 - **随机 MAC**：MAC 的"本地管理位"为 1 时，标记为随机 MAC。iOS 的"轮换地址"会让同一台手机隔段时间就显示成新设备，界面上会说明这一点。
+
+### 5.5 流量异常（主路由，1.2.0）
+
+- **输入**：每分钟关闭的互联网类分钟记录（收、发字节，连接数峰值），只看真实设备；路由器本机、无法识别的地址和 WAN 计数不看。
+- **状态**（`core/anomaly`，每台设备约 504 字节）：最近 60 分钟逐分钟收发的环形缓冲；15 分钟段总量的滑动平均（权重 96 段，约 24 小时）和已观察的段数；每种异常上次告警的时间。
+- **规则**：最近 15 分钟 ≥ 80 MB、已观察 ≥ 4 段且 ≥ 平均值 × 3.5（平均值至少按 4 MB 算）记 `traffic_spike`，≥ 6 倍或 ≥ 500 MB 为高危；最近 60 分钟上行 ≥ 30 MB 且占 ≥ 45% 记 `upload_high`，≥ 200 MB 为高危；连接数 ≥ 150 记 `conns_high`。同一设备同一种 1 小时内只记一次。
+- **重启**：第一次用到时从存储读最近 6 小时的分钟记录预热，从事件表读最近 1 小时的异常恢复冷却。时钟跳变、清空流量后重新开始。
+- **开关**：`main.anomaly`（默认开）。
 
 ## 6. 插件：存储
 
@@ -268,6 +277,7 @@ modules/routelink-native/  Android 实时监控：前台服务、Kotlin 轮询�
 | `signal.minute`、`signal.hour` | core/series | 信号汇总 |
 | `latency.minute`、`latency.hour` | core/series | 延迟汇总 |
 | `outages` | core/series | 断网：开始、结束、原因 |
+| `wan_addr` | core/series | WAN 地址变化：时间、原因、IPv4、IPv6 前缀（1.2.0） |
 | `latency.targets.json` | JSON | 探测目标的编号 |
 | `speedtest.json` | JSON | 测速结果 |
 | `quota.json` | JSON | 配额的运行状态（§9.2） |
@@ -330,12 +340,13 @@ modules/routelink-native/  Android 实时监控：前台服务、Kotlin 轮询�
 | `live` | — | 申请或续期实时租约；同时返回 WAN 速率、各设备速率（从高到低）、在线数 | P1 |
 | `history` | `mac?`、`start`、`end`、`class?`（internet/lan/router/wan/all）、`hours?`（每天的时段）、`max_points?` | 曲线数据。按时间范围自动选择粒度，默认最多 500 个点，最多可以要 1000 个 | P1 |
 | `summary` | `start`、`end`、`class?`、`hours?`、`sort`、`limit`、`offset` | 时间段内各设备的用量和排行 | P1 |
-| `events` | `start`、`end`、`types?`、`mac?`、`limit?`、`offset?` | 事件：上线、下线、新设备（P1）；无线连接和断开，`value` 是频率（P2）；WAN 下线和上线（P3）；配额到 80%、用完、新周期开始，以及调试用的限速生效（P4） | P1 |
+| `events` | `start`、`end`、`types?`、`mac?`、`limit?`、`offset?` | 事件：上线、下线、新设备（P1）；无线连接和断开，`value` 是频率（P2）；WAN 下线和上线（P3）；配额到 80%、用完、新周期开始，以及调试用的限速生效（P4）；流量突增、持续高上行、并发连接偏高，带 `value` 和布尔 `severe`（1.2.0） | P1 |
 | `stations` | `live?` | 正在工作的 AP 接口（SSID、BSSID、频率、信道、频宽、噪声、终端数）和已连接终端的详细信息（§5.2）、当前采样间隔。`live: true` 申请或续期 30 秒的无线实时租约 | P2 |
 | `signal` | `mac`、`start`、`end`、`max_points?` | 信号和速率的历史，每点是：时间、平均信号、最小信号、平均发送和接收协商速率（AP 的角度）、重传、失败。粒度 `tier`：`live`（内存里的原始采样，`start` 要在路由器时钟的 600 秒以内）、`minute`、`hour` | P2 |
 | `survey` | — | `radios`：每个射频当前信道的噪声、繁忙时间和繁忙比例；`channels`：扫描留下的其他信道的数据，可能为空 | P2 |
 | `latency` | `start`、`end`、`target?`（IP）、`max_points?` | 探测目标的列表（编号、IP、上一跳还是自定义），每个目标的曲线（平均、最大往返时间和丢包率）和汇总。往返时间保留 1 位小数 | P3 |
 | `outages` | `start`、`end` | 断网次数、累计时长、可用率、断网列表（最多 1000 条，每条带原因，进行中的标 `ongoing`）。可用率只在有探测数据的部分里计算，没有数据时为 null | P3 |
+| `wan_addresses` | `start`、`end` | WAN 地址历史：时间、原因（redial、changed、initial）、`ipv4?`、`prefix?`（如 `2001:db8:1::/56`）。新的在前，最多 1000 条 | 1.2.0 |
 | `speedtest_start` | `server?` | 开始测速，返回 `{id}`。已经在测时返回正在进行的那次 `{id, already: true}`（libubus 没有"忙"这个状态码） | P3 |
 | `speedtest_status` | `id?` | 带 ID：阶段（latency、download、upload、done、failed）、进度、结果。不带 ID：历史结果，新的在前；正在测时另带 `current` | P3 |
 | `quotas` | — | 每条配额：UCI 段名、MAC、周期起止、额度和已用字节、百分比、状态（ok、warned、exceeded、allowed）、放行到何时、动作 | P4 |
@@ -344,7 +355,7 @@ modules/routelink-native/  Android 实时监控：前台服务、Kotlin 轮询�
 | `dns` | `mac?`、`start`、`end`、`q?`、`limit?`、`offset?` | DNS 记录：时间、设备、域名、查询类型、响应码、解析结果。新的在前，每页最多 1000 条，`count` 是总数 | P4 |
 | `notify_test` | `section` | 向指定渠道发一条测试消息，发送结束后返回 `{ok, error?}`，最多等 15 秒 | P4 |
 | `notify_status` | — | 每个渠道最近一次成功的时间、最近一次失败的时间和原因；等待发送的条数 | P4 |
-| `reset` | `scope`（traffic、events、signal、devices、latency、dns、all） | 清空指定类别的数据 | P1 |
+| `reset` | `scope`（traffic、events、signal、devices、latency、dns、all） | 清空指定类别的数据。`all` 也清空 WAN 地址历史 | P1 |
 | `commit` | — | 立即写盘（设置页的按钮和升级固件前的钩子用） | P1 |
 | `ntp_synced` | — | 内部方法，由 ntpd 的 hotplug 脚本调用，不授权给任何账号 | P1 |
 
@@ -367,6 +378,7 @@ config routelink 'main'
 	option live_interval '2'
 	option traffic '1'              # 流量模块（主路由）
 	option wifi '1'                 # 无线采样（AP 角色）
+	option anomaly '1'              # 流量异常检测（主路由，1.2.0）
 
 config retention 'retention'
 	option minute_hours '48'
@@ -433,7 +445,7 @@ config notify                     # 推送渠道，每个渠道一段
 	option token ''                 # Bark key、SendKey、PushPlus token、Telegram bot token
 	option chat_id ''               # Telegram
 	option secret ''                # 钉钉、飞书的加签密钥
-	list events 'device_new'        # device_new | device_watch | quota | outage
+	list events 'device_new'        # device_new | device_watch | quota | outage | anomaly
 ```
 
 - **默认配置**：软件包只带命名段（`main`、`retention`、`probe`、`speedtest`、`dns`、`notify`）；`device`、`limit`、`quota`、`notify` 渠道段由 LuCI 和 App 添加。从旧版本保留下来的配置缺少新的命名段时，守护进程按默认值运行；LuCI 和 App 保存设置时再补上这些段。
@@ -447,7 +459,7 @@ ACL 文件是 `/usr/share/rpcd/acl.d/routelink.json`，组名 `routelink`，分�
 
 | 部分 | 内容 |
 |---|---|
-| read | 所有查询方法：`info`、`devices`、`live`、`history`、`summary`、`events`、`stations`、`signal`、`survey`、`latency`、`outages`、`speedtest_status`、`quotas`、`destinations`、`dns`、`notify_status`；以及 UCI `routelink` 的读权限 |
+| read | 所有查询方法：`info`、`devices`、`live`、`history`、`summary`、`events`、`stations`、`signal`、`survey`、`latency`、`outages`、`wan_addresses`、`speedtest_status`、`quotas`、`destinations`、`dns`、`notify_status`；以及 UCI `routelink` 的读权限 |
 | write | `reset`、`commit`、`speedtest_start`、`quota_allow`、`notify_test`，以及 UCI `routelink` 的写权限 |
 
 `live` 和 `stations` 的 `live: true` 只是加快采样，归在读权限里。
@@ -563,7 +575,7 @@ ACL 文件是 `/usr/share/rpcd/acl.d/routelink.json`，组名 `routelink`，分�
   - JSON 请求体用 `--header=Content-Type: application/json` 发送。23.05 的 `uclient-fetch` 没有 `--header`，只能按表单发：Bark、Server酱、PushPlus、Telegram 改用表单或 GET；其他渠道仍发 JSON 内容，靠服务端不检查 Content-Type。
   - 钉钉和飞书的加签用 HMAC-SHA256 和 Base64，在 `core/sha256` 里自己实现，用标准测试向量做单元测试，并用 Python 的 hmac 核对过。
   - 返回 2xx 时，还会检查服务在 JSON 里报告的错误（`errcode`、`code`、`ok: false`）；Webhook 不检查。
-- **事件**（每个渠道用 `list events` 订阅，新建渠道时默认四项全选）：
+- **事件**（每个渠道用 `list events` 订阅，新建渠道时默认选前四项）：
 
 | 事件（`events` 的值） | 内容 |
 |---|---|
@@ -571,6 +583,7 @@ ACL 文件是 `/usr/share/rpcd/acl.d/routelink.json`，组名 `routelink`，分�
 | 关注设备的上线和下线（`device_watch`） | 只对 `device` 段里 `watch` 为 1 的设备生效 |
 | 配额（`quota`） | 用到 80% 的提醒；用完后断网或限速 |
 | 断网（`outage`） | 断网期间消息发不出去，恢复后发一条，带上断网时长和原因 |
+| 流量异常（`anomaly`，1.2.0） | 流量突增、持续高上行、并发连接偏高（§5.5），带倍数或占比；新建渠道时默认不选 |
 
 - **合并**：从第一个事件起 1 分钟内的事件合成一条消息发送，一条最多 16 个事件。断网期间这一批先留着，恢复后再发；最多等 10 分钟，因为在过滤 ICMP 的网络里探测会一直判定为断网。
 - **语言**：UCI `notify.lang`。`auto` 时跟随 LuCI 的语言；LuCI 也是 `auto` 时，路由器时区在中国大陆、香港、澳门、台湾的用中文，否则用英文。

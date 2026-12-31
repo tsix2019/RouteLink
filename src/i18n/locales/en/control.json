@@ -161,7 +161,8 @@
       "device_new": "New devices",
       "device_watch": "Watched devices coming and going",
       "quota": "Quotas at 80 % and 100 %",
-      "outage": "Internet outages and recovery"
+      "outage": "Internet outages and recovery",
+      "anomaly": "Unusual traffic (spikes, heavy upload, many connections)"
     },
     "watchHint": "Pick the devices and what to report on their device pages.",
     "enabled": "Enabled",

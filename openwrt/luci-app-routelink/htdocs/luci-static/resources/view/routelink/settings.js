@@ -65,6 +65,11 @@ return view.extend({
 		o.default = '1';
 		o.rmempty = false;
 
+		o = s.option(form.Flag, 'anomaly', _('Unusual traffic detection'),
+			_('Records when a device uses far more than usual in 15 minutes, uploads a lot for an hour or keeps 150 or more connections open. Only push channels that subscribe to unusual traffic get a message.'));
+		o.default = '1';
+		o.rmempty = false;
+
 		o = s.option(form.Value, 'data_dir', _('Data directory'),
 			_('Kept across firmware upgrades. Moving it starts with empty data: existing files are not copied.'));
 		o.default = '/etc/routelink';

@@ -91,6 +91,8 @@ export interface ListRowProps {
    * shows title, subtitle, value and these; pass false to turn it off.
    */
   detail?: string[] | false;
+  /** For rows that open in place (expandable): the pressable row reports it to screen readers. */
+  expanded?: boolean;
   testID?: string;
 }
 
@@ -115,6 +117,7 @@ export function ListRow({
   disabledReason,
   badges,
   detail,
+  expanded,
   testID,
 }: ListRowProps) {
   const { colors } = useTheme();
@@ -163,6 +166,7 @@ export function ListRow({
       <Pressable
         testID={testID}
         accessibilityRole="button"
+        accessibilityState={expanded === undefined ? undefined : { expanded }}
         disabled={disabled}
         onPress={press}
         onLongPress={longPress}

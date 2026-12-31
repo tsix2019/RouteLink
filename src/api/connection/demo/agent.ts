@@ -16,7 +16,7 @@ import {
 import { hash01 } from './random';
 import type { DemoState } from './state';
 import { demoDnsEnabled } from './control';
-import { LATENCY_RETENTION, wanEvents } from './diag';
+import { LATENCY_RETENTION, wanAddressEvents, wanEvents } from './diag';
 import { SIGNAL_RETENTION, wifiEvents } from './wifi';
 
 /**
@@ -32,7 +32,19 @@ export const AGENT_DATA_DAYS = 120;
 const WAN_OVERHEAD = 1.03;
 const RETENTION = { minute_hours: 48, hour_days: 90, day_days: 730, event_days: 90 };
 /** Modules of this plugin build (P2): `info.capabilities`. */
-export const DEMO_CAPABILITIES = ['traffic', 'wifi', 'latency', 'speedtest', 'limits', 'quotas', 'dns', 'notify', 'mqtt'];
+export const DEMO_CAPABILITIES = [
+  'traffic',
+  'wifi',
+  'latency',
+  'speedtest',
+  'limits',
+  'quotas',
+  'dns',
+  'notify',
+  'mqtt',
+  'wan_addresses',
+  'anomaly',
+];
 
 interface DemoMark {
   trusted: boolean;
@@ -202,6 +214,7 @@ function deviceBytes(ctx: Ctx, i: number, a: number, b: number, kind: Kind): Byt
       t = minuteEnd;
     }
   }
+  if (kind === 'internet' && device.hostname === SPIKE_HOST) rx += spikeBytes(ctx, a, b);
   return [rx, tx];
 }
 
@@ -362,7 +375,40 @@ export interface Ev {
   type: string;
   mac?: string;
   value?: number;
+  /** Anomaly events: rated severe by the plugin. */
+  severe?: boolean;
 }
+
+/**
+ * The printer drops off the network for a minute or so three times each evening, a few minutes apart: the
+ * timeline shows it as one merged row. Too short to matter for the traffic model, which ignores it.
+ */
+const FLAPPER = 'HP-LaserJet';
+const FLAP_AT = 19 * HOUR + 10 * MINUTE;
+const FLAPS: readonly (readonly [off: number, on: number])[] = [
+  [0, 90],
+  [300, 380],
+  [600, 660],
+];
+
+/** The demo's one traffic anomaly: the desktop pulled a large game update yesterday evening. */
+const SPIKE_HOST = 'Desk-PC';
+const SPIKE_BYTES = 1_288_490_189; // 1.2 GB in 15 minutes: severe
+const SPIKE_LENGTH = 15 * MINUTE;
+const spikeStart = (ctx: Ctx) => localMidnight(ctx.now) - DAY + 21 * HOUR + 40 * MINUTE;
+/** The part of the spike's download that falls in [a, b); the 1.2 GB arrive evenly over its 15 minutes. */
+function spikeBytes(ctx: Ctx, a: number, b: number): number {
+  const from = spikeStart(ctx);
+  const overlap = Math.min(b, from + SPIKE_LENGTH) - Math.max(a, from);
+  return overlap > 0 ? (SPIKE_BYTES * overlap) / SPIKE_LENGTH : 0;
+}
+const spikeEvent = (ctx: Ctx, mac: string): Ev => ({
+  ts: spikeStart(ctx),
+  type: 'traffic_spike',
+  mac,
+  value: SPIKE_BYTES,
+  severe: true,
+});
 
 /** Joins, the laptops' nightly sleep, the two devices that left, and plugin starts. */
 function eventList(ctx: Ctx, start: number, end: number): Ev[] {
@@ -379,10 +425,21 @@ function eventList(ctx: Ctx, start: number, end: number): Ev[] {
         out.push({ ts: Math.ceil(midnight + wake), type: 'device_online', mac: d.mac });
       }
     }
+    if (d.hostname === FLAPPER) {
+      for (let day = localDay(from) - 1; day <= localDay(to); day++) {
+        const at = day * DAY - TZ_OFFSET + FLAP_AT;
+        for (const [off, on] of FLAPS) {
+          out.push({ ts: at + off, type: 'device_offline', mac: d.mac });
+          out.push({ ts: at + on, type: 'device_online', mac: d.mac });
+        }
+      }
+    }
+    if (d.hostname === SPIKE_HOST) out.push(spikeEvent(ctx, d.mac));
     if (!d.online) out.push({ ts: ctx.now - OFFLINE_FOR, type: 'device_offline', mac: d.mac });
   });
   out.push(...wifiEvents(ctx, 'gateway', from, to));
   out.push(...wanEvents(ctx, from, to));
+  out.push(...wanAddressEvents(ctx, from, to));
   out.push({ ts: ctx.state.agent.dataSince, type: 'daemon_start' });
   out.push({ ts: Math.floor(ctx.state.bootTime / 1000) + 41, type: 'daemon_start' });
   return out.filter((e) => e.ts >= from && e.ts < to).sort((a, b) => b.ts - a.ts);
@@ -403,6 +460,10 @@ const EVENT_TYPES = [
   'quota_warn',
   'quota_exceeded',
   'quota_reset',
+  'wan_address',
+  'traffic_spike',
+  'upload_high',
+  'conns_high',
 ];
 
 /** The `events` method over a list of events (the gateway's, or the demo AP's). */
@@ -475,6 +536,7 @@ export const agentHandlers: Record<string, Handler> = {
       'quotas',
       ...(demoDnsEnabled(state) ? ['dns'] : []),
       'notify',
+      'anomaly',
     ],
     limits_error: '',
     dns_enabled: demoDnsEnabled(state),

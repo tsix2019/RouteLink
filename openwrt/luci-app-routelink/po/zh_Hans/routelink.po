@@ -797,6 +797,9 @@ msgstr "重新拨号"
 msgid "Record DNS lookups and destinations"
 msgstr "记录 DNS 查询和访问去向"
 
+msgid "Records when a device uses far more than usual in 15 minutes, uploads a lot for an hour or keeps 150 or more connections open. Only push channels that subscribe to unusual traffic get a message."
+msgstr "记录设备 15 分钟内流量远超平时、1 小时内持续大量上传，或同时保持 150 个以上连接的情况。只有订阅了流量异常的推送渠道才会收到消息。"
+
 msgid "Retention"
 msgstr "保留期"
 
@@ -1081,6 +1084,12 @@ msgstr "未知名称"
 
 msgid "unlimited"
 msgstr "不限"
+
+msgid "Unusual traffic detection"
+msgstr "流量异常检测"
+
+msgid "Unusual traffic: spikes, heavy upload, many connections"
+msgstr "流量异常：突增、持续高上行、连接数过多"
 
 msgid "Until"
 msgstr "到"

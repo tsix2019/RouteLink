@@ -8,6 +8,7 @@
 #include <libubus.h>
 
 #include "core/classify.h"
+#include "core/wanaddr.h"
 
 #define RL_MAX_WAN_DEVS 8
 #define RL_MAX_LAN_IFS 32
@@ -28,6 +29,8 @@ typedef struct {
 	char gw_iface[RL_IFACE_NAMELEN];
 	rl_ip gw;     /* its next hop (the PPP peer on PPPoE) */
 	int gw_scope; /* ifindex of its device, for a link-local IPv6 next hop */
+	/* the WAN's public IPv4 and delegated IPv6 prefix for core/wanaddr; zero while no WAN interface is up */
+	rl_wanaddr_snap wan_addr;
 } rl_netinfo;
 
 /* Rebuilds ni; returns 0 on success (ni is left untouched on failure). */

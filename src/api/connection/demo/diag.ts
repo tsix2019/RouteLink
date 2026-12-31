@@ -177,6 +177,50 @@ export function wanEvents(ctx: Ctx, from: number, to: number) {
     .filter((e) => e.ts >= from && e.ts < to);
 }
 
+// ---- WAN address history (plugin 1.2.0, homelab plan F) ----
+
+type WanReason = 'redial' | 'changed' | 'initial';
+interface DemoWanAddress {
+  ts: number;
+  reason: WanReason;
+  ipv4: string;
+  prefix: string;
+}
+
+/** Days ago and time of day (UTC seconds) of the demo's address changes; the last is the WAN address now. */
+const WAN_CHANGES: { daysAgo: number; at: number; reason: WanReason; ipv4: string; prefix: string }[] = [
+  { daysAgo: 27, at: 4 * HOUR + 1_212, reason: 'redial', ipv4: '203.0.113.17', prefix: '2001:db8:17::/56' },
+  { daysAgo: 19, at: 3 * HOUR + 2_045, reason: 'redial', ipv4: '203.0.113.88', prefix: '2001:db8:88::/56' },
+  { daysAgo: 9, at: 15 * HOUR + 610, reason: 'changed', ipv4: '203.0.113.88', prefix: '2001:db8:45::/56' },
+  { daysAgo: 3, at: 2 * HOUR + 3_301, reason: 'redial', ipv4: '203.0.113.45', prefix: '2001:db8:45::/56' },
+];
+
+/** The history oldest first: the first look when the plugin started, then the changes (fixed per day). */
+export function wanAddressRecords(ctx: Ctx): DemoWanAddress[] {
+  const since = ctx.state.agent.dataSince;
+  const today = Math.floor(ctx.now / DAY) * DAY;
+  return [
+    { ts: since + 41, reason: 'initial' as const, ipv4: '198.51.100.23', prefix: '2001:db8:23::/56' },
+    ...WAN_CHANGES.map((c) => ({ ts: today - c.daysAgo * DAY + c.at, reason: c.reason, ipv4: c.ipv4, prefix: c.prefix })),
+  ].filter((r) => r.ts >= since && r.ts < ctx.now);
+}
+
+/** routelinkd writes the event once the change has settled (60 s); the first record has none. */
+export const wanAddressEvents = (ctx: Ctx, from: number, to: number) =>
+  wanAddressRecords(ctx)
+    .filter((r) => r.reason !== 'initial')
+    .map((r) => ({ ts: r.ts + 60, type: 'wan_address', value: r.reason === 'redial' ? 1 : 2 }))
+    .filter((e) => e.ts >= from && e.ts < to && e.ts < ctx.now);
+
+function wanAddresses(ctx: Ctx, p: Record<string, unknown>) {
+  const { start, end } = range(p);
+  return {
+    records: wanAddressRecords(ctx)
+      .filter((r) => r.ts >= start && r.ts < end)
+      .reverse(),
+  };
+}
+
 // ---- router speed test ----
 
 export interface DemoSpeedRun {
@@ -255,6 +299,7 @@ const installed =
 export const diagAgentHandlers: Record<string, Handler> = {
   'routelink.latency': installed(latency),
   'routelink.outages': installed(outages),
+  'routelink.wan_addresses': installed(wanAddresses),
   'routelink.speedtest_start': installed(speedStart),
   'routelink.speedtest_status': installed(speedStatus),
 };

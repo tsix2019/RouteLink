@@ -98,6 +98,50 @@ static void names(void)
 	/* stored as numbers: new types only go at the end */
 	T_EQ_I64(RL_EV_WIFI_CONNECT, 8);
 	T_EQ_STR(rl_event_name(RL_EV_WIFI_DISCONNECT), "wifi_disconnect");
+	T_EQ_I64(RL_EV_WAN_ADDRESS, 16);
+	T_EQ_STR(rl_event_name(RL_EV_WAN_ADDRESS), "wan_address");
+	T_EQ_I64(rl_event_parse("wan_address"), RL_EV_WAN_ADDRESS);
+	T_EQ_I64(RL_EV_TRAFFIC_SPIKE, 17);
+	T_EQ_I64(RL_EV_UPLOAD_HIGH, 18);
+	T_EQ_I64(RL_EV_CONNS_HIGH, 19);
+	T_ASSERT(RL_EV_TYPE_END <= 32); /* type_mask has a bit per type */
+	T_EQ_STR(rl_event_name(RL_EV_TRAFFIC_SPIKE), "traffic_spike");
+	T_EQ_STR(rl_event_name(RL_EV_UPLOAD_HIGH), "upload_high");
+	T_EQ_STR(rl_event_name(RL_EV_CONNS_HIGH), "conns_high");
+}
+
+static void graded(void)
+{
+	int64_t a = rl_event_pack(1288490189, true);
+	T_EQ_U64(rl_event_value(a), 1288490189);
+	T_ASSERT(rl_event_severe(a));
+	a = rl_event_pack(180, false);
+	T_EQ_U64(rl_event_value(a), 180);
+	T_ASSERT(!rl_event_severe(a));
+	/* too large for 62 bits: clamped, and never mistaken for severe */
+	T_EQ_U64(rl_event_value(rl_event_pack(UINT64_MAX, false)), RL_EV_VALUE_MASK);
+	T_ASSERT(!rl_event_severe(rl_event_pack(UINT64_MAX, false)));
+	T_ASSERT(rl_event_graded(RL_EV_TRAFFIC_SPIKE));
+	T_ASSERT(rl_event_graded(RL_EV_UPLOAD_HIGH));
+	T_ASSERT(rl_event_graded(RL_EV_CONNS_HIGH));
+	T_ASSERT(!rl_event_graded(RL_EV_WAN_UP));
+	T_ASSERT(!rl_event_graded(RL_EV_WIFI_CONNECT));
+
+	/* the packed value survives the file */
+	fresh();
+	rl_events *e = rl_events_open(path);
+	rl_event x = { .ts = 100, .type = RL_EV_TRAFFIC_SPIKE, .dev = 3, .a = rl_event_pack(5ull << 30, true) };
+	rl_events_add(e, &x);
+	T_EQ_I64(rl_events_commit(e), 0);
+	rl_events_close(e);
+	e = rl_events_open(path);
+	rl_event out[2];
+	size_t n, total;
+	rl_events_scan(e, 0, 1000, 1u << RL_EV_TRAFFIC_SPIKE, -1, 0, 2, out, &n, &total);
+	T_EQ_U64(n, 1);
+	T_EQ_U64(rl_event_value(out[0].a), 5ull << 30);
+	T_ASSERT(rl_event_severe(out[0].a));
+	rl_events_close(e);
 }
 
 int main(void)
@@ -106,5 +150,6 @@ int main(void)
 	T_RUN(filters_and_pages);
 	T_RUN(compaction);
 	T_RUN(names);
+	T_RUN(graded);
 	T_DONE();
 }
