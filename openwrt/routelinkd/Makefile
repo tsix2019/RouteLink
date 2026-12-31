@@ -1,7 +1,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=routelinkd
-PKG_VERSION:=1.1.1
+PKG_VERSION:=1.2.0
 PKG_RELEASE:=1
 PKG_LICENSE:=MIT
 PKG_MAINTAINER:=Yongjun Tang <tsix2019@gmail.com>
@@ -23,7 +23,8 @@ define Package/routelinkd/description
   of wireless stations (nl80211), the latency to probe targets with an
   outage log, and runs router-side speed tests (uclient-fetch). Sets
   per-device speed limits (tc) and data quotas (nftables), logs DNS answers
-  and where devices go, and sends push messages. Serves everything over
+  and where devices go, flags unusual traffic, and sends push messages.
+  Serves everything over
   ubus (object "routelink") for LuCI and the RouteLink app.
 endef
 
