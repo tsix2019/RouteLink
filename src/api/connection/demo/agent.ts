@@ -214,6 +214,7 @@ function deviceBytes(ctx: Ctx, i: number, a: number, b: number, kind: Kind): Byt
       t = minuteEnd;
     }
   }
+  if (kind === 'internet' && device.hostname === SPIKE_HOST) rx += spikeBytes(ctx, a, b);
   return [rx, tx];
 }
 
@@ -393,8 +394,16 @@ const FLAPS: readonly (readonly [off: number, on: number])[] = [
 /** The demo's one traffic anomaly: the desktop pulled a large game update yesterday evening. */
 const SPIKE_HOST = 'Desk-PC';
 const SPIKE_BYTES = 1_288_490_189; // 1.2 GB in 15 minutes: severe
+const SPIKE_LENGTH = 15 * MINUTE;
+const spikeStart = (ctx: Ctx) => localMidnight(ctx.now) - DAY + 21 * HOUR + 40 * MINUTE;
+/** The part of the spike's download that falls in [a, b); the 1.2 GB arrive evenly over its 15 minutes. */
+function spikeBytes(ctx: Ctx, a: number, b: number): number {
+  const from = spikeStart(ctx);
+  const overlap = Math.min(b, from + SPIKE_LENGTH) - Math.max(a, from);
+  return overlap > 0 ? (SPIKE_BYTES * overlap) / SPIKE_LENGTH : 0;
+}
 const spikeEvent = (ctx: Ctx, mac: string): Ev => ({
-  ts: localMidnight(ctx.now) - DAY + 21 * HOUR + 40 * MINUTE,
+  ts: spikeStart(ctx),
   type: 'traffic_spike',
   mac,
   value: SPIKE_BYTES,

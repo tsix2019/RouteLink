@@ -3,9 +3,9 @@ import { parseDnsLog, parseNotifyStatus, parseQuotas } from './agent-control';
 import {
   channelChanges,
   channelEdited,
-  notifyEventsFor,
   dnsChanges,
   limitChanges,
+  notifyEventsFor,
   parseRules,
   quotaChanges,
   rulesOf,
