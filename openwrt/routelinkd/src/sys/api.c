@@ -132,7 +132,7 @@ static int m_info(struct ubus_context *ctx, struct ubus_object *obj, struct ubus
 		blobmsg_add_string(&b, NULL, "dns");
 	if (D->role.gateway)
 		blobmsg_add_string(&b, NULL, "notify");
-	if (rl_daemon_traffic_on(D) && D->cfg.anomaly)
+	if (rl_daemon_traffic_on(D) && rl_daemon_anomaly_on(D))
 		blobmsg_add_string(&b, NULL, "anomaly");
 	if (D->cfg.mqtt)
 		blobmsg_add_string(&b, NULL, "mqtt");

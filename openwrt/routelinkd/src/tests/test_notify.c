@@ -291,7 +291,6 @@ static void test_anomaly(void)
 
 int main(void)
 {
-	T_RUN(test_anomaly);
 	T_RUN(test_subscriptions);
 	T_RUN(test_format_single);
 	T_RUN(test_format_merged_and_truncated);
@@ -301,5 +300,6 @@ int main(void)
 	T_RUN(test_signed_requests);
 	T_RUN(test_legacy_requests);
 	T_RUN(test_responses);
+	T_RUN(test_anomaly);
 	T_DONE();
 }

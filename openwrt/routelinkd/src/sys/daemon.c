@@ -253,7 +253,7 @@ static void count_conn(uint64_t tag, void *ctx)
 /* ---- traffic anomalies (gateway role) ---- */
 
 /* Runs on the gateway (an access point sees no full internet traffic) once the clock is trusted. */
-static bool anomaly_on(const rl_daemon *d)
+bool rl_daemon_anomaly_on(const rl_daemon *d)
 {
 	return d->cfg.anomaly && d->role.gateway && d->synced;
 }
@@ -1404,7 +1404,7 @@ static void commit_timer_cb(struct uloop_timeout *t)
 static void on_close(rl_tier tier, const rl_rec *r, void *ctx)
 {
 	rl_daemon *d = ctx;
-	bool detect = tier == RL_TIER_MINUTE && anomaly_on(d);
+	bool detect = tier == RL_TIER_MINUTE && rl_daemon_anomaly_on(d);
 	if (detect && !d->anomaly_primed)
 		prime_anomaly(d); /* before this minute is stored: it is fed below */
 	rl_store_append(d->store, tier, r);

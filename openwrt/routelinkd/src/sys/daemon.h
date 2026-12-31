@@ -8,8 +8,8 @@
 #include <libubox/uloop.h>
 #include <libubus.h>
 
-#include "core/anomaly.h"
 #include "core/agg.h"
+#include "core/anomaly.h"
 #include "core/devtab.h"
 #include "core/events.h"
 #include "core/flows.h"
@@ -154,6 +154,8 @@ void rl_daemon_shutdown(rl_daemon *d);
 void rl_daemon_reload(rl_daemon *d);
 
 bool rl_daemon_traffic_on(const rl_daemon *d);
+/* The anomaly detector is fed: module on, gateway role, clock trusted. */
+bool rl_daemon_anomaly_on(const rl_daemon *d);
 void rl_daemon_sample(rl_daemon *d);
 /* Starts or extends the live lease; samples immediately when it was not running. */
 void rl_daemon_live(rl_daemon *d);

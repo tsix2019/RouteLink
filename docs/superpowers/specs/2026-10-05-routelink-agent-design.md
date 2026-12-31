@@ -116,7 +116,7 @@
 
 - **两种角色**：主路由自己也有无线时，两种角色都开。AP 上不统计流量，因为互联网流量不经过 AP 的路由。只做 AP 的路由器只运行无线采样。
 - **模块之间的依赖**：配额要用流量记录，所以只在流量模块开着时运行；访问去向跟着 DNS 记录一起开关。
-- **`info` 里的报告**：`roles` 是角色；`modules` 列出正在运行的模块；`capabilities` 列出这个版本支持的全部模块（`traffic`、`wifi`、`latency`、`speedtest`、`limits`、`quotas`、`dns`、`notify`）。App 靠这两项区分"插件太旧"和"模块没开"。 1.2.0 起另有 `wan_addresses`（WAN 地址历史，见 `docs/superpowers/plans/2026-12-30-homelab-f-wan-addresses.md`）。1.2.0 起另有 `anomaly`（流量异常检测，见 `docs/superpowers/plans/2026-12-30-homelab-g-anomaly.md`）。
+- **`info` 里的报告**：`roles` 是角色；`modules` 列出正在运行的模块；`capabilities` 列出这个版本支持的全部模块（`traffic`、`wifi`、`latency`、`speedtest`、`limits`、`quotas`、`dns`、`notify`）。App 靠这两项区分"插件太旧"和"模块没开"。 1.2.0 起另有 `wan_addresses`（WAN 地址历史，见 `docs/superpowers/plans/2026-12-30-homelab-f-wan-addresses.md`）和 `anomaly`（流量异常检测，见 `docs/superpowers/plans/2026-12-30-homelab-g-anomaly.md`）。
 - **LuCI 菜单**：守护进程按角色写标记文件 `/var/run/routelink/ap`、`ap-only`，并清掉 LuCI 的菜单缓存，菜单靠它们决定显示哪些页面（§8）。浏览器按会话缓存菜单，角色变了要重新登录 LuCI 才看得到。
 
 ### 4.2 和主设计的关系
