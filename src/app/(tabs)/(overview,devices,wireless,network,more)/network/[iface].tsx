@@ -2,9 +2,12 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { hasWanAddresses } from '@/api/services/agent-diag';
 import { reconnectInterface } from '@/api/services/network';
+import { isWanInterface } from '@/features/network/wan-history';
 import { useActiveRouter } from '@/features/routers/ActiveRouterProvider';
 import { hostOf } from '@/features/routers/login';
+import { useAgentStatus } from '@/hooks/agent-queries';
 import { useDeviceCounters, useInterfaces, useRouterMutation } from '@/hooks/router-queries';
 import { useLang, useT } from '@/i18n';
 import { describeError } from '@/ui/errorText';
@@ -12,6 +15,7 @@ import { ErrorState, Skeleton } from '@/ui/Feedback';
 import { GlassButton } from '@/ui/GlassButton';
 import { GlassCard } from '@/ui/GlassCard';
 import { InfoGrid } from '@/ui/InfoGrid';
+import { ListRow, ListSection } from '@/ui/ListSection';
 import { RiskConfirm } from '@/ui/RiskConfirm';
 import { HeaderButton, Screen } from '@/ui/Screen';
 import { StatusDot } from '@/ui/Status';
@@ -29,6 +33,7 @@ export default function InterfaceScreen() {
   const { router } = useActiveRouter();
   const interfaces = useInterfaces();
   const counters = useDeviceCounters();
+  const agent = useAgentStatus();
   const [confirming, setConfirming] = useState(false);
   const reconnect = useRouterMutation((conn, name: string) => reconnectInterface(conn, name), [['interfaces']]);
 
@@ -54,6 +59,7 @@ export default function InterfaceScreen() {
   const servesApp = !!router && !router.isDemo && i.ipv4.some((a) => a.address === hostOf(router.baseUrl));
 
   const editable = i.name === 'lan' || i.name === 'wan';
+  const wanHistory = agent.data?.state === 'ok' && hasWanAddresses(agent.data.info) && isWanInterface(i);
 
   return (
     <>
@@ -110,6 +116,17 @@ export default function InterfaceScreen() {
             ]}
           />
         </GlassCard>
+        {wanHistory ? (
+          <ListSection>
+            <ListRow
+              title={t('network:wanHistory.row')}
+              icon="schedule"
+              chevron
+              onPress={() => nav.push('/network/wan-history')}
+              testID="iface-wan-history"
+            />
+          </ListSection>
+        ) : null}
         {c ? (
           <GlassCard title={t('network:detail.trafficTitle')} icon="bolt">
             <InfoGrid

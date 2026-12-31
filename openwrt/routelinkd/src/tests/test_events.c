@@ -98,6 +98,9 @@ static void names(void)
 	/* stored as numbers: new types only go at the end */
 	T_EQ_I64(RL_EV_WIFI_CONNECT, 8);
 	T_EQ_STR(rl_event_name(RL_EV_WIFI_DISCONNECT), "wifi_disconnect");
+	T_EQ_I64(RL_EV_WAN_ADDRESS, 16);
+	T_EQ_STR(rl_event_name(RL_EV_WAN_ADDRESS), "wan_address");
+	T_EQ_I64(rl_event_parse("wan_address"), RL_EV_WAN_ADDRESS);
 }
 
 int main(void)

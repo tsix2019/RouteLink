@@ -15,6 +15,7 @@
 #include "core/latency.h"
 #include "core/series.h"
 #include "core/store.h"
+#include "core/wanaddr.h"
 #include "core/wifi.h"
 #include "sys/block.h"
 #include "sys/config.h"
@@ -47,6 +48,7 @@ typedef enum {
 	RL_RESET_SIGNAL = 8,
 	RL_RESET_LATENCY = 16, /* latency history and outages */
 	RL_RESET_DNS = 32,     /* DNS log and destinations */
+	RL_RESET_WAN = 64,     /* WAN address history ("all" only) */
 } rl_reset_scope;
 
 /* A quota's run state and use (parallel to rules.quotas). */
@@ -102,6 +104,11 @@ typedef struct rl_daemon {
 	bool probe_on, icmp_missing_logged;
 	int8_t wan_state; /* -1 unknown, 0 down, 1 up: netifd repeats ifdown */
 	struct ubus_event_handler wan_ev;
+
+	/* WAN address history (gateway role) */
+	rl_series *wan_addrs; /* opened with the data files; NULL when it cannot be */
+	rl_wanaddr wan_track;
+	struct uloop_timeout wan_addr_timer; /* the held change's settle time */
 
 	rl_speedtest *speed; /* router-side speed test and its results */
 
@@ -163,7 +170,7 @@ int rl_daemon_speedtest(rl_daemon *d, const char *server, bool *already);
 void rl_daemon_describe(rl_daemon *d, const rl_mac *mac, rl_notify_event *ev);
 /* Hands a notice to the push channels (gateway role). */
 void rl_daemon_notify(rl_daemon *d, const rl_notify_event *ev);
-/* Bytes of every data file (traffic, signal, latency, DNS log, destinations). */
+/* Bytes of every data file (traffic, signal, latency, WAN addresses, DNS log, destinations). */
 uint64_t rl_daemon_storage(const rl_daemon *d);
 /* The config device section of a MAC, or NULL. */
 const rl_devflag *rl_daemon_devflag(const rl_daemon *d, const rl_mac *mac);

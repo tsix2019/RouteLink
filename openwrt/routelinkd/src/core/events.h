@@ -24,6 +24,7 @@ typedef enum {
 	RL_EV_QUOTA_EXCEEDED,  /* a = bytes used; blocked or slowed down */
 	RL_EV_QUOTA_RESET,     /* a new quota period began */
 	RL_EV_LIMIT_APPLIED,   /* a = speed-limit rules now set up (debugging) */
+	RL_EV_WAN_ADDRESS,     /* a = rl_wanaddr_reason (1 after a redial, 2 while up): core/wanaddr recorded a change */
 	RL_EV_TYPE_END
 } rl_event_type;
 

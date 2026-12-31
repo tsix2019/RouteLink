@@ -15,7 +15,7 @@
 #define MAX_EVENTS_OUT 1000
 #define MAX_IPS 8
 
-static const char *const CAPABILITIES[] = { "traffic", "wifi", "latency", "speedtest", "limits", "quotas", "dns", "notify", "mqtt" };
+static const char *const CAPABILITIES[] = { "traffic", "wifi", "latency", "speedtest", "limits", "quotas", "dns", "notify", "mqtt", "wan_addresses" };
 
 static struct rl_daemon *D;
 static struct blob_buf b;
@@ -931,6 +931,48 @@ static int m_outages(struct ubus_context *ctx, struct ubus_object *obj, struct u
 	return ubus_send_reply(ctx, req, b.head);
 }
 
+/* ---- WAN address history (gateway role) ---- */
+
+enum { WA_START, WA_END, __WA_MAX };
+static const struct blobmsg_policy wan_addresses_policy[__WA_MAX] = {
+	[WA_START] = { "start", BLOBMSG_CAST_INT64 },
+	[WA_END] = { "end", BLOBMSG_CAST_INT64 },
+};
+
+static int m_wan_addresses(struct ubus_context *ctx, struct ubus_object *obj, struct ubus_request_data *req,
+			   const char *method, struct blob_attr *msg)
+{
+	struct blob_attr *tb[__WA_MAX];
+	rl_wanaddr_list l;
+	blobmsg_parse(wan_addresses_policy, __WA_MAX, tb, blob_data(msg), blob_len(msg));
+	if (!tb[WA_START] || !tb[WA_END])
+		return UBUS_STATUS_INVALID_ARGUMENT;
+	int rc = rl_wanaddr_query(D->wan_addrs, get_i64(tb[WA_START], 0), get_i64(tb[WA_END], 0), &l);
+	if (rc == -1)
+		return UBUS_STATUS_INVALID_ARGUMENT;
+	if (rc != 0)
+		return UBUS_STATUS_UNKNOWN_ERROR;
+
+	blob_buf_init(&b, 0);
+	void *list = blobmsg_open_array(&b, "records");
+	for (size_t i = 0; i < l.n; i++) {
+		const rl_wanaddr_item *it = &l.items[i];
+		char v4[RL_IP_STRLEN], prefix[RL_WANADDR_PREFIX_STRLEN];
+		rl_wanaddr_format(&it->addr, v4, prefix);
+		void *e = blobmsg_open_table(&b, NULL);
+		blobmsg_add_u64(&b, "ts", (uint64_t)it->ts);
+		blobmsg_add_string(&b, "reason", rl_wanaddr_reason_name(it->reason));
+		if (v4[0])
+			blobmsg_add_string(&b, "ipv4", v4);
+		if (prefix[0])
+			blobmsg_add_string(&b, "prefix", prefix);
+		blobmsg_close_table(&b, e);
+	}
+	blobmsg_close_array(&b, list);
+	rl_wanaddr_list_free(&l);
+	return ubus_send_reply(ctx, req, b.head);
+}
+
 /* ---- router-side speed test ---- */
 
 static const struct blobmsg_policy speed_start_policy[] = { { "server", BLOBMSG_TYPE_STRING } };
@@ -1348,7 +1390,7 @@ static int m_reset(struct ubus_context *ctx, struct ubus_object *obj, struct ubu
 		scope = RL_RESET_DNS;
 	else if (!strcmp(s, "all"))
 		scope = RL_RESET_TRAFFIC | RL_RESET_EVENTS | RL_RESET_DEVICES | RL_RESET_SIGNAL | RL_RESET_LATENCY |
-			RL_RESET_DNS;
+			RL_RESET_DNS | RL_RESET_WAN;
 	else
 		return UBUS_STATUS_INVALID_ARGUMENT;
 	rl_daemon_reset(D, scope);
@@ -1385,6 +1427,7 @@ static const struct ubus_method methods[] = {
 	UBUS_METHOD_NOARG("survey", m_survey),
 	UBUS_METHOD("latency", m_latency, latency_policy),
 	UBUS_METHOD("outages", m_outages, outages_policy),
+	UBUS_METHOD("wan_addresses", m_wan_addresses, wan_addresses_policy),
 	UBUS_METHOD("speedtest_start", m_speedtest_start, speed_start_policy),
 	UBUS_METHOD("speedtest_status", m_speedtest_status, speed_status_policy),
 	UBUS_METHOD_NOARG("quotas", m_quotas),

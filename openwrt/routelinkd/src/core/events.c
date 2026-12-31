@@ -31,6 +31,7 @@ static const char *const NAMES[RL_EV_TYPE_END] = {
 	[RL_EV_WAN_UP] = "wan_up",
 	[RL_EV_QUOTA_WARN] = "quota_warn",       [RL_EV_QUOTA_EXCEEDED] = "quota_exceeded",
 	[RL_EV_QUOTA_RESET] = "quota_reset",     [RL_EV_LIMIT_APPLIED] = "limit_applied",
+	[RL_EV_WAN_ADDRESS] = "wan_address",
 };
 
 const char *rl_event_name(rl_event_type t)
