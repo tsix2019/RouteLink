@@ -107,9 +107,9 @@ export function scrubText(text: string, p: Privacy): string {
     if (!isIpv6(ip)) return m;
     const shown = ipOut(ip, p);
     if (shown === undefined) return `${pre}[ip]${trail}`;
-    // A link-local EUI-64 address carries the device's MAC: treat that half like a MAC
+    // An EUI-64 interface identifier (any address, not only link-local) carries the device's MAC: treat it like one
     const g = ipv6Groups(ip);
-    if (/^fe[89ab][0-9a-f]$/.test(g[0]) && g.length === 8 && /ff$/.test(g[5]) && /^fe/.test(g[6])) {
+    if (g.length === 8 && /ff$/.test(g[5]) && /^fe/.test(g[6])) {
       if (!p.macs) return `${pre}[mac]${trail}`;
       if (p.mask) return `${pre}${g.slice(0, 3).join(':')}::*${trail}`;
     }

@@ -85,6 +85,24 @@ describe('what goes out', () => {
     );
   });
 
+  it('treats an EUI-64 interface identifier as a MAC in any IPv6 address', () => {
+    const ula = 'inet6 fd12:3456:789a::f24c:1dff:fe7e:3a91 up';
+    const glob = 'inet6 2001:db8:1:2:f24c:1dff:fe7e:3a91 up';
+    // ULA is private: sent as it is, unless MAC hiding hides its MAC half
+    expect(scrubText(ula, DEFAULT_PRIVACY)).toBe('inet6 fd12:3456:789a::* up');
+    expect(scrubText(ula, off({ mask: false }))).toBe(ula);
+    expect(scrubText(ula, off({ macs: false }))).toBe('inet6 [mac] up');
+    expect(scrubText(ula, off({ ips: false }))).toBe('inet6 [ip] up');
+    // global: masked as before by default (the identifier is cut off), the MAC rule applies to the rest
+    expect(scrubText(glob, DEFAULT_PRIVACY)).toBe('inet6 2001:db8:1::* up');
+    expect(scrubText(glob, off({ mask: false }))).toBe(glob);
+    expect(scrubText(glob, off({ mask: false, macs: false }))).toBe('inet6 [mac] up');
+    expect(scrubText(glob, off({ macs: false }))).toBe('inet6 [mac] up');
+    expect(scrubText(glob, off({ ips: false }))).toBe('inet6 [ip] up');
+    // not EUI-64: unchanged
+    expect(scrubText('inet6 fd12:3456:789a::1:2:3:4 up', off({ macs: false }))).toBe('inet6 fd12:3456:789a::1:2:3:4 up');
+  });
+
   it('masks addresses before a colon, after a label, link-local MACs and leaves IPv4-mapped to the IPv4 pass', () => {
     expect(scrubText('peer 2001:db8:1234::1: connection refused', DEFAULT_PRIVACY)).toBe(
       'peer 2001:db8:1234::*: connection refused',

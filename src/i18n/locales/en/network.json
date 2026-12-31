@@ -539,7 +539,7 @@
     "row": "Address history",
     "title": "WAN address history",
     "listTitle": "Changes",
-    "footer": "Recorded by the router plugin whenever the public IPv4 address or the delegated IPv6 prefix changes. Kept for {{days}} days.",
+    "footer": "Recorded by the router plugin whenever the public IPv4 address or the delegated IPv6 prefix changes. Kept for {{days}} days; the current address is always kept.",
     "empty": "No address recorded yet",
     "noIpv4": "No IPv4 address",
     "reason": {
