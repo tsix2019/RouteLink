@@ -20,6 +20,27 @@ export const DEFAULT_PRIVACY: Privacy = { names: true, ips: true, macs: true, lo
 
 const MAC = /\b([0-9a-f]{2})[:-]([0-9a-f]{2})[:-]([0-9a-f]{2})[:-][0-9a-f]{2}[:-][0-9a-f]{2}[:-][0-9a-f]{2}\b/gi;
 const IPV4 = /\b(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\b/g;
+/** IPv6-looking runs (at least two colons) with an optional "/len"; isIpv6 decides. No lookbehind (Hermes). */
+const IPV6 = /(^|[^0-9a-z:.])((?:[0-9a-f]{0,4}:){2,7}[0-9a-f]{0,4})(\/\d{1,3})?(?![0-9a-z:])/gi;
+
+/** A complete IPv6 address: eight groups, or fewer around a single "::". Clock times and MACs are not. */
+export function isIpv6(s: string): boolean {
+  if (s === '::') return false; // the unspecified address is not worth masking; a bare "::" is usually punctuation
+  const halves = s.split('::');
+  if (halves.length > 2) return false;
+  const groups = halves.flatMap((h) => (h ? h.split(':') : []));
+  if (!groups.every((g) => /^[0-9a-f]{1,4}$/i.test(g))) return false;
+  return halves.length === 2 ? groups.length <= 7 : groups.length === 8;
+}
+
+/** The eight groups of an IPv6 address, "::" expanded, leading zeros dropped. */
+function ipv6Groups(ip: string): string[] {
+  const [head, tail] = ip.split('::');
+  const h = head ? head.split(':') : [];
+  const t = tail ? tail.split(':') : [];
+  const fill = tail === undefined ? [] : Array<string>(Math.max(0, 8 - h.length - t.length)).fill('0');
+  return [...h, ...fill, ...t].map((g) => g.toLowerCase().replace(/^0+(?=.)/, ''));
+}
 
 /** Keeps the manufacturer part (OUI). */
 export const maskMac = (mac: string) => mac.replace(MAC, (_m, a, b, c) => `${a}:${b}:${c}:**:**:**`.toUpperCase());
@@ -47,7 +68,7 @@ export function maskIp(ip: string): string {
   if (isPrivateIp(ip)) return ip;
   const v4 = /^(\d+)\.(\d+)\.\d+\.\d+$/.exec(ip);
   if (v4) return `${v4[1]}.${v4[2]}.*.*`;
-  if (ip.includes(':')) return `${ip.split(':').slice(0, 3).join(':')}::*`;
+  if (ip.includes(':')) return `${ipv6Groups(ip).slice(0, 3).join(':')}::*`;
   return ip;
 }
 
@@ -71,6 +92,13 @@ export function scrubText(text: string, p: Privacy): string {
   out = out.replace(IPV4, (m) => {
     if (m.split('.').some((n) => Number(n) > 255)) return m;
     return ipOut(m, p) ?? '[ip]';
+  });
+  // IPv6 too: the WAN's prefix shows up in odhcp6c and pppd lines (plan F)
+  out = out.replace(IPV6, (m, pre: string, ip: string, len: string | undefined) => {
+    if (!isIpv6(ip)) return m;
+    const shown = ipOut(ip, p);
+    if (shown === undefined) return `${pre}[ip]`;
+    return shown === ip ? `${pre}${ip}${len ?? ''}` : `${pre}${shown}`;
   });
   return out;
 }
