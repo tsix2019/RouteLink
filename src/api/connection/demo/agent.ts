@@ -16,7 +16,7 @@ import {
 import { hash01 } from './random';
 import type { DemoState } from './state';
 import { demoDnsEnabled } from './control';
-import { LATENCY_RETENTION, wanEvents } from './diag';
+import { LATENCY_RETENTION, wanAddressEvents, wanEvents } from './diag';
 import { SIGNAL_RETENTION, wifiEvents } from './wifi';
 
 /**
@@ -32,7 +32,7 @@ export const AGENT_DATA_DAYS = 120;
 const WAN_OVERHEAD = 1.03;
 const RETENTION = { minute_hours: 48, hour_days: 90, day_days: 730, event_days: 90 };
 /** Modules of this plugin build (P2): `info.capabilities`. */
-export const DEMO_CAPABILITIES = ['traffic', 'wifi', 'latency', 'speedtest', 'limits', 'quotas', 'dns', 'notify', 'mqtt'];
+export const DEMO_CAPABILITIES = ['traffic', 'wifi', 'latency', 'speedtest', 'limits', 'quotas', 'dns', 'notify', 'mqtt', 'wan_addresses'];
 
 interface DemoMark {
   trusted: boolean;
@@ -404,6 +404,7 @@ function eventList(ctx: Ctx, start: number, end: number): Ev[] {
   });
   out.push(...wifiEvents(ctx, 'gateway', from, to));
   out.push(...wanEvents(ctx, from, to));
+  out.push(...wanAddressEvents(ctx, from, to));
   out.push({ ts: ctx.state.agent.dataSince, type: 'daemon_start' });
   out.push({ ts: Math.floor(ctx.state.bootTime / 1000) + 41, type: 'daemon_start' });
   return out.filter((e) => e.ts >= from && e.ts < to).sort((a, b) => b.ts - a.ts);
@@ -424,6 +425,7 @@ const EVENT_TYPES = [
   'quota_warn',
   'quota_exceeded',
   'quota_reset',
+  'wan_address',
 ];
 
 /** The `events` method over a list of events (the gateway's, or the demo AP's). */

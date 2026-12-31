@@ -6,6 +6,8 @@ import { agentEvents, getAgentStatus, type AgentEventType } from '../../services
 import {
   agentLatency,
   agentOutages,
+  agentWanAddresses,
+  hasWanAddresses,
   routerSpeedHistory,
   routerSpeedRun,
   startRouterSpeedtest,
@@ -61,6 +63,29 @@ describe('demo plugin: latency and outages', () => {
     expect((await agentEvents(conn, { start: now - 86_400, end: now, types })).count).toBe(0);
     const ev = await agentEvents(conn, { start: now - 30 * 86_400, end: now, types });
     expect(ev.events.map((e) => e.type)).toEqual(expect.arrayContaining(['wan_down', 'wan_up']));
+  });
+});
+
+describe('demo plugin: WAN address history', () => {
+  it('has four changes in 30 days, newest first and ending with the WAN address now', async () => {
+    const { conn, ap } = demo();
+    const status = await getAgentStatus(conn);
+    expect(status.state === 'ok' && hasWanAddresses(status.info)).toBe(true);
+    // the AP records nothing: it is not the gateway
+    const apStatus = await getAgentStatus(ap);
+    expect(apStatus.state === 'ok' && hasWanAddresses(apStatus.info)).toBe(false);
+
+    const month = await agentWanAddresses(conn, { start: now - 30 * 86_400, end: now });
+    expect(month.map((r) => r.reason)).toEqual(['redial', 'changed', 'redial', 'redial']);
+    expect(month[0]).toMatchObject({ ipv4: '203.0.113.45', prefix: '2001:db8:45::/56' });
+    const year = await agentWanAddresses(conn, { start: now - 365 * 86_400, end: now + 60 });
+    expect(year).toHaveLength(5);
+    expect(year.at(-1)).toMatchObject({ reason: 'initial' });
+
+    const ev = await agentEvents(conn, { start: now - 30 * 86_400, end: now, types: ['wan_address'] });
+    expect(ev.events.map((e) => e.value)).toEqual([1, 2, 1, 1]);
+    expect(ev.events[0].ts - month[0].ts).toBe(60);
+    await expect(agentWanAddresses(conn, { start: now, end: now })).rejects.toThrow();
   });
 });
 
