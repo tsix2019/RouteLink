@@ -1,5 +1,6 @@
+import type { Exposure, ExposureEntry } from '@/api/services/exposure';
 import type { AuditSnapshot } from '@/api/services/security-audit';
-import { parsePortRange, type Firewall, type FirewallZone, type TrafficRule } from '@/api/services/firewall';
+import { parsePortRange, wanZoneNames, type Firewall, type FirewallZone, type TrafficRule } from '@/api/services/firewall';
 import type { UciSection } from '@/api/uci';
 import { rateEncryption } from '@/features/wifi-tools/security';
 
@@ -17,7 +18,8 @@ export type FindingId =
   | 'upnp'
   | 'port-forward'
   | 'release-eol'
-  | 'clock';
+  | 'clock'
+  | 'kernel-only';
 
 export type FixRoute = '/network/firewall' | '/wireless/tools/security' | '/more/timezone' | '/more/firmware';
 
@@ -64,10 +66,6 @@ function sensitivePorts(destPort: string | undefined): number[] {
   return [...hits];
 }
 
-/** Zones that face the internet: masquerading ones, and the one named wan. */
-export const wanZoneNames = (fw: Firewall) =>
-  new Set(fw.zones.filter((z) => z.masq || z.name === 'wan').map((z) => z.name));
-
 /** Internet-facing zones whose input policy lets everything in to the router. */
 export const openWanZones = (fw: Firewall): FirewallZone[] => {
   const wan = wanZoneNames(fw);
@@ -100,6 +98,13 @@ export const passwordSshServers = (dropbear: UciSection[]) =>
       d.PasswordAuth !== '0' &&
       d.RootPasswordAuth !== 'off',
   );
+
+/**
+ * Ways in the live firewall has and the settings don't: another program added them. UPnP mappings
+ * without a lease file entry and OpenWrt's defaults are left out.
+ */
+export const unmanagedEntries = (e: Exposure): ExposureEntry[] =>
+  e.entries.filter((x) => x.state === 'kernel-only' && x.origin !== 'upnp' && !x.builtin);
 
 const LEVEL_COST: Record<FindingLevel, number> = { danger: 30, warn: 10, info: 0 };
 const LEVEL_ORDER: Record<FindingLevel, number> = { danger: 0, warn: 1, info: 2 };
@@ -188,6 +193,20 @@ export function auditRouter(s: AuditSnapshot): AuditResult {
   if (s.upnp !== null) {
     checked += 1;
     if (s.upnp) findings.push({ id: 'upnp', level: 'warn', params: {} });
+  }
+  if (s.exposure?.kernelChecked) {
+    checked += 1;
+    const unmanaged = unmanagedEntries(s.exposure);
+    if (unmanaged.length) {
+      findings.push({
+        id: 'kernel-only',
+        level: 'warn',
+        params: {
+          n: String(unmanaged.length),
+          list: [...new Set(unmanaged.map((e) => `${e.proto.toUpperCase()} ${e.extPort}`))].join(', '),
+        },
+      });
+    }
   }
 
   const release = releaseNumber(s.release);

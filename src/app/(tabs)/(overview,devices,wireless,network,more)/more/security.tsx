@@ -11,6 +11,7 @@ import {
   type FixContext,
   type FixTouches,
 } from '@/features/security-audit/fixes';
+import { ExposureSection } from '@/features/security-audit/ExposureSection';
 import { useActiveRouter } from '@/features/routers/ActiveRouterProvider';
 import { ConnectionBanner } from '@/features/routers/ConnectionBanner';
 import { useAuditRepair, useSecurityAudit } from '@/hooks/security-audit';
@@ -160,6 +161,7 @@ export default function SecurityCheckup() {
               />
             </ListSection>
           )}
+          {data.snapshot.exposure ? <ExposureSection exposure={data.snapshot.exposure} /> : null}
         </>
       ) : audit.isError ? (
         <ErrorState error={audit.error} onRetry={() => void audit.refetch()} />

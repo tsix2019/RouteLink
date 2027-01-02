@@ -1,5 +1,12 @@
 import { FixtureConnection, fail, ok } from '../../../test/fixture-connection';
-import { getConnections, groupBySource, parseConntrack, ReverseDns } from './conntrack';
+import {
+  getConnections,
+  getDeviceConntrack,
+  groupBySource,
+  parseConntrack,
+  parseNfConntrack,
+  ReverseDns,
+} from './conntrack';
 
 const raw = {
   result: [
@@ -119,5 +126,59 @@ describe('ReverseDns', () => {
   it('gives up quietly when the router can’t resolve', async () => {
     const conn = new FixtureConnection('none').override('network.rrdns.lookup', fail('PERMISSION_DENIED'));
     expect(await new ReverseDns(() => 0).resolve(conn, ['1.1.1.1'])).toEqual({});
+  });
+});
+
+const NF = [
+  'ipv4     2 tcp      6 7438 ESTABLISHED src=192.168.8.102 dst=198.51.100.80 sport=52344 dport=443 packets=40 bytes=4600 src=198.51.100.80 dst=203.0.113.45 sport=443 dport=52344 packets=120 bytes=179400 [ASSURED] mark=0 zone=0 use=2',
+  'ipv4     2 tcp      6 98 SYN_SENT src=192.168.8.102 dst=198.51.100.81 sport=52345 dport=443 packets=3 bytes=180 [UNREPLIED] src=198.51.100.81 dst=203.0.113.45 sport=443 dport=52345 packets=0 bytes=0 mark=0 zone=0 use=2',
+  'ipv4     2 udp      17 25 src=192.168.8.102 dst=198.51.100.82 sport=5000 dport=443 [UNREPLIED] src=198.51.100.82 dst=203.0.113.45 sport=443 dport=5000 mark=0 zone=0 use=2',
+  'garbage line',
+].join('\n');
+
+describe('parseNfConntrack', () => {
+  it('reads both directions, the state and the flags', () => {
+    const list = parseNfConntrack(NF);
+    expect(list).toHaveLength(3);
+    expect(list[0]).toEqual({
+      family: 4,
+      protocol: 'tcp',
+      timeout: 7438,
+      state: 'ESTABLISHED',
+      src: '192.168.8.102',
+      dst: '198.51.100.80',
+      sport: 52344,
+      dport: 443,
+      origPackets: 40,
+      origBytes: 4600,
+      replyPackets: 120,
+      replyBytes: 179400,
+      unreplied: false,
+      assured: true,
+    });
+    expect(list[1]).toMatchObject({ state: 'SYN_SENT', unreplied: true, replyBytes: 0 });
+    // Accounting off: no counters, only the flag.
+    expect(list[2]).toMatchObject({ protocol: 'udp', state: undefined, unreplied: true, replyBytes: undefined });
+  });
+});
+
+describe('getDeviceConntrack', () => {
+  it('greps the device\u2019s lines out of /proc/net/nf_conntrack', async () => {
+    const conn = new FixtureConnection('none').override('file.exec', ok({ code: 0, stdout: NF }));
+    expect(await getDeviceConntrack(conn, '192.168.8.102')).toHaveLength(3);
+    expect(conn.calls[0].params).toEqual({
+      command: '/bin/grep',
+      params: ['-F', 'src=192.168.8.102 ', '/proc/net/nf_conntrack'],
+    });
+  });
+
+  it('reads grep\u2019s "no match" as no connections and a refusal as unknown', async () => {
+    const none = new FixtureConnection('none').override('file.exec', ok({ code: 1, stdout: '' }));
+    expect(await getDeviceConntrack(none, '192.168.8.102')).toEqual([]);
+    const denied = new FixtureConnection('none').override('file.exec', fail('PERMISSION_DENIED', 'file.exec'));
+    expect(await getDeviceConntrack(denied, '192.168.8.102')).toBeNull();
+    const quiet = new FixtureConnection('none');
+    expect(await getDeviceConntrack(quiet, 'fd00::5')).toBeNull();
+    expect(quiet.calls).toHaveLength(0);
   });
 });

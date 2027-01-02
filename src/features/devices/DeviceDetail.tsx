@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { ActionError } from '@/api/services/action-error';
 import { staticIpChanges } from '@/api/services/client-actions';
 import type { Client } from '@/api/services/clients';
+import { normalizeReachHost } from '@/api/services/reach';
 import { deviceIcon } from '@/features/devices/deviceIcon';
 import { useOpenPage } from '@/features/navigation/tabs';
 import { PresenceAlertSection } from '@/features/presence/PresenceAlertSection';
@@ -30,7 +31,7 @@ import { spacing } from '@/ui/theme/tokens';
 import { useToast } from '@/ui/Toast';
 import { formatDuration } from '@/utils/format';
 
-type Dialog = null | 'rename' | 'static' | 'release' | 'kick' | 'block' | 'unblock';
+type Dialog = null | 'rename' | 'static' | 'release' | 'kick' | 'block' | 'unblock' | 'reach';
 
 /** A device that is not (or no longer) in the client list, or the list still loading. */
 export function DeviceMissing({ loading }: { loading: boolean }) {
@@ -178,6 +179,13 @@ export function DeviceContent({ client, clients }: { client: Client; clients: Cl
           />
         ) : null}
         <ListRow
+          icon="globe"
+          title={t('diagnostics:reach.deviceRow')}
+          chevron
+          onPress={() => setDialog('reach')}
+          testID="device-reach"
+        />
+        <ListRow
           icon="hourglass"
           title={t('devices:parental.title')}
           value={(() => {
@@ -276,6 +284,21 @@ export function DeviceContent({ client, clients }: { client: Client; clients: Cl
         onSubmit={(name) => {
           close();
           actions.rename(client, name);
+        }}
+      />
+      <PromptSheet
+        visible={dialog === 'reach'}
+        title={t('diagnostics:reach.prompt.title')}
+        placeholder={t('diagnostics:reach.prompt.placeholder')}
+        hint={t('diagnostics:reach.prompt.hint')}
+        confirmLabel={t('diagnostics:reach.prompt.run')}
+        inputProps={{ keyboardType: 'url', autoCapitalize: 'none', autoCorrect: false }}
+        validate={(v) => (normalizeReachHost(v) ? undefined : t('diagnostics:reach.prompt.invalid'))}
+        onCancel={close}
+        onSubmit={(v) => {
+          close();
+          const host = normalizeReachHost(v)!;
+          openPage(`/network/diagnostics/reach?mac=${encodeURIComponent(client.mac)}&host=${encodeURIComponent(host)}`);
         }}
       />
       <PromptSheet

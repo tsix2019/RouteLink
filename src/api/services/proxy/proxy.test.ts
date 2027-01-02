@@ -2,7 +2,15 @@ import type { RouterConnection } from '../../connection/types';
 import { UbusError } from '../../ubus/errors';
 import { callKey, type UbusCall, type UbusResult } from '../../ubus/types';
 import type { UciSection } from '../../uci';
-import { controllerArgs, controllerOf, currentNode, openclash, parseCurl, parseProxies } from './openclash';
+import {
+  controllerArgs,
+  controllerOf,
+  currentNode,
+  openclash,
+  parseClashConnections,
+  parseCurl,
+  parseProxies,
+} from './openclash';
 import { modeScheme, parsePasswallNodes, parsePasswallStatus, passwall, passwallModeChanges } from './passwall';
 import { parseSsrNodes, parseSsrStatus, ssrplus } from './ssrplus';
 import { runDetached, tailLog } from './types';
@@ -262,6 +270,74 @@ describe('OpenClash', () => {
       values: { config_path: '/etc/openclash/config/Home.yaml' },
     });
     expect(conn.execs()).toEqual([]);
+  });
+
+  const CONNECTIONS = {
+    downloadTotal: 1,
+    uploadTotal: 1,
+    connections: [
+      {
+        id: 'a',
+        metadata: { network: 'tcp', sourceIP: '192.168.8.102', destinationIP: '198.51.100.81', host: 'github.com' },
+        upload: 100,
+        download: 2000,
+        chains: ['HK 01', 'Auto', 'Proxy'],
+        rule: 'DomainSuffix',
+        rulePayload: 'github.com',
+      },
+      {
+        id: 'b',
+        metadata: { network: 'tcp', sourceIP: '192.168.8.104', destinationIP: '198.51.100.82', host: 'API.github.com' },
+        upload: 1,
+        download: 2,
+        chains: ['DIRECT'],
+        rule: 'Match',
+        rulePayload: '',
+      },
+      {
+        id: 'c',
+        metadata: { network: 'udp', sourceIP: '192.168.8.104', destinationIP: '198.51.100.83', host: 'notgithub.com' },
+        chains: ['REJECT'],
+      },
+      { id: 'd', metadata: { sourceIP: '192.168.8.104', destinationIP: '198.51.100.84', host: '' }, chains: ['DIRECT'] },
+    ],
+  };
+
+  it('picks the controller\u2019s connections of a host and its subdomains', () => {
+    expect(parseClashConnections(CONNECTIONS, 'GitHub.com')).toEqual([
+      {
+        host: 'github.com',
+        sourceIp: '192.168.8.102',
+        destinationIp: '198.51.100.81',
+        network: 'tcp',
+        chains: ['HK 01', 'Auto', 'Proxy'],
+        rule: 'DomainSuffix',
+        rulePayload: 'github.com',
+        upload: 100,
+        download: 2000,
+      },
+      {
+        host: 'api.github.com',
+        sourceIp: '192.168.8.104',
+        destinationIp: '198.51.100.82',
+        network: 'tcp',
+        chains: ['DIRECT'],
+        rule: 'Match',
+        upload: 1,
+        download: 2,
+      },
+    ]);
+    expect(parseClashConnections({}, 'github.com')).toEqual([]);
+  });
+
+  it('asks the controller for /connections', async () => {
+    const conn = new MockConnection({
+      'uci.get': () => ({ values: { config: sec('config', 'openclash', { enable: '1', cn_port: '9090' }) } }),
+      'file.exec': () => ({ code: 0, stdout: `${JSON.stringify(CONNECTIONS)}\n200` }),
+    });
+    const list = await openclash.connectionsFor!(conn, 'github.com');
+    expect(list.map((c) => c.host)).toEqual(['github.com', 'api.github.com']);
+    expect(conn.execs()).toEqual(['/usr/bin/curl -s -m 8 -X GET -w \n%{http_code} http://127.0.0.1:9090/connections']);
   });
 });
 

@@ -185,6 +185,10 @@ export async function getFirewall(conn: RouterConnection): Promise<Firewall> {
   return parseFirewall(await uci.get(conn, 'firewall'));
 }
 
+/** Zones that face the internet: masquerading ones, and the one named wan. */
+export const wanZoneNames = (fw: Firewall) =>
+  new Set(fw.zones.filter((z) => z.masq || z.name === 'wan').map((z) => z.name));
+
 /** "80" or "8000-8100" → [first, last]; null when malformed. */
 export function parsePortRange(text: string): [number, number] | null {
   const m = /^(\d{1,5})(?:-(\d{1,5}))?$/.exec(text.trim());

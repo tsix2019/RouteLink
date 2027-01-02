@@ -5,7 +5,8 @@ import { adminHandlers, demoKill, demoLocaltime } from './admin';
 import { agentHandlers } from './agent';
 import { controlAgentHandlers } from './control';
 import { diagAgentHandlers, diagCommands } from './diag';
-import { demoConntrack, demoReverseDns } from './connections';
+import { DEMO_LEASE_FILE, demoLeaseFile, exposureHandlers } from './exposure';
+import { conntrackCommands, demoConntrack, demoReverseDns } from './connections';
 import { addonHandlers, demoAddonFile, demoAddonList, demoSqmDevices } from './addons';
 import { demoProxyList, demoProxyProcesses, PROXY_FILES, proxyCommands } from './proxy';
 import { reportCommands } from './report';
@@ -90,6 +91,7 @@ const files: Record<
   },
   '/bin/kill': (s, args) => demoKill(s, args),
   ...diagCommands('gateway'),
+  ...conntrackCommands,
   ...maintenanceCommands,
   ...proxyCommands,
   ...storageCommands,
@@ -164,7 +166,9 @@ export const handlers: Record<string, Handler> = {
                 }
               : p.path === '/proc/stat'
                 ? { data: demoProcStat(s.resources) }
-                : notFound('file.read'),
+                : p.path === DEMO_LEASE_FILE && s.upnpLeases.length
+                  ? { data: demoLeaseFile(s) }
+                  : notFound('file.read'),
   'file.write': (s, p) => {
     if (p.path === CRONTAB) {
       s.admin.crontab = String(p.data ?? '');
@@ -365,6 +369,7 @@ export const handlers: Record<string, Handler> = {
     return { result: [...list.result, ...demoProxyProcesses(s)] };
   },
   ...addonHandlers,
+  ...exposureHandlers,
   ...storageHandlers,
   'luci.getConntrackList': (s, _p, now) => demoConntrack(s, now),
   'network.rrdns.lookup': (s, p) => demoReverseDns(s, p.addrs),

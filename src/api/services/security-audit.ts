@@ -1,6 +1,7 @@
 import type { RouterConnection } from '../connection/types';
 import type { UbusCall, UbusResult } from '../ubus/types';
 import { stageAndApply, type ApplyOptions, type ApplyOutcome, type UciSection } from '../uci';
+import { getExposure, upnpSectionOn, type Exposure } from './exposure';
 import { parseFirewall, type Firewall } from './firewall';
 import { serviceAction } from './services';
 import { getTimeSettings, syncRouterClock } from './system-settings';
@@ -21,14 +22,14 @@ export interface AuditSnapshot {
   clockOffsetSec: number | null;
   /** NTP client state; null when the clock could not be read. */
   ntp: { section: string | null; enabled: boolean } | null;
+  /** Ways in from the internet (settings, UPnP, live ruleset); null when the firewall could not be read. */
+  exposure: Exposure | null;
 }
 
 const sections = (r: UbusResult): UciSection[] | null =>
   r.ok ? Object.values((r.data as { values?: Record<string, UciSection> }).values ?? {}) : null;
 
-const upnpOn = (s: UciSection) => s['.type'] === 'upnpd' && s.enabled === '1';
-
-/** Read-only: firewall, Wi-Fi, SSH and UPnP config, the release and the clock. */
+/** Read-only: firewall, Wi-Fi, SSH and UPnP config, what is open to the internet, the release and the clock. */
 export async function getAuditSnapshot(conn: RouterConnection): Promise<AuditSnapshot> {
   const [board, firewall, dropbear, upnpd] = await conn.batch([
     { object: 'system', method: 'board' },
@@ -36,19 +37,27 @@ export async function getAuditSnapshot(conn: RouterConnection): Promise<AuditSna
     { object: 'uci', method: 'get', params: { config: 'dropbear' } },
     { object: 'uci', method: 'get', params: { config: 'upnpd' } },
   ]);
-  const [radios, time] = await Promise.all([getRadios(conn).catch(() => []), getTimeSettings(conn).catch(() => null)]);
   const fw = sections(firewall);
   const upnp = sections(upnpd);
+  const parsedFirewall =
+    fw && firewall.ok ? parseFirewall((firewall.data as { values: Record<string, UciSection> }).values) : null;
+  const [radios, time, exposure] = await Promise.all([
+    getRadios(conn).catch(() => []),
+    getTimeSettings(conn).catch(() => null),
+    parsedFirewall
+      ? getExposure(conn, { firewall: parsedFirewall, upnpd: upnp }).catch(() => null)
+      : Promise.resolve(null),
+  ]);
   return {
     release: board.ok ? ((board.data as { release?: { version?: string } }).release?.version ?? '') : '',
-    firewall:
-      fw && firewall.ok ? parseFirewall((firewall.data as { values: Record<string, UciSection> }).values) : null,
+    firewall: parsedFirewall,
     networks: radios.flatMap((r) => r.networks),
     dropbear: sections(dropbear),
-    upnp: upnp ? upnp.some(upnpOn) : null,
-    upnpSections: (upnp ?? []).filter(upnpOn).map((s) => s['.name']),
+    upnp: upnp ? upnp.some(upnpSectionOn) : null,
+    upnpSections: (upnp ?? []).filter(upnpSectionOn).map((s) => s['.name']),
     clockOffsetSec: time ? time.offsetSec : null,
     ntp: time ? { section: time.ntpSection, enabled: time.ntp } : null,
+    exposure,
   };
 }
 

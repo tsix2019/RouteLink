@@ -17,6 +17,16 @@ const wireless: Record<string, UciSection> = {
   uplink: { '.name': 'uplink', '.type': 'wifi-iface', '.index': 3, device: 'radio0', mode: 'sta', ssid: 'Upstream' },
 };
 
+describe('parseMacFilters of switched-off access points', () => {
+  it('marks them, so readers can skip them', () => {
+    const off = { ...wireless, iot: { ...wireless.iot, disabled: '1' } };
+    expect(parseMacFilters(off).map((f) => [f.section, f.disabled])).toEqual([
+      ['home', undefined],
+      ['iot', true],
+    ]);
+  });
+});
+
 describe('parseMacFilters', () => {
   it('reads the filter of every access point', () => {
     expect(parseMacFilters(wireless)).toEqual([

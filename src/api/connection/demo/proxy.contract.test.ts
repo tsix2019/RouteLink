@@ -9,6 +9,13 @@ import { DemoConnection } from './connection';
 const demo = () => new DemoConnection(2026, () => Date.UTC(2026, 11, 23, 1), 0);
 
 describe('proxy plugins on the demo router', () => {
+  it('OpenClash: the core\u2019s connections of a host', async () => {
+    const list = await PROXY_SERVICES.openclash.connectionsFor!(demo(), 'github.com');
+    expect(list).toEqual([
+      expect.objectContaining({ host: 'github.com', chains: ['HK 01', 'Auto', 'Proxy'], rule: 'DomainSuffix' }),
+    ]);
+  });
+
   it('detects all three plugins', async () => {
     expect(detectedPlugins(await detectCapabilities(demo()))).toEqual(['openclash', 'ssrplus', 'passwall']);
   });

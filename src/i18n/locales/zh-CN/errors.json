@@ -38,6 +38,7 @@
     "flash-failed": "刷写固件失败：{{message}}",
     "ap-unreachable": "这台设备所在的 AP 连接不上",
     "target-invalid": "请输入域名或 IP 地址",
+    "device-unknown": "设备列表里没有这台设备",
     "proxy-command": "代理插件命令执行失败：{{message}}",
     "proxy-no-node": "没有可用的节点，请先在插件的 LuCI 页面添加",
     "proxy-controller": "OpenClash 控制接口没有响应：{{message}}",
@@ -45,7 +46,9 @@
     "remote-command": "路由器上的命令执行失败：{{message}}",
     "remote-route": "{{message}} 不是有效的子网路由",
     "remote-network-id": "ZeroTier 网络 ID 是 16 位十六进制字符",
-    "remote-no-lan": "LAN 接口没有可宣告的 IPv4 地址"
+    "remote-no-lan": "LAN 接口没有可宣告的 IPv4 地址",
+    "upnp-revoke": "撤销 UPnP 映射失败：{{message}}",
+    "upnp-revoke-unmatched": "无法安全撤销这条映射：miniupnpd 的规则和租约文件对不上，可能会误删别的映射。请在 LuCI 中撤销，或关闭 UPnP。"
   },
   "offlineNamed": "无法连接「{{name}}」",
   "relogin": {

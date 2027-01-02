@@ -217,6 +217,33 @@ function destinations(ctx: Ctx, p: Record<string, unknown>) {
   };
 }
 
+/**
+ * Site access check (design D): the ad filter blocks every name one device looks up, another device's
+ * lookups resolve to one address. Added for any searched name, so a user can type any site in demo mode;
+ * only when the search is for one device, so the DNS pages without a device filter stay as they were.
+ */
+export const DEMO_REACH = { blocked: 'Pixel-9', ok: 'MacBook-Air' } as const;
+export const DEMO_REACH_ADDRESS = '198.51.100.80';
+const HOST_NAME = /^[a-z0-9_-]+(\.[a-z0-9_-]+)+$/;
+
+function reachLookups(ctx: Ctx, q: string, only: number | undefined) {
+  if (only === undefined || !HOST_NAME.test(q)) return [];
+  const d = ctx.state.devices[only];
+  const blocked = d.hostname === DEMO_REACH.blocked;
+  if (!blocked && d.hostname !== DEMO_REACH.ok) return [];
+  return [170, 530].flatMap((ago) => [
+    {
+      ts: ctx.now - ago,
+      mac: d.mac,
+      name: q,
+      type: 'A',
+      rcode: 'NOERROR',
+      answers: [blocked ? '0.0.0.0' : DEMO_REACH_ADDRESS],
+    },
+    { ts: ctx.now - ago, mac: d.mac, name: q, type: 'AAAA', rcode: 'NOERROR', answers: blocked ? ['::'] : [] },
+  ]);
+}
+
 const DNS_STEP = 5 * MINUTE;
 
 /** How busy people are by local hour (0–23): quiet at night, busiest in the evening. */
@@ -262,6 +289,7 @@ function dnsLog(ctx: Ctx, p: Record<string, unknown>) {
       }
     });
   }
+  records.push(...reachLookups(ctx, q, only).filter((r) => r.ts >= start && r.ts < end));
   records.sort((a, b) => b.ts - a.ts);
   return { count: records.length, records: records.slice(offset, offset + limit) };
 }

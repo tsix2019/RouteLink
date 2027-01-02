@@ -1,0 +1,135 @@
+{
+  "nftables": [
+    { "metainfo": { "version": "1.1.1", "release_name": "Commodore Bullmoose #2", "json_schema_version": 1 } },
+    { "table": { "family": "inet", "name": "fw4", "handle": 1 } },
+    { "chain": { "family": "inet", "table": "fw4", "name": "input", "handle": 1, "type": "filter", "hook": "input", "prio": 0, "policy": "drop" } },
+    { "chain": { "family": "inet", "table": "fw4", "name": "forward", "handle": 2, "type": "filter", "hook": "forward", "prio": 0, "policy": "drop" } },
+    { "chain": { "family": "inet", "table": "fw4", "name": "dstnat", "handle": 3, "type": "nat", "hook": "prerouting", "prio": -100, "policy": "accept" } },
+    { "chain": { "family": "inet", "table": "fw4", "name": "input_wan", "handle": 4 } },
+    { "chain": { "family": "inet", "table": "fw4", "name": "forward_wan", "handle": 5 } },
+    { "chain": { "family": "inet", "table": "fw4", "name": "dstnat_wan", "handle": 6 } },
+    { "chain": { "family": "inet", "table": "fw4", "name": "accept_to_lan", "handle": 7 } },
+    { "chain": { "family": "inet", "table": "fw4", "name": "reject_from_wan", "handle": 8 } },
+    { "chain": { "family": "inet", "table": "fw4", "name": "upnp_forward", "handle": 9 } },
+    { "chain": { "family": "inet", "table": "fw4", "name": "upnp_prerouting", "handle": 10 } },
+    { "rule": { "family": "inet", "table": "fw4", "chain": "input", "handle": 20, "comment": "!fw4: Accept traffic from loopback", "expr": [
+      { "match": { "op": "==", "left": { "meta": { "key": "iifname" } }, "right": "lo" } },
+      { "counter": { "packets": 120, "bytes": 9600 } },
+      { "accept": null } ] } },
+    { "rule": { "family": "inet", "table": "fw4", "chain": "input", "handle": 21, "comment": "!fw4: Handle inbound flows", "expr": [
+      { "vmap": { "key": { "ct": { "key": "state" } }, "data": { "set": [ [ "established", { "accept": null } ], [ "related", { "accept": null } ], [ "invalid", { "drop": null } ] ] } } } ] } },
+    { "rule": { "family": "inet", "table": "fw4", "chain": "input", "handle": 22, "comment": "!fw4: Handle lan IPv4/IPv6 input traffic", "expr": [
+      { "match": { "op": "==", "left": { "meta": { "key": "iifname" } }, "right": "br-lan" } },
+      { "jump": { "target": "input_lan" } } ] } },
+    { "rule": { "family": "inet", "table": "fw4", "chain": "input", "handle": 23, "comment": "!fw4: Handle wan IPv4/IPv6 input traffic", "expr": [
+      { "match": { "op": "==", "left": { "meta": { "key": "iifname" } }, "right": "pppoe-wan" } },
+      { "jump": { "target": "input_wan" } } ] } },
+    { "rule": { "family": "inet", "table": "fw4", "chain": "input", "handle": 24, "comment": "!fw4: Allow-Web-Any", "expr": [
+      { "match": { "op": "==", "left": { "payload": { "protocol": "tcp", "field": "dport" } }, "right": 8080 } },
+      { "counter": { "packets": 0, "bytes": 0 } },
+      { "accept": null } ] } },
+    { "rule": { "family": "inet", "table": "fw4", "chain": "forward", "handle": 30, "comment": "!fw4: Handle forwarded flows", "expr": [
+      { "vmap": { "key": { "ct": { "key": "state" } }, "data": { "set": [ [ "established", { "accept": null } ], [ "related", { "accept": null } ], [ "invalid", { "drop": null } ] ] } } } ] } },
+    { "rule": { "family": "inet", "table": "fw4", "chain": "forward", "handle": 31, "comment": "!fw4: Handle wan IPv4/IPv6 forward traffic", "expr": [
+      { "match": { "op": "==", "left": { "meta": { "key": "iifname" } }, "right": "pppoe-wan" } },
+      { "jump": { "target": "forward_wan" } } ] } },
+    { "rule": { "family": "inet", "table": "fw4", "chain": "forward", "handle": 32, "expr": [
+      { "jump": { "target": "upnp_forward" } } ] } },
+    { "rule": { "family": "inet", "table": "fw4", "chain": "dstnat", "handle": 40, "comment": "!fw4: Handle wan IPv4/IPv6 dstnat traffic", "expr": [
+      { "match": { "op": "==", "left": { "meta": { "key": "iifname" } }, "right": "pppoe-wan" } },
+      { "jump": { "target": "dstnat_wan" } } ] } },
+    { "rule": { "family": "inet", "table": "fw4", "chain": "dstnat", "handle": 41, "expr": [
+      { "jump": { "target": "upnp_prerouting" } } ] } },
+    { "rule": { "family": "inet", "table": "fw4", "chain": "input_wan", "handle": 50, "comment": "!fw4: Allow-DHCP-Renew", "expr": [
+      { "match": { "op": "==", "left": { "meta": { "key": "nfproto" } }, "right": "ipv4" } },
+      { "match": { "op": "==", "left": { "payload": { "protocol": "udp", "field": "dport" } }, "right": 68 } },
+      { "counter": { "packets": 4, "bytes": 1312 } },
+      { "accept": null } ] } },
+    { "rule": { "family": "inet", "table": "fw4", "chain": "input_wan", "handle": 51, "comment": "!fw4: Allow-Ping", "expr": [
+      { "match": { "op": "==", "left": { "meta": { "key": "nfproto" } }, "right": "ipv4" } },
+      { "match": { "op": "==", "left": { "payload": { "protocol": "icmp", "field": "type" } }, "right": "echo-request" } },
+      { "counter": { "packets": 0, "bytes": 0 } },
+      { "accept": null } ] } },
+    { "rule": { "family": "inet", "table": "fw4", "chain": "input_wan", "handle": 52, "comment": "!fw4: Allow-DHCPv6", "expr": [
+      { "match": { "op": "==", "left": { "meta": { "key": "nfproto" } }, "right": "ipv6" } },
+      { "match": { "op": "==", "left": { "payload": { "protocol": "udp", "field": "dport" } }, "right": 546 } },
+      { "counter": { "packets": 0, "bytes": 0 } },
+      { "accept": null } ] } },
+    { "rule": { "family": "inet", "table": "fw4", "chain": "input_wan", "handle": 53, "comment": "!fw4: Allow-SSH-Office", "expr": [
+      { "match": { "op": "==", "left": { "payload": { "protocol": "ip", "field": "saddr" } }, "right": { "prefix": { "addr": "198.51.100.0", "len": 24 } } } },
+      { "match": { "op": "==", "left": { "payload": { "protocol": "tcp", "field": "dport" } }, "right": 22 } },
+      { "counter": { "packets": 0, "bytes": 0 } },
+      { "accept": null } ] } },
+    { "rule": { "family": "inet", "table": "fw4", "chain": "input_wan", "handle": 54, "expr": [
+      { "match": { "op": "==", "left": { "payload": { "protocol": "tcp", "field": "dport" } }, "right": 2222 } },
+      { "counter": { "packets": 31, "bytes": 1860 } },
+      { "accept": null } ] } },
+    { "rule": { "family": "inet", "table": "fw4", "chain": "input_wan", "handle": 55, "expr": [
+      { "jump": { "target": "reject_from_wan" } } ] } },
+    { "rule": { "family": "inet", "table": "fw4", "chain": "forward_wan", "handle": 60, "comment": "!fw4: Allow-ISAKMP", "expr": [
+      { "match": { "op": "==", "left": { "payload": { "protocol": "udp", "field": "dport" } }, "right": 500 } },
+      { "counter": { "packets": 0, "bytes": 0 } },
+      { "jump": { "target": "accept_to_lan" } } ] } },
+    { "rule": { "family": "inet", "table": "fw4", "chain": "forward_wan", "handle": 61, "comment": "!fw4: Accept port forwards", "expr": [
+      { "match": { "op": "in", "left": { "ct": { "key": "status" } }, "right": "dnat" } },
+      { "counter": { "packets": 0, "bytes": 0 } },
+      { "accept": null } ] } },
+    { "rule": { "family": "inet", "table": "fw4", "chain": "forward_wan", "handle": 63, "expr": [
+      { "jump": { "target": "reject_from_wan" } } ] } },
+    { "rule": { "family": "inet", "table": "fw4", "chain": "dstnat_wan", "handle": 70, "comment": "!fw4: NAS-HTTPS", "expr": [
+      { "match": { "op": "==", "left": { "meta": { "key": "nfproto" } }, "right": "ipv4" } },
+      { "match": { "op": "==", "left": { "payload": { "protocol": "tcp", "field": "dport" } }, "right": 8443 } },
+      { "counter": { "packets": 0, "bytes": 0 } },
+      { "dnat": { "family": "ip", "addr": "192.0.2.20", "port": 443 } } ] } },
+    { "rule": { "family": "inet", "table": "fw4", "chain": "dstnat_wan", "handle": 71, "comment": "!fw4: Game-Server", "expr": [
+      { "match": { "op": "==", "left": { "meta": { "key": "nfproto" } }, "right": "ipv4" } },
+      { "match": { "op": "==", "left": { "meta": { "key": "l4proto" } }, "right": { "set": [ "tcp", "udp" ] } } },
+      { "match": { "op": "==", "left": { "payload": { "protocol": "th", "field": "dport" } }, "right": 27015 } },
+      { "counter": { "packets": 0, "bytes": 0 } },
+      { "dnat": { "family": "ip", "addr": "192.0.2.30" } } ] } },
+    { "rule": { "family": "inet", "table": "fw4", "chain": "accept_to_lan", "handle": 80, "comment": "!fw4: accept lan IPv4/IPv6 traffic", "expr": [
+      { "match": { "op": "==", "left": { "meta": { "key": "oifname" } }, "right": "br-lan" } },
+      { "counter": { "packets": 0, "bytes": 0 } },
+      { "accept": null } ] } },
+    { "rule": { "family": "inet", "table": "fw4", "chain": "reject_from_wan", "handle": 90, "comment": "!fw4: reject wan IPv4/IPv6 traffic", "expr": [
+      { "match": { "op": "==", "left": { "meta": { "key": "iifname" } }, "right": "pppoe-wan" } },
+      { "counter": { "packets": 2048, "bytes": 98304 } },
+      { "reject": { "type": "icmpx", "expr": "port-unreachable" } } ] } },
+    { "rule": { "family": "inet", "table": "fw4", "chain": "upnp_forward", "handle": 100, "expr": [
+      { "match": { "op": "==", "left": { "meta": { "key": "iif" } }, "right": "pppoe-wan" } },
+      { "match": { "op": "==", "left": { "meta": { "key": "oif" } }, "right": "br-lan" } },
+      { "match": { "op": "==", "left": { "payload": { "protocol": "ip", "field": "daddr" } }, "right": "192.0.2.30" } },
+      { "match": { "op": "==", "left": { "payload": { "base": "nh", "offset": 72, "len": 8 } }, "right": 17 } },
+      { "match": { "op": "==", "left": { "payload": { "protocol": "th", "field": "dport" } }, "right": 3074 } },
+      { "accept": null } ] } },
+    { "rule": { "family": "inet", "table": "fw4", "chain": "upnp_forward", "handle": 101, "expr": [
+      { "match": { "op": "==", "left": { "meta": { "key": "iif" } }, "right": "pppoe-wan" } },
+      { "match": { "op": "==", "left": { "meta": { "key": "oif" } }, "right": "br-lan" } },
+      { "match": { "op": "==", "left": { "payload": { "protocol": "ip", "field": "daddr" } }, "right": "192.0.2.50" } },
+      { "match": { "op": "==", "left": { "payload": { "base": "nh", "offset": 72, "len": 8 } }, "right": 6 } },
+      { "match": { "op": "==", "left": { "payload": { "protocol": "th", "field": "dport" } }, "right": 6881 } },
+      { "accept": null } ] } },
+    { "rule": { "family": "inet", "table": "fw4", "chain": "upnp_prerouting", "handle": 110, "expr": [
+      { "match": { "op": "==", "left": { "meta": { "key": "iif" } }, "right": "pppoe-wan" } },
+      { "match": { "op": "==", "left": { "payload": { "base": "nh", "offset": 72, "len": 8 } }, "right": 17 } },
+      { "match": { "op": "==", "left": { "payload": { "protocol": "th", "field": "dport" } }, "right": 3074 } },
+      { "counter": { "packets": 0, "bytes": 0 } },
+      { "dnat": { "family": "ip", "addr": "192.0.2.30", "port": 3074 } } ] } },
+    { "rule": { "family": "inet", "table": "fw4", "chain": "upnp_prerouting", "handle": 111, "expr": [
+      { "match": { "op": "==", "left": { "meta": { "key": "iif" } }, "right": "pppoe-wan" } },
+      { "match": { "op": "==", "left": { "payload": { "base": "nh", "offset": 72, "len": 8 } }, "right": 6 } },
+      { "match": { "op": "==", "left": { "payload": { "protocol": "th", "field": "dport" } }, "right": 6881 } },
+      { "counter": { "packets": 0, "bytes": 0 } },
+      { "dnat": { "family": "ip", "addr": "192.0.2.50", "port": 6881 } } ] } },
+    { "table": { "family": "ip", "name": "transmission", "handle": 2 } },
+    { "chain": { "family": "ip", "table": "transmission", "name": "prerouting", "handle": 1, "type": "nat", "hook": "prerouting", "prio": -90, "policy": "accept" } },
+    { "chain": { "family": "ip", "table": "transmission", "name": "input", "handle": 2, "type": "filter", "hook": "input", "prio": 0, "policy": "accept" } },
+    { "rule": { "family": "ip", "table": "transmission", "chain": "prerouting", "handle": 3, "expr": [
+      { "match": { "op": "==", "left": { "meta": { "key": "iifname" } }, "right": "pppoe-wan" } },
+      { "match": { "op": "==", "left": { "payload": { "protocol": "tcp", "field": "dport" } }, "right": 51413 } },
+      { "dnat": { "addr": "192.0.2.20", "port": 51413 } } ] } },
+    { "rule": { "family": "ip", "table": "transmission", "chain": "input", "handle": 4, "expr": [
+      { "match": { "op": "==", "left": { "payload": { "protocol": "tcp", "field": "dport" } }, "right": 51413 } },
+      { "accept": null } ] } }
+  ]
+}
