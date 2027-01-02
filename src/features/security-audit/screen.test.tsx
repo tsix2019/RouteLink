@@ -53,7 +53,7 @@ beforeEach(() => {
 it('fixes UPnP on the demo router after confirming, and shows the new score', async () => {
   await render(wrap(<SecurityCheckup />));
   await waitFor(() => expect(screen.getByTestId('security-score')).toBeTruthy());
-  expect(screen.getByText('90')).toBeTruthy();
+  expect(screen.getByText('80')).toBeTruthy();
   // Port forwards are only listed: no fix button.
   expect(screen.queryByTestId('security-fix-port-forward')).toBeNull();
 
@@ -63,7 +63,7 @@ it('fixes UPnP on the demo router after confirming, and shows the new score', as
   expect(screen.getByText(/undoes these changes/)).toBeTruthy();
   await fireEvent.press(screen.getAllByText('Fix').at(-1)!);
 
-  await waitFor(() => expect(screen.getByText('100')).toBeTruthy(), { timeout: 8_000 });
+  await waitFor(() => expect(screen.getByText('90')).toBeTruthy(), { timeout: 8_000 });
   expect(screen.queryByTestId('security-upnp')).toBeNull();
-  expect(mockToast).toHaveBeenCalledWith('Fixed. Score 90 → 100');
+  expect(mockToast).toHaveBeenCalledWith('Fixed. Score 80 → 90');
 }, 20_000);

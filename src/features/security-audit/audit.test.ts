@@ -1,4 +1,5 @@
 import { DemoConnection } from '@/api/connection/demo/connection';
+import type { Exposure, ExposureEntry } from '@/api/services/exposure';
 import type { Firewall, FirewallZone, PortForward, TrafficRule } from '@/api/services/firewall';
 import { getAuditSnapshot, type AuditSnapshot } from '@/api/services/security-audit';
 import type { WifiNetwork } from '@/api/services/wireless';
@@ -72,6 +73,7 @@ const snapshot = (s: Partial<AuditSnapshot> = {}): AuditSnapshot => ({
   upnpSections: [],
   clockOffsetSec: 3,
   ntp: { section: 'ntp', enabled: true },
+  exposure: null,
   ...s,
 });
 const ids = (s: AuditSnapshot) => auditRouter(s).findings.map((f) => f.id);
@@ -162,6 +164,44 @@ describe('auditRouter', () => {
     });
   });
 
+  it('warns about ways in that the live firewall has and the settings do not', () => {
+    const entry = (e: Partial<ExposureEntry>): ExposureEntry => ({
+      key: 'k',
+      kind: 'forward',
+      proto: 'tcp',
+      extPort: '51413',
+      target: '192.0.2.20',
+      intPort: '51413',
+      restricted: false,
+      state: 'kernel-only',
+      origin: 'other',
+      builtin: false,
+      ...e,
+    });
+    const exposure = (entries: ExposureEntry[], kernelChecked = true): Exposure => ({
+      entries,
+      kernelChecked,
+      upnpEnabled: false,
+    });
+    const r = auditRouter(
+      snapshot({
+        exposure: exposure([
+          entry({}),
+          entry({ key: 'k2', proto: 'udp' }),
+          // a UPnP mapping without a lease file entry and a consistent forward: no warning
+          entry({ key: 'u', kind: 'upnp', origin: 'upnp' }),
+          entry({ key: 'c', state: 'consistent', origin: 'firewall' }),
+        ]),
+      }),
+    );
+    expect(r.findings).toEqual([{ id: 'kernel-only', level: 'warn', params: { n: '2', list: 'TCP 51413, UDP 51413' } }]);
+    expect(r.score).toBe(90);
+    // Nothing to compare against: no finding, and the check does not count.
+    const unchecked = auditRouter(snapshot({ exposure: exposure([entry({ state: 'unchecked' })], false) }));
+    expect(unchecked.findings).toEqual([]);
+    expect(unchecked.checked).toBe(auditRouter(snapshot()).checked);
+  });
+
   it('skips what the router could not answer', () => {
     const r = auditRouter(
       snapshot({ firewall: null, networks: [], dropbear: null, upnp: null, release: '', clockOffsetSec: null }),
@@ -194,6 +234,7 @@ describe('getAuditSnapshot on the demo router', () => {
     expect(snap.firewall).not.toBeNull();
     expect(snap.dropbear).toHaveLength(1);
     expect(snap.networks.length).toBeGreaterThan(0);
-    expect(auditRouter(snap).findings.map((f) => f.id)).toEqual(['upnp', 'port-forward']);
+    expect(snap.exposure).toMatchObject({ kernelChecked: true, upnpEnabled: true });
+    expect(auditRouter(snap).findings.map((f) => f.id)).toEqual(['upnp', 'kernel-only', 'port-forward']);
   });
 });

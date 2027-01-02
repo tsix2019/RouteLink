@@ -1,3 +1,4 @@
+import { revokeUpnp, type UpnpLease } from '@/api/services/exposure';
 import { applyAuditRepair, getAuditSnapshot, type AuditRepair } from '@/api/services/security-audit';
 import { hasPublicKey } from '@/api/services/ssh-keys';
 import { auditRouter } from '@/features/security-audit/audit';
@@ -32,4 +33,9 @@ export function useAuditRepair() {
     (conn, repair: AuditRepair) => applyAuditRepair(conn, repair),
     [['security-audit'], ['firewall'], ['radios'], ['system-time'], ['services'], ['ssh-key']],
   );
+}
+
+/** Revokes one UPnP mapping; the checkup reads everything again afterwards. */
+export function useRevokeUpnp() {
+  return useRouterMutation((conn, lease: UpnpLease) => revokeUpnp(conn, lease), [['security-audit']]);
 }

@@ -3,8 +3,10 @@ import { UbusError } from '../../ubus/errors';
 import type { CallOptions } from '../../ubus/session';
 import { callKey, type UbusCall, type UbusResult } from '../../ubus/types';
 import type { BulkTransfer, RouterConnection } from '../types';
+import { NFT, NFT_ARGS } from '../../services/exposure';
 import { demoBulk } from './bulk';
 import { demoBackup } from './maintenance';
+import { demoNftRuleset } from './exposure';
 import { demoPackageHelper } from './packages';
 import { apHandlers } from './ap';
 import { handlers, hostapdHandler } from './handlers';
@@ -54,13 +56,27 @@ export class DemoConnection implements RouterConnection {
     });
   }
 
-  /** The only command the app runs through cgi-exec is LuCI's package helper. */
+  /** The app runs LuCI's package helper and nft (the security checkup) through cgi-exec. */
   async cgiExec(argv: string[]): Promise<string> {
+    // Listing the ruleset is instant on a router; only package installs take a while.
+    if (argv[0] === NFT) {
+      this.checkReboot(this.clock());
+      // rpcd grants this one command line only, as on a stock router.
+      if (argv.join(' ') !== [NFT, ...NFT_ARGS].join(' ')) throw new UbusError('PERMISSION_DENIED', `cgi-exec ${argv.join(' ')}`);
+      return demoNftRuleset(this.state);
+    }
     if (this.cgiLatencyMs) await new Promise((resolve) => setTimeout(resolve, this.cgiLatencyMs));
     this.checkReboot(this.clock());
     if (argv[0] !== '/usr/libexec/package-manager-call')
       throw new UbusError('PERMISSION_DENIED', `cgi-exec ${argv[0]}`);
     return demoPackageHelper(this.state, argv);
+  }
+
+  /** Files the app reads through cgi-download: served like `file read`. */
+  async cgiRead(path: string): Promise<string> {
+    const [r] = await this.batch([{ object: 'file', method: 'read', params: { path } }]);
+    if (!r.ok) throw r.error;
+    return String((r.data as { data?: unknown }).data ?? '');
   }
 
   async downloadBackup(): Promise<Uint8Array> {

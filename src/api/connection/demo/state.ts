@@ -6,6 +6,7 @@ import { createDemoControl, demoRuleSections, type DemoControl } from './control
 import { createDemoDiag, type DemoDiag } from './diag';
 import { createDemoPackages, type DemoPackages } from './packages';
 import { createDemoProxy, createProxyUci, PROXY_SERVICES, type DemoProxy } from './proxy';
+import { createDemoUpnpLeases } from './exposure';
 import { createDemoRemote, createRemoteUci, REMOTE_SERVICES, type DemoRemote } from './remote';
 import { createRandom, type Random } from './random';
 import { createDemoResources, tickDemoResources, type DemoResources } from './resources';
@@ -75,6 +76,8 @@ export interface DemoState {
   storage: DemoStorage;
   /** Tailscale backend state and routes; the networks zerotier-one has joined. */
   remote: DemoRemote;
+  /** Lines of miniupnpd's lease file: the UPnP mappings LAN devices opened. */
+  upnpLeases: string[];
 }
 
 /** An imported OpenVPN client profile (NW-8). */
@@ -544,6 +547,7 @@ export function createDemoState(seed = 2026, now = Date.now()): DemoState {
     proxy: createDemoProxy(),
     storage: createDemoStorage(),
     remote: createDemoRemote(),
+    upnpLeases: createDemoUpnpLeases(devices, now),
   };
 }
 

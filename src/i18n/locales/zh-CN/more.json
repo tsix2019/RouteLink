@@ -453,7 +453,8 @@
       "upnp": "UPnP 已开启",
       "port-forward": "有 {{n}} 条端口转发",
       "release-eol": "固件版本已经停止安全更新",
-      "clock": "路由器时间不准"
+      "clock": "路由器时间不准",
+      "kernel-only": "有 {{n}} 个端口在防火墙配置之外被打开"
     },
     "findingDetail": {
       "wan-input-open": "防火墙区域 {{zones}} 的“入站”是“接受”，路由器上的所有服务都暴露在外网。建议改回“拒绝”。",
@@ -465,7 +466,8 @@
       "upnp": "局域网里的设备可以自己在路由器上开端口。如果不需要（例如游戏机联机），建议关闭。",
       "port-forward": "{{list}}。确认这些都是你需要的。",
       "release-eol": "OpenWrt {{release}} 不再有安全补丁，建议升级到新版本。",
-      "clock": "和手机相差大约 {{minutes}} 分钟。时间不准会导致 HTTPS 下载（包括安装插件和更新软件包）失败。"
+      "clock": "和手机相差大约 {{minutes}} 分钟。时间不准会导致 HTTPS 下载（包括安装插件和更新软件包）失败。",
+      "kernel-only": "{{list}}：路由器正在生效的防火墙放行了这些端口，但配置里没有，是其他程序添加的。请在“对外开放”里核对。"
     },
     "fix": "修复",
     "fixAll": "全部修复（{{n}}）",
@@ -491,7 +493,32 @@
       "rollback": "如果 90 秒内 app 连不回路由器，路由器会自动撤销这些改动。"
     },
     "fixed": "已修复，分数 {{before}} → {{after}}",
-    "rolledBack": "改动后 app 连不回路由器，改动已自动撤销。"
+    "rolledBack": "改动后 app 连不回路由器，改动已自动撤销。",
+    "exposure": {
+      "title": "对外开放",
+      "none": "没有对外开放的端口",
+      "router": "路由器本机",
+      "zone": "区域 {{zone}}",
+      "origin": {
+        "firewall": "防火墙",
+        "upnp": "UPnP",
+        "other": "其他程序"
+      },
+      "state": {
+        "config-only": "未生效",
+        "kernel-only": "配置里没有"
+      },
+      "restricted": "受限",
+      "footer": "未生效：配置里有，但正在生效的防火墙里没有。配置里没有：由其他程序添加。受限：只对部分来源或时段开放。点端口转发或规则可以编辑。",
+      "noKernel": "读不到这台路由器正在生效的防火墙规则，以下条目没有和它们核对。",
+      "builtinHidden": "另有 {{n}} 条 OpenWrt 默认规则（DHCP 续租等）未列出。",
+      "revoke": "撤销",
+      "revokeLabel": "撤销 UPnP 映射 {{port}}",
+      "revokeTitle": "撤销 UPnP 映射 {{port}}？",
+      "revokeEffect": "{{device}} 会失去这个端口。miniupnpd 会重启，其余映射保留。",
+      "revokeAgain": "设备之后可能重新申请；要彻底禁止，请关闭 UPnP。",
+      "revoked": "已撤销 UPnP 映射"
+    }
   },
   "software": "服务与软件",
   "softwareHint": "服务、进程、软件包、计划任务、存储",

@@ -9,6 +9,8 @@ import { radius, spacing } from './theme/tokens';
 
 export interface GlassButtonProps {
   label: string;
+  /** What screen readers say, where the label alone does not tell buttons in a list apart. */
+  accessibilityLabel?: string;
   onPress?: () => void;
   variant?: 'primary' | 'glass' | 'destructive' | 'warning';
   icon?: IconName;
@@ -21,6 +23,7 @@ export interface GlassButtonProps {
 
 export function GlassButton({
   label,
+  accessibilityLabel,
   onPress,
   variant = 'glass',
   icon,
@@ -56,7 +59,7 @@ export function GlassButton({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ disabled: !!inactive, busy: !!loading }}
       disabled={inactive}
       testID={testID}
